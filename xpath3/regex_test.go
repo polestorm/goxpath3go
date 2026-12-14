@@ -8,6 +8,8 @@ import (
 
 // REQ: FO-016
 func TestRegexFunctions(t *testing.T) {
+	// wiersze zależne od silnika (odwołania wsteczne, wielkie liczniki): regex_re2_test.go, regex_goregexgo_test.go
+	runRows(t, nil, CompileOptions{}, engineRegexRows)
 	runRows(t, nil, CompileOptions{}, []row{
 		{`matches("abracadabra", "bra"), matches("abracadabra", "^a.*a$"), matches("abracadabra", "^bra"), matches((), "^$")`, `true true false true`},
 		{`matches("a` + "\n" + `b", "a.b"), matches("a` + "\n" + `b", "a.b", "s"), matches("a` + "\n" + `b", "^b$", "m"), matches("KIKI", "kiki", "i"), matches("helloworld", "hello world", "x"), matches("a.b", ".", "q")`, `false true true true true true`},
@@ -24,8 +26,6 @@ func TestRegexFunctions(t *testing.T) {
 		{`matches("a", "(")`, `error FORX0002`},
 		{`matches("a", "\p{IsNoSuchBlock}")`, `error FORX0002`},
 		{`matches("a", "a", "z")`, `error FORX0001`},
-		{`matches("aa", "(a)\1")`, `error ` + CodeRegexBackReference},
-		{`matches("a", "(a{1000}){1000}")`, `error ` + CodeLimitRegex},
 		{`count(analyze-string("The cat sat on the mat.", "\w+")/*), string(analyze-string("The cat sat.", "\w+")), analyze-string((), "a")/*`, `12 "The cat sat."`},
 		{`analyze-string("2008-12-03", "^(\d+)\-(\d+)\-(\d+)$")/fn:match/fn:group/(@nr || "=" || .)`, `"1=2008" "2=12" "3=03"`},
 		{`analyze-string("banana", "(a(n?))")/fn:match[last()]/fn:group/(count(fn:group), string(fn:group/@nr)), analyze-string("ab", "(a)(x?)")/fn:match/fn:group/string(@nr), analyze-string("ab", "b")/*/local-name()`, `1 "2" "1" "2" "non-match" "match"`},
@@ -54,7 +54,7 @@ func TestRegexLimits(t *testing.T) {
 	}{
 		{`replace(string-join((1 to 2000) ! "a"), "a", "0123456789")`, EvalOptions{MaxStringLength: 10_000}, CodeLimitString},
 		{`tokenize(string-join((1 to 2000) ! "a,"), ",")`, EvalOptions{MaxSequence: 1000}, CodeLimitSequence},
-		{`matches("a", "((((a{10}){10}){10}){10}){10}")`, EvalOptions{}, CodeLimitRegex},
+		{engineLimitCase, EvalOptions{}, engineLimitCode},
 	} {
 		if got := evalCode(tc.src, tc.opts); got != tc.want {
 			t.Errorf("%s: got %q, want %s", tc.src, got, tc.want)

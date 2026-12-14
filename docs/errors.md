@@ -36,7 +36,8 @@ Conditions that the recommendations leave to the implementation have these codes
 | `xpath3-limit-steps` | `CodeLimitSteps` | an evaluation took more steps than `EvalOptions.MaxSteps` (default 20 000 000) |
 | `xpath3-limit-sequence` | `CodeLimitSequence` | a sequence grew beyond `EvalOptions.MaxSequence` (default 1 000 000 items) |
 | `xpath3-limit-string` | `CodeLimitString` | a string built by the expression is longer than `EvalOptions.MaxStringLength` (default 16 MiB) |
-| `xpath3-limit-regex` | `CodeLimitRegex` | a regular expression is too large for the engine after its quantifiers are expanded (a counted repetition above 1000 that holds a capturing group, or a program above about a million instructions) |
+| `xpath3-internal` | `CodeInternal` | a defect of the package or of its regular expression engine; it should never be returned |
+| `xpath3-limit-regex` | `CodeLimitRegex` | a regular expression is too large for the engine after its quantifiers are expanded (a counted repetition above 1000 that holds a capturing group, or a program above about a million instructions); with the build tag `goregexgo`: matching the expression against the input needs more work than the engine allows |
 | `xpath3-regex-back-reference` | `CodeRegexBackReference` | a valid regular expression uses a back-reference (`\1`), which the linear-time engine does not support |
 | `xpath3-limit-call-depth` | `CodeLimitCallDepth` | function calls are nested deeper than `EvalOptions.MaxCallDepth` (default 512) |
 | `xpath3-limit-nodes` | `CodeLimitNodes` | a document has more nodes than `MaxNodes` (default 2 000 000) |

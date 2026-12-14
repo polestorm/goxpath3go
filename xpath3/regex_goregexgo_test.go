@@ -1,0 +1,45 @@
+//go:build goregexgo
+
+package xpath3
+
+import "testing"
+
+// Wariant na goregexgo: odwołania wsteczne działają, wielkie liczniki się kompilują (ADR 0006).
+var engineRegexRows = []row{
+	{`matches("aa", "(a)\1"), matches("ab", "(a)\1"), matches("aA", "(a)\1", "i"), matches("abcabc", "^(abc)\1$")`, `true false true true`},
+	{`replace("abab-cdcd", "(..)\1", "[$1]"), tokenize("aXXbYYc", "(.)\1")`, `"[ab]-[cd]" "a" "b" "c"`},
+	{`matches("a", "(a{1000}){1000}"), matches("a", "((((a{10}){10}){10}){10}){10}")`, `false false`},
+	{`matches("a", "(a)\2")`, `error FORX0002`},
+}
+
+// engineLimitCase: licznik ponad limit silnika; QT3 (cbcl-matches-004) oczekuje tu FORX0002.
+const engineLimitCase = `matches("a", "a{99999999999}")`
+
+// engineLimitCode: kod błędu dla engineLimitCase.
+const engineLimitCode = "FORX0002"
+
+// REQ: SAFE-010
+func TestRegexStepLimit(t *testing.T) {
+	// praca dopasowania jest odliczana od limitu kroków obliczenia
+	// napis zawiera znak wymagany przez wyrażenie (b), inaczej silnik odpowiada od razu
+	const heavy = `matches(string-join((1 to 20000) ! "a") || "cb", "(a?){500}a{500}b")`
+	if got := evalCode(heavy, EvalOptions{MaxSteps: 100_000}); got != CodeLimitSteps {
+		t.Errorf("%s: got %q, want %s", heavy, got, CodeLimitSteps)
+	}
+	const cheap = `matches("abcabc", "^(abc)\1$")`
+	if got := evalCode(cheap, EvalOptions{MaxSteps: 1000}); got != "" {
+		t.Errorf("%s: got %q, want no error", cheap, got)
+	}
+}
+
+// REQ: SAFE-010
+func TestRegexStateLimit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("takes about 5 s")
+	}
+	// limit stanów silnika na jednej pozycji napisu: błąd, nie odpowiedź
+	const src = `count(tokenize(string-join((1 to 10000) ! "a") || "bc", "(a{1,300}){1,300}c"))`
+	if got := evalCode(src, EvalOptions{}); got != CodeLimitRegex {
+		t.Errorf("%s: got %q, want %s", src, got, CodeLimitRegex)
+	}
+}

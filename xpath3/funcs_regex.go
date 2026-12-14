@@ -3,49 +3,37 @@ package xpath3
 import (
 	"strconv"
 	"strings"
-
-	"github.com/polestorm/goxpath3go/internal/xregex"
 )
 
 // Funkcje z wyrażeniami regularnymi (F&O 3.1, 5.6): matches, replace, tokenize, analyze-string. Wyrażenie
-// tłumaczy i dopasowuje internal/xregex (ADR 0004).
+// kompiluje i dopasowuje silnik wybrany przy kompilacji (regex_engine.go).
 
 // maxCachedRegexes: tyle skompilowanych wyrażeń pamięta jedno obliczenie.
 const maxCachedRegexes = 256
 
 // regex kompiluje wyrażenie z flagami albo bierze je z pamięci obliczenia.
-func (c *evalCtx) regex(pattern, flags string) (*xregex.Regexp, error) {
+func (c *evalCtx) regex(pattern, flags string) (compiledRegex, error) {
 	key := flags + "\x00" + pattern
 	if re, ok := c.d.regexes[key]; ok {
 		return re, nil
-	}
-	f, ok := xregex.ParseFlags(flags)
-	if !ok {
-		return nil, xerr("FORX0001", "the flags "+strconv.Quote(flags)+" of a regular expression are not valid")
 	}
 	// kompilacja jest liniowa względem długości wzorca
 	if err := c.step(len(pattern)/8 + 1); err != nil {
 		return nil, err
 	}
-	re, err := xregex.Compile(pattern, f)
+	re, err := compileRegex(pattern, flags)
 	if err != nil {
-		switch err.Code {
-		case xregex.CodeTooLarge:
-			return nil, ownErr(CodeLimitRegex, err.Message)
-		case xregex.CodeBackReference:
-			return nil, ownErr(CodeRegexBackReference, err.Message)
-		}
-		return nil, xerr("FORX0002", "invalid regular expression: "+err.Message)
+		return nil, err
 	}
 	if c.d.regexes == nil || len(c.d.regexes) >= maxCachedRegexes {
-		c.d.regexes = map[string]*xregex.Regexp{}
+		c.d.regexes = map[string]compiledRegex{}
 	}
 	c.d.regexes[key] = re
 	return re, nil
 }
 
 // regexArgs: wyrażenie z argumentu 1 i flag z argumentu flagsAt (gdy jest), z kosztem przejścia po wejściu.
-func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty bool) (*xregex.Regexp, error) {
+func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty bool) (compiledRegex, error) {
 	flags := ""
 	if len(a) > flagsAt {
 		flags = str(a[flagsAt])
@@ -54,8 +42,14 @@ func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty boo
 	if err != nil {
 		return nil, err
 	}
-	if nonEmpty && re.MatchesEmpty() {
-		return nil, xerr("FORX0003", "the regular expression matches a zero-length string")
+	if nonEmpty {
+		empty, err := re.MatchesEmpty()
+		if err != nil {
+			return nil, err
+		}
+		if empty {
+			return nil, xerr("FORX0003", "the regular expression matches a zero-length string")
+		}
 	}
 	if err := c.step(len(input)/16 + 1); err != nil {
 		return nil, err
@@ -124,7 +118,11 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		return seqBool(re.MatchString(input)), nil
+		ok, err := re.MatchString(c, input)
+		if err != nil {
+			return nil, err
+		}
+		return seqBool(ok), nil
 	}
 	fn("matches", "xs:string?, xs:string", "xs:boolean", matches)
 	fn("matches", "xs:string?, xs:string, xs:string", "xs:boolean", matches)
@@ -146,7 +144,11 @@ func init() {
 		}
 		var b strings.Builder
 		last := 0
-		for _, m := range re.FindAll(input) {
+		found, err := re.FindAll(c, input)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range found {
 			b.WriteString(input[last:m[0]])
 			for _, p := range parts {
 				switch {
@@ -181,7 +183,11 @@ func init() {
 		}
 		var out Sequence
 		last := 0
-		for _, m := range re.FindAll(input) {
+		found, err := re.FindAll(c, input)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range found {
 			out = append(out, String(input[last:m[0]]))
 			last = m[1]
 			if err := c.checkLen(len(out) + 1); err != nil {
@@ -217,7 +223,11 @@ func init() {
 			return b.EndElement()
 		}
 		last := 0
-		for _, m := range re.FindAll(input) {
+		found, err := re.FindAll(c, input)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range found {
 			if err := c.step(len(m)); err != nil {
 				return nil, err
 			}

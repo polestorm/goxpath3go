@@ -202,6 +202,10 @@ func TestImports(t *testing.T) {
 					t.Errorf("%s imports %s", name, path)
 				}
 			}
+			if name == "regex_goregexgo.go" && path == "github.com/polestorm/goregexgo/regex" {
+				// wariant silnika wyrażeń regularnych za znacznikiem budowania goregexgo (ADR 0006)
+				continue
+			}
 			if strings.Contains(path, ".") && !strings.HasPrefix(path, "github.com/polestorm/goxmlgo/") && !strings.HasPrefix(path, "github.com/polestorm/goxpath3go/internal/") {
 				t.Errorf("%s imports %s, which is neither the standard library, goxmlgo nor a package of this module", name, path)
 			}

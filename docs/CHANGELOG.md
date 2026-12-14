@@ -22,3 +22,8 @@ Stage 4 (2026-12-14): JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-jso
 `TextResource`, `parse-xml` and `parse-xml-fragment`, `normalize-unicode` with its own normalization tables
 (`internal/xnorm`, Unicode 15.0.0), `collation-key`, and `serialize` with the output methods `xml`, `text`, `json`
 and `adaptive` (`NamespaceOutput`). Added after it, the same day: the output methods `html` and `xhtml`.
+
+Regular expressions (2026-12-14): the engine is chosen when the package is built. The default is unchanged
+(`regexp` of Go); the build tag `goregexgo` selects the engine of `github.com/polestorm/goregexgo`, which has
+back-references. That module is not published yet, so the variant builds only in a Go workspace next to a copy
+of it. New code `xpath3-internal` (`CodeInternal`).

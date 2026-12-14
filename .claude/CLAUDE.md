@@ -17,7 +17,7 @@ przyjęte; etap 2 to daty, czas trwania, strefy, `format-*`, `parse-ietf-date`, 
 i `pl`. Z etapu 1:
 pakiet `xpath3` ma model, typy atomowe, parser całej gramatyki, interpreter (także
 mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela); zdalne `origin` to prywatne `github.com/polestorm/goxpath3go` (założone 2026-12-14 na prośbę właściciela); commit i push na prośbę właściciela. Własny silnik wyrażeń regularnych powstaje w `../goregexgo` (osobna sesja). Moduł
-`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 5 (porównanie, fuzzing, wydanie). Otwarte: encje zewnętrzne w `parse-xml` jako opcja (`open-questions.md` pkt 15).
+`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Silnik wyrażeń regularnych ma dwa warianty: domyślny na `regexp` i `goregexgo` za znacznikiem budowania (ADR 0006, propozycja; buduje się z `GOWORK=out/go.work` obok `../goregexgo`, `go.mod` bez zmian). Następny jest etap 5 (porównanie, fuzzing, wydanie). Otwarte: encje zewnętrzne w `parse-xml` jako opcja (`open-questions.md` pkt 15).
 
 Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
 nad kodem: `go test ./xpath3` oraz

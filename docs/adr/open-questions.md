@@ -132,3 +132,6 @@ z datą, decyzję przenosimy do ADR.
     czytające [encje] zewnętrzne można by wprowadzić jako opt-in”). Domyślnie zostaje błąd `FODC0006`. Do
     ustalenia kształt: funkcja wywołującego, która daje oktety encji o danym URI (jak `EvalOptions.Text`), co
     wymaga też takiej możliwości w czytniku goxmlgo (prośba do jego sesji).
+16. **Zależność od goregexgo** (2026-12-14, ADR 0006 pkt 3): wariant silnika za znacznikiem `goregexgo` buduje
+    się dziś tylko w przestrzeni roboczej Go z kopią `../goregexgo`; `go.mod` go nie wymienia. Zostawić tak do
+    pierwszego tagu goregexgo (propozycja), czy dodać `require` z pseudowersją już teraz?
