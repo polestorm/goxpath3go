@@ -1,15 +1,15 @@
 # Plan — goxpath3go
 
-Stan 2026-12-14: etapy 1 i 2 zrobione (ADR 0002 i 0003 przyjęte). QT3: 19 447 przypadków
-przechodzi, 2 112 nie (lista z przyczynami: `testdata/qt3/known.tsv`), 10 262 pominięte jako spoza zakresu
-(`docs/results/qt3-run-2026-12-14-stage2.tsv`). Zakres i kryteria gotowości v0.1.0: ADR 0001.
+Stan 2026-12-14: etapy 1, 2 i 3 zrobione (ADR 0002 i 0003 przyjęte, ADR 0004 do przyjęcia). QT3: 20 894 przypadki
+przechodzą, 665 nie (lista z przyczynami: `testdata/qt3/known.tsv`), 10 262 pominięte jako spoza zakresu
+(`docs/results/qt3-run-2026-12-14-stage3.tsv`). Zakres i kryteria gotowości v0.1.0: ADR 0001.
 
 | Etap | Zakres | Stan |
 |---|---|---|
 | 0 | **Szkielet**: ADR 0001, `docs/provenance.md`, `requirements/`, `LICENSE`, `NOTICE`, `go.mod`, CI; `tools/qt3fetch` z manifestem i liczeniem przypadków | zrobione 2026-12-14 (ADR 0001 przyjęty); `git init` 2026-12-14 |
 | 1 | **Model, typy, parser, obliczanie**: drzewo XDM (`Parse`, `Builder`, `FromTree`); typy atomowe z rzutowaniem, w tym `xs:decimal` i `xs:integer` dowolnej precyzji; lekser i parser całej gramatyki XPath 3.1 (także funkcje inline, mapy i tablice, które do etapu 4 obliczanie zgłasza jako nieobsługiwane); obliczanie ścieżek, sekwencji, porównań, `for`/`let`/`some`/`every`/`if`, `instance of`/`cast`/`castable`/`treat`; funkcje napisowe, liczbowe, logiczne, sekwencyjne, węzłowe, kontekstu; limity i kody błędów; ADR 0002 (API i limity); `tools/qt3run` z `known.tsv` i `-check`; fuzzery parsera, obliczania i budowy modelu | **zrobione 2026-12-14**, razem z częścią etapu 4, która wyszła przy okazji: obliczanie funkcji inline, częściowego zastosowania, `!`, `=>`, `?`, funkcje `map:*`, `array:*`, wyższego rzędu i `math:*` |
 | 2 | **Daty i formatowanie**: daty, czasy, czasy trwania, strefy i ich arytmetyka; `format-integer`, `format-number`, `format-date`/`format-dateTime`/`format-time` (`en`, `pl`) | **zrobione 2026-12-14** (ADR 0003 przyjęty), razem z `parse-ietf-date` i formatami dziesiętnymi w `CompileOptions` |
-| 3 | **Wyrażenia regularne**: `matches`, `replace`, `tokenize`, `analyze-string` | kierunek ustalony 2026-12-14 (`docs/adr/open-questions.md` pkt 13): najpierw `regexp` z Go za warstwą wewnętrzną, własne `goregexgo` i `gounicodego` rozwijane obok i wybierane przy kompilacji; ADR przy starcie etapu |
+| 3 | **Wyrażenia regularne**: `matches`, `replace`, `tokenize`, `analyze-string` | **zrobione 2026-12-14** na `regexp` z Go za warstwą `internal/xregex` (ADR 0004 do przyjęcia), bez odwołań wstecznych; własne `goregexgo` i `gounicodego` rozwijane obok i wybierane przy kompilacji (`docs/adr/open-questions.md` pkt 13) jeszcze nie zaczęte |
 | 4 | **JSON, serializacja i reszta funkcji** (mapy, tablice i funkcje wyższego rzędu zrobione w etapie 1): `normalize-unicode`, `collation-key`, `parse-xml`, `parse-xml-fragment`, `unparsed-text*` przez wywołującego; `parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`; `fn:serialize` (`xml`, `json`, `adaptive`); fuzzer `parse-json` | |
 | 5 | **Porównanie i wydanie**: `tools/compare` (kandydaci w Go: `speedata/goxpath`, `knroy/go-xml`; Saxon HE za zgodą na Javę), `docs/methodology.md`, surowe wyniki, README z tabelą; pomiar limitów (ADR); kampania fuzzingu wydania przez `fuzzboard submit`, `docs/test-log.md`; v0.1.0 z podpisanym tagiem | |
 
@@ -84,3 +84,25 @@ przykładów rekomendacji w `app/fo-spec-examples`, które runner uruchamia od e
 
 Pominiętych ubyło 585: runner składa teraz środowiska z formatem dziesiętnym i uruchamia przypadki
 `format-integer` dla ciągów numeracji, które pakiet obsługuje.
+
+## Stan po etapie 3 (2026-12-14)
+
+To samo polecenie, drzewo robocze po commicie `1c86f63`, wynik na zestaw testów w
+`docs/results/qt3-run-2026-12-14-stage3.tsv`:
+
+| Katalog | Przechodzi | Nie przechodzi | Pominięte |
+|---|---|---|---|
+| `prod` | 6 970 | 22 | 5 215 |
+| `fn` | 8 609 | 601 | 1 925 |
+| `op` | 3 541 | 4 | 821 |
+| `app` | 923 | 35 | 1 199 |
+| `map`, `array` | 217, 177 | 0, 2 | 3, 30 |
+| `misc`, `math`, `xs` | 171, 149, 137 | 1, 0, 0 | 699, 0, 27 |
+| `ser` | 0 | 0 | 343 |
+| **razem** | **20 894** | **665** | **10 262** |
+
+Przyczyny 665 niepowodzeń według `known.tsv`: 564 to brak funkcji z etapu 4 (JSON 282, `serialize` 91,
+`unparsed-text*` 81, `normalize-unicode` 46, `parse-xml*` 45, `collation-key` 18, `transform` 1), 9 to limity
+(w tym 2 bardzo duże liczniki wyrażeń regularnych), 92 to zły wynik: 39 testów `function-lookup` dla funkcji,
+których jeszcze nie ma, 24 kolacja UCA, 23 odwołania wsteczne w wyrażeniach regularnych i 1 tryb wielowierszowy
+(ADR 0004), 4 różnice dat (ADR 0003), 1 pełne mapowanie wielkości liter.

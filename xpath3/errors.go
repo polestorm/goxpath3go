@@ -28,6 +28,11 @@ const (
 	CodeLimitSteps = "xpath3-limit-steps"
 	// CodeLimitSequence: a sequence grew beyond EvalOptions.MaxSequence.
 	CodeLimitSequence = "xpath3-limit-sequence"
+	// CodeLimitRegex: a regular expression is too large for the engine after its quantifiers are expanded.
+	CodeLimitRegex = "xpath3-limit-regex"
+	// CodeRegexBackReference: a valid regular expression uses a back-reference, which the linear-time engine
+	// does not support.
+	CodeRegexBackReference = "xpath3-regex-back-reference"
 	// CodeLimitString: a string built by the expression is longer than EvalOptions.MaxStringLength.
 	CodeLimitString = "xpath3-limit-string"
 	// CodeLimitCallDepth: function calls are nested deeper than EvalOptions.MaxCallDepth.

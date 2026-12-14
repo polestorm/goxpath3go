@@ -41,3 +41,24 @@ formatting added in this stage.
 |---|---|---|---|---|---|---|---|---|
 | `FuzzEvaluate` (`./xpath3`) | owner's Mac (darwin/arm64) | 2026-12-14 | 40 s | 2 | 0.02 | 996 237 | 97 | 0 |
 | `FuzzCompile` (`./xpath3`) | owner's Mac (darwin/arm64) | 2026-12-14 | 30 s | 2 | 0.02 | 748 308 | 67 | 0 |
+
+## Unreleased (stage 3; working tree on top of commit `1c86f63`, not committed)
+
+### Test runs
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-14 | working tree on `1c86f63` | unit tests of both packages, with the race detector | pass | `go test -race ./xpath3 ./internal/xregex` |
+| 2026-12-14 | working tree on `1c86f63` | QT3 test suite at `201a6e4`, all 428 test sets (31 821 test cases) | 20 894 pass, 665 fail, 10 262 skipped; the failing cases are exactly those of `testdata/qt3/known.tsv` (564 missing functions of stage 4, 9 limits, 92 wrong result: 39 `function-lookup` of missing functions, 24 UCA collation, 23 back-references and 1 multi-line anchor of ADR 0004, 4 date formatting differences of ADR 0003, 1 case mapping) | `go -C tools/qt3run run . -root ../../testdata/qt3 -known ../../testdata/qt3/known.tsv -check -summary ../../docs/results/qt3-run-2026-12-14-stage3.tsv`; counts by test set in docs/results/qt3-run-2026-12-14-stage3.tsv |
+
+### Fuzzing
+
+Short local checks only (owner's Mac, Apple M4, darwin/arm64, `-parallel 2`, Go 1.26.6).
+
+| Fuzzer | Station | Date | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzTranslate` (`./internal/xregex`) | owner's Mac (darwin/arm64) | 2026-12-14 | 30 s | 2 | 0.02 | 823 239 | 205 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | owner's Mac (darwin/arm64) | 2026-12-14 | 40 s | 2 | 0.02 | 1 906 258 | 127 | 0 |
+
+The stage 3 runs above were made on the tree that became the commit "Stage 3: regular expressions" (the next
+commit after `1c86f63`).

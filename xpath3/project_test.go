@@ -202,8 +202,8 @@ func TestImports(t *testing.T) {
 					t.Errorf("%s imports %s", name, path)
 				}
 			}
-			if strings.Contains(path, ".") && !strings.HasPrefix(path, "github.com/polestorm/goxmlgo/") {
-				t.Errorf("%s imports %s, which is neither the standard library nor goxmlgo", name, path)
+			if strings.Contains(path, ".") && !strings.HasPrefix(path, "github.com/polestorm/goxmlgo/") && !strings.HasPrefix(path, "github.com/polestorm/goxpath3go/internal/") {
+				t.Errorf("%s imports %s, which is neither the standard library, goxmlgo nor a package of this module", name, path)
 			}
 		}
 	}

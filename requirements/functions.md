@@ -4,8 +4,8 @@ Status: przyjęte
 
 Źródło: XPath and XQuery Functions and Operators 3.1, rekomendacja W3C z 21 marca 2017. Przyjęte 2026-12-14
 (etap 1). Numery w nawiasach to rozdziały rekomendacji. Daty, czas trwania i formatowanie
-(rozdz. 8–9, 4.6–4.7; `FO-011`…`FO-015`) doszły w etapie 2; wyrażenia regularne (5.6), JSON (17.4–17.5)
-i serializacja to etapy 3–4.
+(rozdz. 8–9, 4.6–4.7; `FO-011`…`FO-015`) doszły w etapie 2; wyrażenia regularne (5.6; `FO-016`) w etapie 3; JSON (17.4–17.5)
+i serializacja to etap 4.
 
 | Id | Wymaganie |
 |---|---|
@@ -24,3 +24,4 @@ i serializacja to etapy 3–4.
 | FO-013 | `format-integer` (4.6): wzorzec cyfr dowolnej rodziny z separatorami grup, litery, liczby rzymskie, słowa i liczebniki porządkowe po angielsku i po polsku; zły obraz daje `FODF1310`. |
 | FO-014 | `format-number` (4.7): obraz z częścią dla liczb ujemnych, grupowanie, procent i promil, wykładnik, zaokrąglanie do parzystej; formaty dziesiętne z kontekstu statycznego po nazwie (`FODF1280`); zły obraz daje `FODF1310`. |
 | FO-015 | `format-date`, `format-dateTime`, `format-time` (9.8): wszystkie składniki obrazu, modyfikatory prezentacji i szerokości, strefy (liczbowo, wojskowo, z nazwą), języki `en` i `pl`, kalendarze `AD` i `ISO`; `FOFD1340` dla złego obrazu, `FOFD1350` dla składnika, którego wartość nie ma. |
+| FO-016 | Wyrażenia regularne (5.6): `matches`, `replace`, `tokenize`, `analyze-string` ze składnią XML Schema i rozszerzeniami XPath (kotwice, liczniki leniwe, grupy przechwytujące i `(?:)`), flagami `s`, `m`, `i`, `x`, `q`, kategoriami i blokami Unicode; `FORX0001`…`FORX0004`. Odwołania wsteczne daje `xpath3-regex-back-reference` (ADR 0004). |

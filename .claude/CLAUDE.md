@@ -9,13 +9,14 @@ kiedy zostanie wykonany i przetestowany, przejdziemy do goxslt3go”. Wcześniej
 w goxsltgo): XSLT 2.0/3.0 **nie** rozbudowuje goxsltgo (zostaje procesorem 1.0) i **nie** powstaje osobne *xslt2;
 kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
 
-**Stan (2026-12-14):** etapy 1 i 2 z 5 zrobione (`docs/roadmap.md`): ADR 0001, 0002 i 0003 (daty
-i formatowanie) przyjęte; etap 2 to daty, czas trwania, strefy, `format-*`, `parse-ietf-date`, języki `en`
+**Stan (2026-12-14):** etapy 1, 2 i 3 z 5 zrobione (`docs/roadmap.md`): ADR 0001, 0002 i 0003 (daty
+i formatowanie) przyjęte, ADR 0004 (wyrażenia regularne: `regexp` z Go za `internal/xregex`, bez odwołań
+wstecznych) czeka na przyjęcie; etap 2 to daty, czas trwania, strefy, `format-*`, `parse-ietf-date`, języki `en`
 i `pl`. Z etapu 1:
 pakiet `xpath3` ma model, typy atomowe, parser całej gramatyki, interpreter (także
-mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji bez wyrażeń regularnych, JSON-u
-i serializacji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela), bez zdalnego; commit i push na prośbę właściciela. Moduł
-`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 3 (wyrażenia regularne; ADR przy starcie, `open-questions.md` pkt 13).
+mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji bez JSON-u
+i serializacji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela); zdalne `origin` to prywatne `github.com/polestorm/goxpath3go` (założone 2026-12-14 na prośbę właściciela); commit i push na prośbę właściciela. Własny silnik wyrażeń regularnych powstaje w `../goregexgo` (osobna sesja). Moduł
+`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 4 (JSON, serializacja, `normalize-unicode`, `unparsed-text`, `parse-xml`).
 
 Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
 nad kodem: `go test ./xpath3` oraz

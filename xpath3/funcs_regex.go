@@ -1,0 +1,305 @@
+package xpath3
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/polestorm/goxpath3go/internal/xregex"
+)
+
+// Funkcje z wyrażeniami regularnymi (F&O 3.1, 5.6): matches, replace, tokenize, analyze-string. Wyrażenie
+// tłumaczy i dopasowuje internal/xregex (ADR 0004).
+
+// maxCachedRegexes: tyle skompilowanych wyrażeń pamięta jedno obliczenie.
+const maxCachedRegexes = 256
+
+// regex kompiluje wyrażenie z flagami albo bierze je z pamięci obliczenia.
+func (c *evalCtx) regex(pattern, flags string) (*xregex.Regexp, error) {
+	key := flags + "\x00" + pattern
+	if re, ok := c.d.regexes[key]; ok {
+		return re, nil
+	}
+	f, ok := xregex.ParseFlags(flags)
+	if !ok {
+		return nil, xerr("FORX0001", "the flags "+strconv.Quote(flags)+" of a regular expression are not valid")
+	}
+	// kompilacja jest liniowa względem długości wzorca
+	if err := c.step(len(pattern)/8 + 1); err != nil {
+		return nil, err
+	}
+	re, err := xregex.Compile(pattern, f)
+	if err != nil {
+		switch err.Code {
+		case xregex.CodeTooLarge:
+			return nil, ownErr(CodeLimitRegex, err.Message)
+		case xregex.CodeBackReference:
+			return nil, ownErr(CodeRegexBackReference, err.Message)
+		}
+		return nil, xerr("FORX0002", "invalid regular expression: "+err.Message)
+	}
+	if c.d.regexes == nil || len(c.d.regexes) >= maxCachedRegexes {
+		c.d.regexes = map[string]*xregex.Regexp{}
+	}
+	c.d.regexes[key] = re
+	return re, nil
+}
+
+// regexArgs: wyrażenie z argumentu 1 i flag z argumentu flagsAt (gdy jest), z kosztem przejścia po wejściu.
+func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty bool) (*xregex.Regexp, error) {
+	flags := ""
+	if len(a) > flagsAt {
+		flags = str(a[flagsAt])
+	}
+	re, err := c.regex(str(a[1]), flags)
+	if err != nil {
+		return nil, err
+	}
+	if nonEmpty && re.MatchesEmpty() {
+		return nil, xerr("FORX0003", "the regular expression matches a zero-length string")
+	}
+	if err := c.step(len(input)/16 + 1); err != nil {
+		return nil, err
+	}
+	return re, nil
+}
+
+// replacement to zastępnik rozłożony na kawałki: tekst albo numer grupy (group ≥ 0).
+type replacementPart struct {
+	text  string
+	group int
+}
+
+// parseReplacement rozkłada zastępnik fn:replace (F&O 5.6.4); groups to liczba grup wyrażenia.
+func parseReplacement(s string, groups int) ([]replacementPart, *Error) {
+	var parts []replacementPart
+	var text strings.Builder
+	flush := func() {
+		if text.Len() > 0 {
+			parts = append(parts, replacementPart{text: text.String(), group: -1})
+			text.Reset()
+		}
+	}
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; c {
+		case '\\':
+			if i+1 >= len(s) || s[i+1] != '\\' && s[i+1] != '$' {
+				return nil, xerr("FORX0004", "a backslash in the replacement string is followed by neither \\ nor $")
+			}
+			i++
+			text.WriteByte(s[i])
+		case '$':
+			j := i + 1
+			for j < len(s) && s[j] >= '0' && s[j] <= '9' {
+				j++
+			}
+			if j == i+1 {
+				return nil, xerr("FORX0004", "a $ in the replacement string is not followed by a digit")
+			}
+			// najdłuższa liczba, która jest numerem grupy; jedna cyfra jest numerem zawsze
+			end := i + 2
+			n := int(s[i+1] - '0')
+			for end < j {
+				if m := n*10 + int(s[end]-'0'); m <= groups {
+					n = m
+					end++
+					continue
+				}
+				break
+			}
+			flush()
+			parts = append(parts, replacementPart{group: n})
+			i = end - 1
+		default:
+			text.WriteByte(c)
+		}
+	}
+	flush()
+	return parts, nil
+}
+
+func init() {
+	matches := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		input := str(a[0])
+		re, err := regexArgs(c, a, 2, input, false)
+		if err != nil {
+			return nil, err
+		}
+		return seqBool(re.MatchString(input)), nil
+	}
+	fn("matches", "xs:string?, xs:string", "xs:boolean", matches)
+	fn("matches", "xs:string?, xs:string, xs:string", "xs:boolean", matches)
+
+	replace := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		input := str(a[0])
+		re, err := regexArgs(c, a, 3, input, true)
+		if err != nil {
+			return nil, err
+		}
+		var parts []replacementPart
+		if len(a) > 3 && strings.Contains(str(a[3]), "q") {
+			parts = []replacementPart{{text: str(a[2]), group: -1}}
+		} else {
+			var perr *Error
+			if parts, perr = parseReplacement(str(a[2]), re.Groups()); perr != nil {
+				return nil, perr
+			}
+		}
+		var b strings.Builder
+		last := 0
+		for _, m := range re.FindAll(input) {
+			b.WriteString(input[last:m[0]])
+			for _, p := range parts {
+				switch {
+				case p.group < 0:
+					b.WriteString(p.text)
+				case 2*p.group+1 < len(m) && m[2*p.group] >= 0:
+					b.WriteString(input[m[2*p.group]:m[2*p.group+1]])
+				}
+			}
+			last = m[1]
+			if err := c.checkString(b.Len()); err != nil {
+				return nil, err
+			}
+		}
+		b.WriteString(input[last:])
+		if err := c.checkString(b.Len()); err != nil {
+			return nil, err
+		}
+		return seqStr(b.String()), nil
+	}
+	fn("replace", "xs:string?, xs:string, xs:string", "xs:string", replace)
+	fn("replace", "xs:string?, xs:string, xs:string, xs:string", "xs:string", replace)
+
+	tokenize := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		input := str(a[0])
+		re, err := regexArgs(c, a, 2, input, true)
+		if err != nil {
+			return nil, err
+		}
+		if input == "" {
+			return nil, nil
+		}
+		var out Sequence
+		last := 0
+		for _, m := range re.FindAll(input) {
+			out = append(out, String(input[last:m[0]]))
+			last = m[1]
+			if err := c.checkLen(len(out) + 1); err != nil {
+				return nil, err
+			}
+		}
+		return append(out, String(input[last:])), nil
+	}
+	fn("tokenize", "xs:string?, xs:string", "xs:string*", tokenize)
+	fn("tokenize", "xs:string?, xs:string, xs:string", "xs:string*", tokenize)
+
+	analyze := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		input := str(a[0])
+		re, err := regexArgs(c, a, 2, input, true)
+		if err != nil {
+			return nil, err
+		}
+		b := NewBuilder(BuildOptions{})
+		element := func(local string) error { return b.StartElement(NamespaceFn, local, "", nil) }
+		if err := b.StartElement(NamespaceFn, "analyze-string-result", "", []Binding{{Prefix: "", URI: NamespaceFn}}); err != nil {
+			return nil, err
+		}
+		nonMatch := func(text string) error {
+			if text == "" {
+				return nil
+			}
+			if err := element("non-match"); err != nil {
+				return err
+			}
+			if err := b.Text(text); err != nil {
+				return err
+			}
+			return b.EndElement()
+		}
+		last := 0
+		for _, m := range re.FindAll(input) {
+			if err := c.step(len(m)); err != nil {
+				return nil, err
+			}
+			if err := nonMatch(input[last:m[0]]); err != nil {
+				return nil, err
+			}
+			if err := element("match"); err != nil {
+				return nil, err
+			}
+			// Grupy są zagnieżdżone tak jak ich nawiasy: open to stos numerów otwartych grup. Grupa, która nie
+			// brała udziału albo której zapamiętany fragment leży poza grupą nadrzędną (pozostałość po
+			// wcześniejszym powtórzeniu), nie ma elementu.
+			pos := m[0]
+			var open []int
+			emitted := make([]bool, re.Groups()+1)
+			closeTo := func(parent int) error {
+				for len(open) > 0 && open[len(open)-1] != parent {
+					end := m[2*open[len(open)-1]+1]
+					open = open[:len(open)-1]
+					if err := b.Text(input[pos:end]); err != nil {
+						return err
+					}
+					pos = end
+					if err := b.EndElement(); err != nil {
+						return err
+					}
+				}
+				return nil
+			}
+			for g := 1; g <= re.Groups(); g++ {
+				start, end := m[2*g], m[2*g+1]
+				parent := re.Parent(g)
+				if start < 0 || parent != 0 && (!emitted[parent] || start < m[2*parent] || end > m[2*parent+1]) {
+					continue
+				}
+				// po zamknięciu rodzeństwa pozycja nie może wyprzedzać początku grupy
+				limit := pos
+				for i := len(open) - 1; i >= 0 && open[i] != parent; i-- {
+					limit = m[2*open[i]+1]
+				}
+				if start < limit {
+					continue
+				}
+				if err := closeTo(parent); err != nil {
+					return nil, err
+				}
+				if err := b.Text(input[pos:start]); err != nil {
+					return nil, err
+				}
+				pos = start
+				if err := element("group"); err != nil {
+					return nil, err
+				}
+				if err := b.Attribute("", "nr", "", strconv.Itoa(g)); err != nil {
+					return nil, err
+				}
+				open = append(open, g)
+				emitted[g] = true
+			}
+			if err := closeTo(0); err != nil {
+				return nil, err
+			}
+			if err := b.Text(input[pos:m[1]]); err != nil {
+				return nil, err
+			}
+			if err := b.EndElement(); err != nil {
+				return nil, err
+			}
+			last = m[1]
+		}
+		if err := nonMatch(input[last:]); err != nil {
+			return nil, err
+		}
+		if err := b.EndElement(); err != nil {
+			return nil, err
+		}
+		d, err := b.Document()
+		if err != nil {
+			return nil, err
+		}
+		return Sequence{d.Root().Child(0)}, nil
+	}
+	fn("analyze-string", "xs:string?, xs:string", "element()", analyze)
+	fn("analyze-string", "xs:string?, xs:string, xs:string", "element()", analyze)
+}

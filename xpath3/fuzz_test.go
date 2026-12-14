@@ -23,6 +23,8 @@ var fuzzSeeds = []string{
 	`format-date(current-date(), "[FNn,*-3], [D1o] [MNn] [Y0001] [E] [W] [w] [d]", "pl", "ISO", ())`, `format-time(xs:time("24:00:00"), "[h]:[m01]:[s01].[f001] [PN] [Z0000] [ZZ] [z]")`,
 	`format-number(-1234.5678, "#,##0.00;(#,##0.00)")`, `format-number(1e300, "0.0e00%")`, `format-integer(123456789, "Ww;o")`, `format-integer(-42, "#,##0;o", "pl")`,
 	`parse-ietf-date("Wed, 06 Jun 1994 07:29:35 +0500 (GMT)")`, `adjust-dateTime-to-timezone(current-dateTime(), xs:dayTimeDuration("-PT14H"))`,
+	`matches("abracadabra", "^a.*?(b|c)[a-z-[aeiou]]\p{L}{2,3}$", "smix")`, `replace("a1b22", "(\d)+|\p{IsBasicLatin}", "[$1$0\$]")`,
+	`tokenize("a, b;c", "\s*[,;]\s*")`, `analyze-string("banana", "(a(n?))")//fn:group/@nr`, `matches("x", "(x)\1")`, `replace("a.b", ".", "$", "q")`,
 	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
 }
 

@@ -6,6 +6,8 @@ import (
 	"math/big"
 	"strconv"
 	"time"
+
+	"github.com/polestorm/goxpath3go/internal/xregex"
 )
 
 // Default limits of one evaluation. The values are provisional (ADR 0001, point 11): they are not measured
@@ -37,6 +39,8 @@ type dynamic struct {
 	tz  int
 	// docs: dokumenty już pobrane przez fn:doc (ten sam URI daje ten sam dokument)
 	docs map[string]*Document
+	// regexes: wyrażenia regularne skompilowane w tym obliczeniu (klucz: flagi, znak zerowy, wzorzec)
+	regexes map[string]*xregex.Regexp
 }
 
 // evalCtx to kontekst dynamiczny jednego wyrażenia: ramka zmiennych i fokus.

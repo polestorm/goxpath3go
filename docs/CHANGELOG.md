@@ -12,3 +12,7 @@ Stage 2 (2026-12-14): dates, times, durations and timezones with their compariso
 time functions, `parse-ietf-date`, `format-integer`, `format-number` (with `CompileOptions.DecimalFormats`),
 `format-date`, `format-dateTime` and `format-time` in English and Polish. `EvalOptions.Now` gives the current
 time and the implicit timezone. The constant `CodeUnsupported` is gone: nothing reports it any more.
+
+Stage 3 (2026-12-14): regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) with the XPath
+syntax translated to Go's `regexp` in `internal/xregex`: linear-time matching, no back-references
+(`CodeRegexBackReference`), a size limit (`CodeLimitRegex`).

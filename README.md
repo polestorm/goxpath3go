@@ -51,7 +51,7 @@ A compiled expression never changes and can be evaluated from any number of goro
 
 ## Status
 
-Stage 2 of 5 (2026-12-14, not released, no tagged version):
+Stage 3 of 5 (2026-12-14, not released, no tagged version):
 
 | Part | State |
 |---|---|
@@ -60,7 +60,7 @@ Stage 2 of 5 (2026-12-14, not released, no tagged version):
 | Paths, sequences, comparisons, `for`/`let`/`some`/`every`/`if`, types, maps, arrays, functions as values | done |
 | String, numeric, boolean, sequence, node, context, higher-order, `map:`, `array:` and `math:` functions | done |
 | Dates, times, durations and their arithmetic; `format-number`, `format-integer`, `format-date`, `format-dateTime`, `format-time` (English and Polish), `parse-ietf-date` | done |
-| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) | stage 3 |
+| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`), matched in linear time | done, without back-references |
 | JSON, `fn:serialize`, `normalize-unicode`, `unparsed-text` | stage 4 |
 | Comparison with other libraries, release | stage 5 |
 
@@ -70,6 +70,9 @@ What the package does **not** do, and will not in the first release:
 - no static typing feature;
 - dates have microsecond precision and years from −250 000 to 250 000; the formatting functions know the
   calendars `AD` and `ISO` and have no timezone database, so `$place` is ignored;
+- no back-references in regular expressions (`(a)\1` is an error): the expressions run on Go's `regexp`, which
+  matches in linear time and has none; in multi-line mode `^` and `$` also match after a newline that ends the
+  string;
 - no Unicode Collation Algorithm: a UCA collation falls back to codepoint order (or to a case-insensitive
   comparison for the strengths `primary` and `secondary`), unless the collation says `fallback=no`;
 - case mapping uses the simple mappings of Go's `unicode` package, plus `ß` → `SS`;

@@ -3,6 +3,13 @@ Copyright 2026 Michał Głębowski
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
+Data by other authors that the code is generated from:
+
+- internal/xregex/tables.go: the names and ranges of the Unicode blocks, from Blocks.txt of the Unicode Character
+  Database (https://www.unicode.org/Public/15.0.0/ucd/Blocks.txt and
+  https://www.unicode.org/Public/3.1-Update/Blocks-4.txt). Copyright Unicode, Inc.; used under the Unicode
+  License (https://www.unicode.org/license.txt).
+
 Test data by other authors is not covered by the licence of goxpath3go:
 
 - testdata/qt3/: the names, sizes and SHA-256 checksums of files of the W3C QT3 test suite for XPath and XQuery

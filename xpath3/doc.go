@@ -30,9 +30,10 @@
 //
 // # What is not there
 //
-// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope. Regular
-// expressions, JSON and serialization are being added in stages; until then a call of such a function is an
-// error (XPST0017). Dates and times have microsecond precision and years from -250000 to 250000; the
+// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope. JSON and
+// serialization are being added in stages; until then a call of such a function is an error (XPST0017).
+// Regular expressions are matched in linear time by Go's regexp package, so a back-reference is an error
+// (CodeRegexBackReference). Dates and times have microsecond precision and years from -250000 to 250000; the
 // formatting functions know English and Polish, the calendars AD and ISO, and no timezone database.
 // The Unicode Collation Algorithm is not implemented: a UCA collation falls back to codepoint order unless
 // it says fallback=no.
