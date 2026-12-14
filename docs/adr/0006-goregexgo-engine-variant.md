@@ -2,7 +2,7 @@
 
 Status: **propozycja** z 2026-12-14, do przyjęcia przez właściciela. Kod wariantu jest w drzewie roboczym za
 znacznikiem budowania; `go.mod` nie jest zmieniony (pkt 3). Wariant wymaga goregexgo z wywołaniami `*Steps`
-(od commitu `b884bdf` z 2026-12-14; ostatnio sprawdzony `a4728be`). Od `1fd3de3` krok silnika nie mierzy już
+(od commitu `b884bdf` z 2026-12-14; ostatnio sprawdzony `a5f6397`). Od `1fd3de3` krok silnika nie mierzy już
 czasu (przejścia odczytane z tablicy kosztują tyle co wyliczone), więc limit jest ostrożniejszy, nigdy luźniejszy.
 
 ## Kontekst
@@ -43,8 +43,8 @@ silniku) i poprosiła o podłączenie.
    (`MatchStringSteps`, `FindAllSteps`), które zwracają też wykonaną pracę. Wariant daje dopasowaniu to, co
    zostało z `EvalOptions.MaxSteps` (1 krok obliczenia = 4 kroki silnika), i odlicza wykonane kroki: długie
    dopasowanie kończy się `xpath3-limit-steps`, tak samo na każdej maszynie. Przy domyślnych 20 mln kroków
-   zmierzone najgorsze przypadki trwają 2,4–4,6 s (goregexgo `a4728be`, Mac właściciela: 17–34 mln kroków
-   silnika na sekundę na ścieżce z licznikami); przelicznik można zmniejszyć, gdy to za dużo. Limit stanów silnika na jednej pozycji zostaje i daje `xpath3-limit-regex`.
+   zmierzone najgorsze przypadki trwają 1,4–2,8 s (goregexgo `a5f6397`, Mac właściciela; na `a4728be` było
+   2,4–4,6 s); przelicznik można zmniejszyć, gdy to za dużo. Limit stanów silnika na jednej pozycji zostaje i daje `xpath3-limit-regex`.
 6. **Testy.** Wiersze zależne od silnika są w `regex_re2_test.go` i `regex_goregexgo_test.go`; reszta testów
    jest wspólna. `known.tsv` opisuje wariant domyślny; wynik wariantu goregexgo zapisujemy osobno
    w `docs/results/`.

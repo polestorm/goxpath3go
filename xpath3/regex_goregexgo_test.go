@@ -35,10 +35,10 @@ func TestRegexStepLimit(t *testing.T) {
 // REQ: SAFE-010
 func TestRegexStateLimit(t *testing.T) {
 	if testing.Short() {
-		t.Skip("takes about 5 s")
+		t.Skip("takes about 3 s")
 	}
-	// limit stanów silnika na jednej pozycji napisu: błąd, nie odpowiedź
-	const src = `count(tokenize(string-join((1 to 10000) ! "a") || "bc", "(a{1,300}){1,300}c"))`
+	// limit stanów silnika na jednej pozycji napisu: błąd, nie odpowiedź (dopasowanie w napisie jest)
+	const src = `count(tokenize(string-join((1 to 10000) ! "a") || "c", "(a{1,300}){1,300}c"))`
 	if got := evalCode(src, EvalOptions{}); got != CodeLimitRegex {
 		t.Errorf("%s: got %q, want %s", src, got, CodeLimitRegex)
 	}

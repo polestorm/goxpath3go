@@ -14,9 +14,8 @@ const regexEngine = "goregexgo"
 // engineStepsPerStep: tyle kroków silnika odpowiada jednemu krokowi obliczenia. Dopasowanie dostaje jako
 // budżet to, co zostało z EvalOptions.MaxSteps, i odlicza od niego wykonaną pracę, więc długie dopasowanie
 // kończy się błędem xpath3-limit-steps tak jak każda inna długa praca. Liczba kroków silnika zależy tylko od
-// wyrażenia i napisu, więc wynik nie zależy od maszyny. Zmierzone 2026-12-14 na Macu właściciela: silnik robi
-// 17–34 mln kroków na sekundę na ścieżce z licznikami, więc domyślne 20 mln kroków obliczenia to najwyżej
-// ok. 5 s dopasowań (ADR 0006).
+// wyrażenia i napisu, więc wynik nie zależy od maszyny. Zmierzone 2026-12-14 na Macu właściciela: domyślne 20 mln kroków
+// obliczenia to w najgorszych zmierzonych przypadkach 1,4–2,8 s dopasowań (ADR 0006).
 const engineStepsPerStep = 4
 
 type ownRegex struct{ re *regex.Regexp }
