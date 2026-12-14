@@ -13,3 +13,4 @@ Status: przyjęte
 | API-006 | Skompilowane wyrażenie można obliczać współbieżnie. |
 | API-007 | `EvalOptions.Now` podaje bieżącą chwilę i strefę domyślną; w jednym obliczeniu `current-dateTime()` ma jedną wartość; bez `Now` strefą domyślną jest UTC (ADR 0003). |
 | API-008 | `CompileOptions.DecimalFormats` podaje formaty dziesiętne dla `format-number`; format bez nazwy jest zawsze; błędny format to `xpath3-usage` przy `Compile`. |
+| API-009 | `EvalOptions.Text` daje zasoby tekstowe (`TextResource`: oktety, kodowanie i typ znane z zewnątrz); bez niej żaden zasób nie jest dostępny. |

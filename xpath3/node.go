@@ -332,6 +332,9 @@ func (n *Node) Source() *xmltree.Node {
 type Document struct {
 	root *Node
 	uri  string
+	// noURI: dokument zbudowany w czasie obliczenia (fn:parse-xml, fn:json-to-xml): uri jest tylko bazowym
+	// URI, a document-uri jest nieobecny
+	noURI bool
 	// seq i id rozstrzygają kolejność węzłów z różnych dokumentów: seq nadaje wywołujący, id to licznik
 	// utworzonych dokumentów (rozstrzyga remisy)
 	seq int

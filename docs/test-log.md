@@ -62,3 +62,32 @@ Short local checks only (owner's Mac, Apple M4, darwin/arm64, `-parallel 2`, Go 
 
 The stage 3 runs above were made on the tree that became the commit "Stage 3: regular expressions" (the next
 commit after `1c86f63`).
+
+## Unreleased (stage 4; working tree on top of commit `c325490`, not committed)
+
+### Test runs
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-14 | working tree on `c325490` | unit tests of the three packages, with the race detector | pass | `go test -race ./xpath3 ./internal/...` |
+| 2026-12-14 | working tree on `c325490` | Unicode normalization conformance test (NormalizationTest.txt of Unicode 15.0.0, 18 000+ lines, forms NFC, NFD, NFKC, NFKD, and every code point not listed in its part 1) | pass | `go test ./internal/xnorm -run TestConformance`; the file is internal/xnorm/testdata/NormalizationTest-15.0.0.txt.gz |
+| 2026-12-14 | working tree on `c325490` | QT3 test suite at `201a6e4`, all 428 test sets (31 821 test cases) | 21 634 pass, 74 fail, 10 113 skipped; the failing cases are exactly those of `testdata/qt3/known.tsv` (26 regular expressions of ADR 0004, 25 UCA collation, 8 functions out of scope, 7 sequence limits, 4 date formatting differences of ADR 0003, 2 the `html` output method, 1 external entity in `parse-xml`, 1 case mapping) | `go -C tools/qt3run run . -root ../../testdata/qt3 -known ../../testdata/qt3/known.tsv -check -summary ../../docs/results/qt3-run-2026-12-14-stage4.tsv`; counts by test set in docs/results/qt3-run-2026-12-14-stage4.tsv |
+
+The runner changed in this stage: it gives the text resources of an environment to `EvalOptions.Text`, compares
+the expected XML of `assert-xml` without the white space around it, understands an error code written as
+`Q{uri}local`, and runs the test cases that need the features `serialization` and the normalization forms NFC,
+NFD, NFKC and NFKD. That is why fewer test cases are skipped than in stage 3.
+
+### Fuzzing
+
+Short local checks only (owner's Mac, Apple M4, darwin/arm64, `-parallel 2`, Go 1.26.6).
+
+| Fuzzer | Station | Date | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|---|---|
+| `FuzzString` (`./internal/xnorm`) | owner's Mac (darwin/arm64) | 2026-12-14 | 20 s | 2 | 0.01 | 241 479 | 64 | 0 |
+| `FuzzJSON` (`./xpath3`) | owner's Mac (darwin/arm64) | 2026-12-14 | 18 s | 2 | 0.01 | 691 726 | 170 | 1: the invariant of the fuzzer itself (it compared the errors of `parse-json` and `json-to-xml` at the nesting limit, which the two reach one level apart); the fuzzer now ignores limits, the input is kept in testdata/fuzz |
+| `FuzzJSON` (`./xpath3`) | owner's Mac (darwin/arm64) | 2026-12-14 | 40 s | 2 | 0.02 | 1 821 118 | 70 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | owner's Mac (darwin/arm64) | 2026-12-14 | 40 s | 2 | 0.02 | 804 057 | 102 | 0 |
+
+The stage 4 runs above were made on the tree that became the commit "Stage 4: JSON, text resources, parse-xml,
+normalization and serialization" (the next commit after `c325490`).

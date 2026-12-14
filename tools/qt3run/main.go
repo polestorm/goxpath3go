@@ -83,8 +83,13 @@ type environment struct {
 	} `xml:"static-base-uri"`
 	Schemas     []struct{} `xml:"schema"`
 	Collections []struct{} `xml:"collection"`
-	Resources   []struct{} `xml:"resource"`
-	Formats     []struct {
+	Resources   []struct {
+		File      string `xml:"file,attr"`
+		URI       string `xml:"uri,attr"`
+		MediaType string `xml:"media-type,attr"`
+		Encoding  string `xml:"encoding,attr"`
+	} `xml:"resource"`
+	Formats []struct {
 		Attrs []xml.Attr `xml:",any,attr"`
 	} `xml:"decimal-format"`
 	Collations  []struct{} `xml:"collation"`
@@ -162,6 +167,7 @@ var supported = map[string]bool{
 	"simple-uca-fallback":             true,
 	"non_unicode_codepoint_collation": true,
 	"arbitraryPrecisionDecimal":       true,
+	"serialization":                   true,
 }
 
 // applies reports whether the dependencies allow the test case to run; reason says why not.
@@ -220,7 +226,12 @@ func applies(set, tc []dependency) (ok bool, reason string) {
 			if (d.Value == "\u0661") != want {
 				return false, d.Type + " " + d.Value
 			}
-		case "limits", "calendar", "unicode-normalization-form", "unicode-version":
+		case "unicode-normalization-form":
+			// NFC, NFD, NFKC and NFKD; not the fully normalized form.
+			if (d.Value != "FULLY-NORMALIZED") != want {
+				return false, d.Type + " " + d.Value
+			}
+		case "limits", "calendar", "unicode-version":
 			if want {
 				return false, d.Type + " " + d.Value
 			}
@@ -296,6 +307,19 @@ func (r *runner) prepare(env *environment, dir string) (*prepared, string, error
 		}
 		return nil, nil
 	}
+	resources := map[string]func() (*xpath3.TextResource, error){}
+	p.eval.Text = func(uri string) (*xpath3.TextResource, error) {
+		if get, ok := resources[uri]; ok {
+			return get()
+		}
+		// A file of the suite that no environment names.
+		if file, ok := strings.CutPrefix(uri, fotsURI); ok && !strings.Contains(file, "..") {
+			if data, err := os.ReadFile(r.file(file)); err == nil {
+				return &xpath3.TextResource{Data: data}, nil
+			}
+		}
+		return nil, nil
+	}
 	if env == nil {
 		return p, "", nil
 	}
@@ -306,8 +330,21 @@ func (r *runner) prepare(env *environment, dir string) (*prepared, string, error
 		return nil, "environment with a collection", errSkip
 	case len(env.Collations) > 0:
 		return nil, "environment with a collation", errSkip
-	case len(env.Resources) > 0:
-		return nil, "environment with a resource", errSkip
+	}
+	for _, res := range env.Resources {
+		file := r.file(path.Join(env.dir, res.File))
+		uri := res.URI
+		if !strings.Contains(uri, ":") {
+			// A relative URI is relative to the file of the test set, which is the static base URI.
+			uri = fotsURI + path.Join(env.dir, uri)
+		}
+		resources[uri] = func() (*xpath3.TextResource, error) {
+			data, err := os.ReadFile(file)
+			if err != nil {
+				return nil, err
+			}
+			return &xpath3.TextResource{Data: data, Encoding: res.Encoding, MediaType: res.MediaType}, nil
+		}
 	}
 	for _, f := range env.Formats {
 		if p.compile.DecimalFormats == nil {
@@ -509,6 +546,13 @@ func (r *runner) check(a *assertion, result xpath3.Sequence, runErr error, p *pr
 		if a.Code == "*" || errCode(runErr) == a.Code {
 			return true, ""
 		}
+		// kod zapisany jako Q{przestrzeń}nazwa: błąd zgłoszony przez fn:error z własną nazwą
+		if rest, ok := strings.CutPrefix(a.Code, "Q{"); ok {
+			var x *xpath3.Error
+			if space, local, ok := strings.Cut(rest, "}"); ok && errors.As(runErr, &x) && x.Space == space && x.Code == local {
+				return true, ""
+			}
+		}
 		return false, "expected error " + a.Code + ", got " + runErr.Error()
 	}
 	if runErr != nil {
@@ -602,6 +646,8 @@ func (r *runner) check(a *assertion, result xpath3.Sequence, runErr error, p *pr
 		if err != nil {
 			return false, "assert-xml: " + err.Error()
 		}
+		// białe znaki wokół oczekiwanego XML-a należą do zapisu testu, nie do wyniku
+		text = strings.TrimSpace(text)
 		if got == text {
 			return true, ""
 		}
@@ -649,7 +695,7 @@ func show(s xpath3.Sequence) string {
 	return strings.Join(parts, ", ")
 }
 
-var textEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+var textEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\r", "&#13;")
 var attrEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", `"`, "&quot;", "\n", "&#10;", "\t", "&#9;", "\r", "&#13;")
 
 // serialize writes a sequence as XML text, enough to compare it with the expected XML of assert-xml.

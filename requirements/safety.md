@@ -15,3 +15,4 @@ Status: przyjęte
 | SAFE-006 | Wyrażenie nie sięga poza to, co dał wywołujący: `fn:doc` dostaje dokumenty tylko z `EvalOptions.Doc` (ten sam URI to ten sam węzeł w jednym obliczeniu), kolekcji i zmiennych środowiska nie ma. |
 | SAFE-007 | Fuzzery `FuzzCompile`, `FuzzEvaluate` i `FuzzParseDocument`: dowolne wejście kończy się wynikiem albo `*Error` z kodem, bez paniki i w granicach limitów; obliczenie jest powtarzalne. |
 | SAFE-008 | Dopasowanie wyrażenia regularnego jest liniowe względem długości napisu (silnik bez nawrotów); wyrażenie za duże po rozwinięciu liczników daje `xpath3-limit-regex`, a wyniki `replace` i `tokenize` podlegają limitom napisu i sekwencji (ADR 0004). |
+| SAFE-009 | Funkcje etapu 4 nie otwierają plików ani połączeń: zasoby tekstowe daje tylko `EvalOptions.Text`, a `parse-xml` nie czyta encji zewnętrznych (`FODC0006`); czytnik JSON i serializator podlegają limitom kroków, napisu i zagnieżdżenia. |

@@ -123,4 +123,12 @@ z datą, decyzję przenosimy do ADR.
       przypadki QT3, które tego wymagają, trafiają do `known.tsv` z tą przyczyną;
     - `goregexgo` i `gounicodego` to osobne repozytoria rodziny; kiedy je założyć i w jakim zakresie, do ustalenia
       z właścicielem (osobne sesje). **Do zapisania w ADR przy starcie etapu 3.**
-
+14. **Metody serializacji `html` i `xhtml`** (2026-12-14, etap 4, ADR 0005 pkt 17): `fn:serialize` ma metody
+    `xml`, `text`, `json` i `adaptive`; `html` i `xhtml` dają na razie `SEPM0016`. Dopisać je tutaj przed wydaniem
+    (ADR 0001 pkt 5 mówi o serializacji „w zakresie `fn:serialize`”, a goxslt3go będzie ich potrzebować dla
+    `xsl:output`), czy zostawić do goxslt3go? Propozycja: tutaj, na początku etapu 5, bo to ta sama funkcja.
+    *(2026-12-14, właściciel: „zgoda”: dopisujemy tutaj, przed etapem 5. Zamknięte.)*
+15. **Encje zewnętrzne w `parse-xml` jako opcja** (2026-12-14, właściciel przy przyjęciu ADR 0005: „parse-xml
+    czytające [encje] zewnętrzne można by wprowadzić jako opt-in”). Domyślnie zostaje błąd `FODC0006`. Do
+    ustalenia kształt: funkcja wywołującego, która daje oktety encji o danym URI (jak `EvalOptions.Text`), co
+    wymaga też takiej możliwości w czytniku goxmlgo (prośba do jego sesji).

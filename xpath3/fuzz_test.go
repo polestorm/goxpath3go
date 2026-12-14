@@ -25,6 +25,10 @@ var fuzzSeeds = []string{
 	`parse-ietf-date("Wed, 06 Jun 1994 07:29:35 +0500 (GMT)")`, `adjust-dateTime-to-timezone(current-dateTime(), xs:dayTimeDuration("-PT14H"))`,
 	`matches("abracadabra", "^a.*?(b|c)[a-z-[aeiou]]\p{L}{2,3}$", "smix")`, `replace("a1b22", "(\d)+|\p{IsBasicLatin}", "[$1$0\$]")`,
 	`tokenize("a, b;c", "\s*[,;]\s*")`, `analyze-string("banana", "(a(n?))")//fn:group/@nr`, `matches("x", "(x)\1")`, `replace("a.b", ".", "$", "q")`,
+	`parse-json('{"a":[1,2.5e3,"x\\n",null,true],"a":0}', map{"duplicates":"use-last"})?a`, `xml-to-json(json-to-xml('[{"k":"v\\/"}]', map{"escape":true()}))`,
+	`serialize(parse-xml("<a b='1'><c/>t</a>"), map{"indent":true(), "omit-xml-declaration":false()})`, `serialize(map{"a":[1,(),"x"]}, map{"method":"json"})`,
+	`serialize((1,"a",[2,()],map{1:2},abs#1), map{"method":"adaptive"})`, `parse-xml-fragment("a<b/>c")/node()`, `normalize-unicode("z" || codepoints-to-string(775), "NFKC")`,
+	`unparsed-text-available("x.txt"), collation-key("a")`,
 	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
 }
 
@@ -120,5 +124,53 @@ func FuzzParseDocument(f *testing.F) {
 		}
 		_, err = walk.Evaluate(context.Background(), d.Root(), fuzzLimits)
 		mustBeError(t, "Evaluate", err)
+	})
+}
+
+// FuzzJSON: czytanie dowolnego tekstu jako JSON kończy się wartością albo *Error; wartość zapisana z powrotem
+// (serialize z metodą json, xml-to-json po json-to-xml) czyta się jako ta sama wartość.
+// REQ: SAFE-007 SAFE-009
+func FuzzJSON(f *testing.F) {
+	for _, s := range []string{`{"a":[1,2.5e3,"x\n",null,true,false],"b":{}}`, `[[],[[]],""]`, `"` + "\\" + `ud834` + "\\" + `udd1e` + "\\" + `udead\\\/"`, `{"a":1,"a":2}`, `-0.0e-0`, `1e400`, ` [1 , 2] `, `{"k`, `[1,]`, "\"\x01\""} {
+		f.Add(s)
+	}
+	s := Name{Local: "s"}
+	compile := func(src string) *Expr {
+		e, err := Compile(src, CompileOptions{Variables: []Name{s}})
+		if err != nil {
+			f.Fatal(err)
+		}
+		return e
+	}
+	read := compile(`parse-json($s)`)
+	tree := compile(`json-to-xml($s)`)
+	viaText := compile(`deep-equal(parse-json($s), parse-json(serialize(parse-json($s), map{"method":"json"})))`)
+	viaTree := compile(`deep-equal(parse-json($s), parse-json(xml-to-json(json-to-xml($s))))`)
+	f.Fuzz(func(t *testing.T, text string) {
+		opts := fuzzLimits
+		opts.Variables = map[Name]Sequence{s: {String(text)}}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, err := read.Evaluate(ctx, nil, opts)
+		mustBeError(t, "parse-json", err)
+		_, terr := tree.Evaluate(ctx, nil, opts)
+		mustBeError(t, "json-to-xml", terr)
+		if strings.HasPrefix(code(err), "xpath3-") || strings.HasPrefix(code(terr), "xpath3-") {
+			// limit albo anulowanie: obie funkcje mają własne limity zagnieżdżenia
+			return
+		}
+		if (code(err) == "FOJS0001") != (code(terr) == "FOJS0001") {
+			t.Fatalf("parse-json: %v; json-to-xml: %v", err, terr)
+		}
+		if err != nil {
+			return
+		}
+		for _, e := range []*Expr{viaText, viaTree} {
+			v, err := e.Evaluate(ctx, nil, opts)
+			mustBeError(t, e.String(), err)
+			if err == nil && !v[0].(Atomic).Bool() {
+				t.Fatalf("%s is false for %q", e.String(), text)
+			}
+		}
 	})
 }

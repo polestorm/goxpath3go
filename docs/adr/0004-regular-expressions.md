@@ -1,6 +1,6 @@
 # ADR 0004: wyrażenia regularne
 
-Status: **propozycja** z 2026-12-14 (etap 3), do przyjęcia przez właściciela. Realizuje kierunek z
+Status: **przyjęta** przez właściciela 2026-12-14 (etap 3). Realizuje kierunek z
 `open-questions.md` pkt 13 (decyzja właściciela z 2026-12-14): najpierw silnik z Go za warstwą wewnętrzną, własny
 `goregexgo` rozwijany obok i wybierany przy kompilacji.
 

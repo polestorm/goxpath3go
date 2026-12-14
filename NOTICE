@@ -10,9 +10,17 @@ Data by other authors that the code is generated from:
   https://www.unicode.org/Public/3.1-Update/Blocks-4.txt). Copyright Unicode, Inc.; used under the Unicode
   License (https://www.unicode.org/license.txt).
 
+- internal/xnorm/tables.go: canonical combining classes, decomposition mappings and composition exclusions, from
+  UnicodeData.txt and DerivedNormalizationProps.txt of the Unicode Character Database
+  (https://www.unicode.org/Public/15.0.0/ucd/). Copyright Unicode, Inc.; used under the Unicode License.
+
 Test data by other authors is not covered by the licence of goxpath3go:
 
 - testdata/qt3/: the names, sizes and SHA-256 checksums of files of the W3C QT3 test suite for XPath and XQuery
   (https://github.com/w3c/qt3tests), and the cause of each difference found by the test runner. The suite itself
   is not included: tools/qt3fetch downloads it at a pinned commit. It is made available by W3C under the W3C
   test suite licenses (http://www.w3.org/Consortium/Legal/2008/04-testsuite-copyright).
+- internal/xnorm/testdata/NormalizationTest-15.0.0.txt.gz: the normalization conformance test of the Unicode
+  Character Database (https://www.unicode.org/Public/15.0.0/ucd/NormalizationTest.txt), compressed with gzip and
+  otherwise unchanged. Copyright Unicode, Inc.; used under the Unicode License
+  (https://www.unicode.org/license.txt).

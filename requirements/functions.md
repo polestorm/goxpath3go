@@ -4,8 +4,8 @@ Status: przyjęte
 
 Źródło: XPath and XQuery Functions and Operators 3.1, rekomendacja W3C z 21 marca 2017. Przyjęte 2026-12-14
 (etap 1). Numery w nawiasach to rozdziały rekomendacji. Daty, czas trwania i formatowanie
-(rozdz. 8–9, 4.6–4.7; `FO-011`…`FO-015`) doszły w etapie 2; wyrażenia regularne (5.6; `FO-016`) w etapie 3; JSON (17.4–17.5)
-i serializacja to etap 4.
+(rozdz. 8–9, 4.6–4.7; `FO-011`…`FO-015`) doszły w etapie 2; wyrażenia regularne (5.6; `FO-016`) w etapie 3; JSON, zasoby tekstowe, `parse-xml`, normalizacja
+i serializacja (`FO-017`…`FO-021`) w etapie 4.
 
 | Id | Wymaganie |
 |---|---|
@@ -25,3 +25,8 @@ i serializacja to etap 4.
 | FO-014 | `format-number` (4.7): obraz z częścią dla liczb ujemnych, grupowanie, procent i promil, wykładnik, zaokrąglanie do parzystej; formaty dziesiętne z kontekstu statycznego po nazwie (`FODF1280`); zły obraz daje `FODF1310`. |
 | FO-015 | `format-date`, `format-dateTime`, `format-time` (9.8): wszystkie składniki obrazu, modyfikatory prezentacji i szerokości, strefy (liczbowo, wojskowo, z nazwą), języki `en` i `pl`, kalendarze `AD` i `ISO`; `FOFD1340` dla złego obrazu, `FOFD1350` dla składnika, którego wartość nie ma. |
 | FO-016 | Wyrażenia regularne (5.6): `matches`, `replace`, `tokenize`, `analyze-string` ze składnią XML Schema i rozszerzeniami XPath (kotwice, liczniki leniwe, grupy przechwytujące i `(?:)`), flagami `s`, `m`, `i`, `x`, `q`, kategoriami i blokami Unicode; `FORX0001`…`FORX0004`. Odwołania wsteczne daje `xpath3-regex-back-reference` (ADR 0004). |
+| FO-017 | JSON (17.4–17.5): `parse-json`, `json-doc`, `json-to-xml`, `xml-to-json` z opcjami `liberal`, `duplicates`, `escape`, `fallback`, `validate`, `indent`; `FOJS0001`…`FOJS0007`; zagnieżdżenie do 512 poziomów (ADR 0005). |
+| FO-018 | Zasoby tekstowe (14.6.5–14.6.7): `unparsed-text`, `unparsed-text-lines`, `unparsed-text-available` z kodowaniami UTF-8, UTF-16, ISO-8859-1 i US-ASCII; `FOUT1170`, `FOUT1190`, `FOUT1200`; ten sam zasób jest w jednym obliczeniu czytany raz. |
+| FO-019 | `parse-xml` i `parse-xml-fragment` (14.7.1–14.7.2): dokument z bazowym URI z kontekstu statycznego i bez `document-uri`; fragment z deklaracją tekstu i tekstem pod korzeniem; `FODC0006`. |
+| FO-020 | `normalize-unicode` (5.4.6) w postaciach NFC, NFD, NFKC, NFKD (`FOCH0003` dla innych) i `collation-key` (5.3.8). |
+| FO-021 | `serialize` (14.7.3, Serialization 3.1): metody `xml`, `text`, `json`, `adaptive`; parametry z mapy i z elementu `output:serialization-parameters`; normalizacja sekwencji, deklaracja XML, doctype, sekcje CDATA, wcięcia, mapy znaków, normalizacja Unicode, odwiązywanie prefiksów; błędy `SENR0001`, `SEPM*`, `SERE*`, `SESU*` (ADR 0005). |

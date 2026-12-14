@@ -16,3 +16,9 @@ time and the implicit timezone. The constant `CodeUnsupported` is gone: nothing 
 Stage 3 (2026-12-14): regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) with the XPath
 syntax translated to Go's `regexp` in `internal/xregex`: linear-time matching, no back-references
 (`CodeRegexBackReference`), a size limit (`CodeLimitRegex`).
+
+Stage 4 (2026-12-14): JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`), text resources
+(`unparsed-text`, `unparsed-text-lines`, `unparsed-text-available`) through the new `EvalOptions.Text` and
+`TextResource`, `parse-xml` and `parse-xml-fragment`, `normalize-unicode` with its own normalization tables
+(`internal/xnorm`, Unicode 15.0.0), `collation-key`, and `serialize` with the output methods `xml`, `text`, `json`
+and `adaptive` (`NamespaceOutput`).

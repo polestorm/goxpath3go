@@ -41,6 +41,8 @@ type dynamic struct {
 	docs map[string]*Document
 	// regexes: wyrażenia regularne skompilowane w tym obliczeniu (klucz: flagi, znak zerowy, wzorzec)
 	regexes map[string]*xregex.Regexp
+	// texts: zasoby tekstowe już odczytane (klucz: URI i kodowanie)
+	texts map[string]textResult
 }
 
 // evalCtx to kontekst dynamiczny jednego wyrażenia: ramka zmiennych i fokus.

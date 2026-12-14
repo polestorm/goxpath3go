@@ -14,7 +14,8 @@ i dokumentację API (do porównań).
   wyrażeń regularnych).
 - Dla zgodności wstecznej: *XPath 2.0 (Second Edition)*, *XPath 3.0* i ich F&O.
 - Errata powyższych.
-- RFC 8259 (JSON), Unicode Standard i jego tablice danych (UCD).
+- RFC 7159 i RFC 8259 (JSON), Unicode Standard i jego tablice danych (UCD), Unicode Standard Annex #15
+  (*Unicode Normalization Forms*): algorytm normalizacji w `internal/xnorm`.
 - W3C, *XML 1.0*, *Namespaces in XML* — przez `goxmlgo` (`xmlreader`, `xmltree`, `xmlchars`).
 
 ## Testy cudzego autorstwa

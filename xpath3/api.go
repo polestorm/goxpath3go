@@ -75,6 +75,10 @@ type EvalOptions struct {
 	// Doc returns the document with the given absolute URI for fn:doc; nil means that no document is
 	// available. The package itself never opens a file or a connection.
 	Doc func(uri string) (*Document, error)
+	// Text returns the resource with the given absolute URI for fn:unparsed-text, fn:unparsed-text-lines,
+	// fn:unparsed-text-available and fn:json-doc; nil, or a nil result, means that no resource is available.
+	// The package itself never opens a file or a connection.
+	Text func(uri string) (*TextResource, error)
 	// MaxSteps limits the work of the evaluation; zero or negative means DefaultMaxSteps.
 	MaxSteps int
 	// MaxSequence limits the length of a sequence; zero or negative means DefaultMaxSequence.
@@ -84,6 +88,20 @@ type EvalOptions struct {
 	MaxStringLength int
 	// MaxCallDepth limits the nesting of function calls; zero or negative means DefaultMaxCallDepth.
 	MaxCallDepth int
+}
+
+// TextResource is a resource that EvalOptions.Text returns: its octets and what is known about them from
+// outside. The functions decode UTF-8, UTF-16, ISO-8859-1 and US-ASCII.
+type TextResource struct {
+	// Data holds the octets of the resource.
+	Data []byte
+	// Encoding is the name of the encoding when it is known from outside the resource, such as the charset
+	// parameter of an HTTP header; empty when it is not known. It takes precedence over the encoding that
+	// the expression asks for.
+	Encoding string
+	// MediaType is the media type of the resource, if known. For an XML media type the encoding is read
+	// from the resource as XML defines it (byte order mark, XML declaration, otherwise UTF-8).
+	MediaType string
 }
 
 func orDefault(v, def int) int {

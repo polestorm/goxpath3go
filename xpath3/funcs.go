@@ -186,7 +186,7 @@ func init() {
 	})
 	documentURI := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		n, ok, err := focusNode(c, a)
-		if err != nil || !ok || n.kind != KindDocument || n.doc.uri == "" {
+		if err != nil || !ok || n.kind != KindDocument || n.doc.uri == "" || n.doc.noURI {
 			return nil, err
 		}
 		return Sequence{Atomic{typ: TypeAnyURI, s: n.doc.uri}}, nil

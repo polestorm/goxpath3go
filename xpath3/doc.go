@@ -30,8 +30,10 @@
 //
 // # What is not there
 //
-// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope. JSON and
-// serialization are being added in stages; until then a call of such a function is an error (XPST0017).
+// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope.
+// fn:serialize has the output methods xml, text, json and adaptive. The package opens no file and no
+// connection: documents come from EvalOptions.Doc, text resources (fn:unparsed-text, fn:json-doc) from
+// EvalOptions.Text, and fn:parse-xml reads no external entity.
 // Regular expressions are matched in linear time by Go's regexp package, so a back-reference is an error
 // (CodeRegexBackReference). Dates and times have microsecond precision and years from -250000 to 250000; the
 // formatting functions know English and Polish, the calendars AD and ISO, and no timezone database.

@@ -4,6 +4,7 @@ import (
 	"io"
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/polestorm/goxmlgo/xmlreader"
 	"github.com/polestorm/goxmlgo/xmltree"
@@ -502,21 +503,37 @@ func positive(v int) int { return max(v, 0) }
 // (ParseOptions.Reader). An error of the reader, or of r, is returned as an *Error with the code CodeDocument
 // that wraps it (errors.As finds the *xmlreader.Error with its line and column).
 func Parse(r io.Reader, opts ParseOptions) (*Document, error) {
-	l := opts.Reader
-	limits := xmlreader.Limits{
+	return ReadDocument(xmlreader.New(r, xmlreader.Options{Limits: opts.limits()}), opts)
+}
+
+// newStringReader: czytnik tekstu XML z limitami domyślnymi (fn:parse-xml).
+func newStringReader(s string) xmlreader.TokenReader {
+	return xmlreader.New(strings.NewReader(s), xmlreader.Options{Limits: ParseOptions{}.limits()})
+}
+
+func (o ParseOptions) limits() xmlreader.Limits {
+	l := o.Reader
+	return xmlreader.Limits{
 		MaxDepth: positive(l.MaxDepth), MaxNameLength: positive(l.MaxNameLength), MaxAttributes: positive(l.MaxAttributes),
 		MaxTextSize: positive(l.MaxTextSize), MaxEntityExpansion: positive(l.MaxEntityExpansion),
 		MaxEntityDepth: positive(l.MaxEntityDepth), MaxDTDSize: positive(l.MaxDTDSize),
 		MaxElements: positive(l.MaxElements), MaxNamespaces: positive(l.MaxNamespaces),
 	}
-	return ReadDocument(xmlreader.New(r, xmlreader.Options{Limits: limits}), opts)
 }
 
 // ReadDocument builds a document from any source of the tokens of a whole document, as Parse does from
 // a reader: a filter, a validating reader, a tree. The limits that apply are those of the source and
 // MaxNodes and MaxDepth of opts. The source must resolve namespaces.
 func ReadDocument(src xmlreader.TokenReader, opts ParseOptions) (*Document, error) {
+	return readTokens(src, opts, false)
+}
+
+// readTokens buduje dokument z tokenów; fragment: źródło daje zawartość opakowaną w jeden element, który
+// do drzewa nie trafia, a tekst bezpośrednio pod korzeniem zostaje (fn:parse-xml-fragment).
+func readTokens(src xmlreader.TokenReader, opts ParseOptions, fragment bool) (*Document, error) {
 	b := opts.builder()
+	// level: głębokość elementów w źródle
+	level := 0
 	for {
 		t, err := src.Next()
 		if err == io.EOF {
@@ -527,6 +544,10 @@ func ReadDocument(src xmlreader.TokenReader, opts ParseOptions) (*Document, erro
 		}
 		switch t.Kind {
 		case xmlreader.KindStartElement:
+			level++
+			if fragment && level == 1 {
+				continue
+			}
 			var decls []Binding
 			if len(t.Namespaces) > 0 {
 				decls = make([]Binding, len(t.Namespaces))
@@ -550,6 +571,10 @@ func ReadDocument(src xmlreader.TokenReader, opts ParseOptions) (*Document, erro
 				b.markID(an, el, a.Type, &opts)
 			}
 		case xmlreader.KindEndElement:
+			level--
+			if fragment && level == 0 {
+				continue
+			}
 			if b.depth == 0 {
 				return nil, &Error{Code: CodeDocument, Offset: -1, Message: "the token source gave an end tag without a start tag"}
 			}
@@ -558,7 +583,7 @@ func ReadDocument(src xmlreader.TokenReader, opts ParseOptions) (*Document, erro
 			}
 		case xmlreader.KindText:
 			// korzeń ma tylko element, komentarze i instrukcje (XDM 6.1): białe znaki poza elementem pomijamy
-			if b.depth > 0 {
+			if b.depth > 0 || fragment && level == 1 {
 				b.textBytes(t.Data, t.Line, t.Column, nil)
 			}
 		case xmlreader.KindComment:

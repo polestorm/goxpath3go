@@ -39,7 +39,8 @@ const (
 	CodeLimitCallDepth = "xpath3-limit-call-depth"
 	// CodeLimitNodes: a document has more nodes than MaxNodes.
 	CodeLimitNodes = "xpath3-limit-nodes"
-	// CodeLimitTreeDepth: the elements of a document are nested deeper than MaxDepth.
+	// CodeLimitTreeDepth: the elements of a document are nested deeper than MaxDepth, or JSON read by
+	// fn:parse-json or a value written by fn:serialize is nested deeper than DefaultMaxTreeDepth.
 	CodeLimitTreeDepth = "xpath3-limit-tree-depth"
 )
 

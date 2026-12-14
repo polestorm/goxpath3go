@@ -1,6 +1,7 @@
 package xpath3
 
 import (
+	"github.com/polestorm/goxpath3go/internal/xnorm"
 	"strconv"
 	"strings"
 	"unicode"
@@ -232,6 +233,47 @@ func init() {
 	fn("normalize-space", "xs:string?", "xs:string", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return seqStr(normalizeSpace(str(a[0]))), nil
 	})
+	normalize := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		in, form := str(a[0]), "NFC"
+		if len(a) > 1 {
+			form = strings.ToUpper(normalizeSpace(str(a[1])))
+		}
+		var f xnorm.Form
+		switch form {
+		case "":
+			return seqStr(in), nil
+		case "NFC":
+			f = xnorm.NFC
+		case "NFD":
+			f = xnorm.NFD
+		case "NFKC":
+			f = xnorm.NFKC
+		case "NFKD":
+			f = xnorm.NFKD
+		default:
+			return nil, xerr("FOCH0003", "fn:normalize-unicode: the normalization form "+strconv.Quote(form)+" is not supported")
+		}
+		if err := c.step(len(in)/4 + 1); err != nil {
+			return nil, err
+		}
+		out := xnorm.String(in, f)
+		if err := c.checkString(len(out)); err != nil {
+			return nil, err
+		}
+		return seqStr(out), nil
+	}
+	fn("normalize-unicode", "xs:string?", "xs:string", normalize)
+	fn("normalize-unicode", "xs:string?, xs:string", "xs:string", normalize)
+	collationKey := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		coll, err := collationArg(s, a, 1)
+		if err != nil {
+			return nil, err
+		}
+		// klucz kolacji to napis, którego bajty UTF-8 porządkują się tak jak napisy w tej kolacji
+		return Sequence{Atomic{typ: TypeBase64Binary, s: coll.key(str(a[0]))}}, nil
+	}
+	fn("collation-key", "xs:string", "xs:base64Binary", collationKey)
+	fn("collation-key", "xs:string, xs:string", "xs:base64Binary", collationKey)
 	fn("upper-case", "xs:string?", "xs:string", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		in := str(a[0])
 		if strings.ContainsRune(in, 'ß') {
