@@ -9,11 +9,13 @@ kiedy zostanie wykonany i przetestowany, przejdziemy do goxslt3go”. Wcześniej
 w goxsltgo): XSLT 2.0/3.0 **nie** rozbudowuje goxsltgo (zostaje procesorem 1.0) i **nie** powstaje osobne *xslt2;
 kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
 
-**Stan (2026-12-14):** etap 1 z 5 zrobiony (`docs/roadmap.md`): ADR 0001 przyjęty, ADR 0002 (API i limity) przyjęty;
-pakiet `xpath3` ma model, typy atomowe bez dat, parser całej gramatyki, interpreter (także
-mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji bez dat, wyrażeń regularnych, formatowania, JSON-u
-i serializacji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela), bez commitów i bez zdalnego; commit i push na prośbę właściciela. Moduł
-`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 2 (daty, czas trwania, formatowanie).
+**Stan (2026-12-14):** etapy 1 i 2 z 5 zrobione (`docs/roadmap.md`): ADR 0001, 0002 i 0003 (daty
+i formatowanie) przyjęte; etap 2 to daty, czas trwania, strefy, `format-*`, `parse-ietf-date`, języki `en`
+i `pl`. Z etapu 1:
+pakiet `xpath3` ma model, typy atomowe, parser całej gramatyki, interpreter (także
+mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji bez wyrażeń regularnych, JSON-u
+i serializacji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela), bez zdalnego; commit i push na prośbę właściciela. Moduł
+`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 3 (wyrażenia regularne; ADR przy starcie, `open-questions.md` pkt 13).
 
 Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
 nad kodem: `go test ./xpath3` oraz

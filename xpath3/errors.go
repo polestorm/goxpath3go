@@ -22,8 +22,6 @@ const (
 	CodeCanceled = "xpath3-canceled"
 	// CodeFunction: a function of the caller returned an error that is not an *Error; Err holds it.
 	CodeFunction = "xpath3-function"
-	// CodeUnsupported: the expression uses a part of XPath 3.1 that this version does not evaluate yet.
-	CodeUnsupported = "xpath3-unsupported"
 	// CodeLimitExprDepth: the expression is nested deeper than CompileOptions.MaxDepth.
 	CodeLimitExprDepth = "xpath3-limit-expr-depth"
 	// CodeLimitSteps: an evaluation took more steps than EvalOptions.MaxSteps.

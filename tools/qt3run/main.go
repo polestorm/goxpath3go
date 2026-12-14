@@ -42,6 +42,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/polestorm/goxpath3go/xpath3"
 )
@@ -83,7 +84,9 @@ type environment struct {
 	Schemas     []struct{} `xml:"schema"`
 	Collections []struct{} `xml:"collection"`
 	Resources   []struct{} `xml:"resource"`
-	Formats     []struct{} `xml:"decimal-format"`
+	Formats     []struct {
+		Attrs []xml.Attr `xml:",any,attr"`
+	} `xml:"decimal-format"`
 	Collations  []struct{} `xml:"collation"`
 	ContextItem []struct {
 		Select string `xml:"select,attr"`
@@ -212,7 +215,12 @@ func applies(set, tc []dependency) (ok bool, reason string) {
 			if (d.Value == "en") != want {
 				return false, d.Type + " " + d.Value
 			}
-		case "limits", "calendar", "format-integer-sequence", "unicode-normalization-form", "unicode-version":
+		case "format-integer-sequence":
+			// The numbering sequences of goxpath3go: decimal digits of any family, letters, roman numerals, words.
+			if (d.Value == "\u0661") != want {
+				return false, d.Type + " " + d.Value
+			}
+		case "limits", "calendar", "unicode-normalization-form", "unicode-version":
 			if want {
 				return false, d.Type + " " + d.Value
 			}
@@ -296,12 +304,17 @@ func (r *runner) prepare(env *environment, dir string) (*prepared, string, error
 		return nil, "environment with a schema", errSkip
 	case len(env.Collections) > 0:
 		return nil, "environment with a collection", errSkip
-	case len(env.Formats) > 0:
-		return nil, "environment with a decimal format", errSkip
 	case len(env.Collations) > 0:
 		return nil, "environment with a collation", errSkip
 	case len(env.Resources) > 0:
 		return nil, "environment with a resource", errSkip
+	}
+	for _, f := range env.Formats {
+		if p.compile.DecimalFormats == nil {
+			p.compile.DecimalFormats = map[xpath3.Name]xpath3.DecimalFormat{}
+		}
+		name, format := decimalFormat(f.Attrs)
+		p.compile.DecimalFormats[name] = format
 	}
 	for _, n := range env.Namespaces {
 		if n.Prefix == "" {
@@ -958,4 +971,57 @@ func known(outcomes []outcome, whole bool) error {
 		fmt.Fprintln(os.Stderr, d)
 	}
 	return fmt.Errorf("%d differences from %s", len(diffs), knownFile)
+}
+
+// decimalFormat reads a decimal-format element of an environment: its name (with the prefixes that the element
+// itself declares) and its properties.
+func decimalFormat(attrs []xml.Attr) (xpath3.Name, xpath3.DecimalFormat) {
+	var name xpath3.Name
+	var f xpath3.DecimalFormat
+	prefixes := map[string]string{}
+	for _, a := range attrs {
+		if a.Name.Space == "xmlns" {
+			prefixes[a.Name.Local] = a.Value
+		}
+	}
+	char := func(s string) rune {
+		r, _ := utf8.DecodeRuneInString(s)
+		return r
+	}
+	for _, a := range attrs {
+		if a.Name.Space != "" {
+			continue
+		}
+		switch a.Name.Local {
+		case "name":
+			if prefix, local, ok := strings.Cut(a.Value, ":"); ok {
+				name = xpath3.Name{Space: prefixes[prefix], Local: local}
+			} else {
+				name = xpath3.Name{Local: a.Value}
+			}
+		case "decimal-separator":
+			f.DecimalSeparator = char(a.Value)
+		case "grouping-separator":
+			f.GroupingSeparator = char(a.Value)
+		case "exponent-separator":
+			f.ExponentSeparator = char(a.Value)
+		case "minus-sign":
+			f.MinusSign = char(a.Value)
+		case "percent":
+			f.Percent = char(a.Value)
+		case "per-mille":
+			f.PerMille = char(a.Value)
+		case "zero-digit":
+			f.ZeroDigit = char(a.Value)
+		case "digit":
+			f.Digit = char(a.Value)
+		case "pattern-separator":
+			f.PatternSeparator = char(a.Value)
+		case "infinity":
+			f.Infinity = a.Value
+		case "NaN":
+			f.NaN = a.Value
+		}
+	}
+	return name, f
 }

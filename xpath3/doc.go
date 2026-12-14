@@ -30,9 +30,10 @@
 //
 // # What is not there
 //
-// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope. Dates,
-// times and durations, regular expressions, JSON and serialization are being added in stages; until then an
-// expression that uses them is an error (CodeUnsupported, or XPST0017 for a function that is not there yet).
+// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope. Regular
+// expressions, JSON and serialization are being added in stages; until then a call of such a function is an
+// error (XPST0017). Dates and times have microsecond precision and years from -250000 to 250000; the
+// formatting functions know English and Polish, the calendars AD and ISO, and no timezone database.
 // The Unicode Collation Algorithm is not implemented: a UCA collation falls back to codepoint order unless
 // it says fallback=no.
 package xpath3

@@ -7,3 +7,8 @@ except dates and durations, the parser of the XPath 3.1 grammar, the interpreter
 FLWOR-like expressions, types, maps, arrays, inline and higher-order functions) and the function library without
 dates, regular expressions, formatting, JSON and serialization. Limits, cancellation, W3C error codes.
 `tools/qt3fetch` and `tools/qt3run` for the QT3 test suite.
+
+Stage 2 (2026-12-14): dates, times, durations and timezones with their comparisons and arithmetic, the date and
+time functions, `parse-ietf-date`, `format-integer`, `format-number` (with `CompileOptions.DecimalFormats`),
+`format-date`, `format-dateTime` and `format-time` in English and Polish. `EvalOptions.Now` gives the current
+time and the implicit timezone. The constant `CodeUnsupported` is gone: nothing reports it any more.

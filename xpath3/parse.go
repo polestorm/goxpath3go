@@ -18,6 +18,9 @@ const (
 // DefaultMaxExprDepth is the default limit on the nesting of an expression.
 const DefaultMaxExprDepth = 256
 
+// maxArity: największa liczba argumentów w odwołaniu f#n (dotyczy fn:concat, jedynej funkcji o dowolnej liczbie).
+const maxArity = 1 << 17
+
 // NamespaceResolver gives the namespace bound to a prefix in the static context of an expression. The empty
 // prefix is not looked up: names without a prefix use CompileOptions.DefaultElementNamespace.
 type NamespaceResolver interface {
@@ -48,6 +51,9 @@ type CompileOptions struct {
 	BaseURI string
 	// NamespaceAxis says whether the expression may use the namespace axis.
 	NamespaceAxis NamespaceAxis
+	// DecimalFormats are the decimal formats that fn:format-number can use; the format under the zero Name is
+	// the unnamed one. There is always an unnamed format: the zero DecimalFormat unless this map gives another.
+	DecimalFormats map[Name]DecimalFormat
 	// MaxDepth limits the nesting of the expression; zero or a negative value means DefaultMaxExprDepth.
 	MaxDepth int
 }
@@ -76,14 +82,16 @@ type fnScope struct {
 }
 
 type parser struct {
-	src   string
-	toks  []token
-	pos   int
-	opts  *CompileOptions
-	depth int
-	max   int
-	vars  *binding
-	fn    *fnScope
+	src  string
+	toks []token
+	pos  int
+	opts *CompileOptions
+	// formats: formaty dziesiętne z opcji, uzupełnione i sprawdzone
+	formats map[Name]*DecimalFormat
+	depth   int
+	max     int
+	vars    *binding
+	fn      *fnScope
 	// usesFocus: wyrażenie korzysta z elementu kontekstu (do sprawdzeń API)
 	err *Error
 }
@@ -1262,7 +1270,11 @@ func (p *parser) parseNamedFunctionRef() (expr, *Error) {
 		return nil, p.syntax("expected the number of arguments after #")
 	}
 	arity, perr := strconv.Atoi(a.text)
-	if perr != nil || arity > 1000 {
+	if perr != nil || arity > maxArity {
+		if name == (Name{NamespaceFn, "concat"}) {
+			// fn:concat ma każdą liczbę argumentów; ta przekracza limit implementacji
+			return nil, p.fail(a.pos, "FOAR0002", "fn:concat with that many arguments is beyond the limit of "+strconv.Itoa(maxArity))
+		}
 		return nil, p.fail(a.pos, "XPST0017", "there is no function "+t.local+" with that many arguments")
 	}
 	p.pos++
@@ -1488,11 +1500,12 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 
 // static daje kontekst statyczny potrzebny funkcjom w czasie obliczania.
 func (p *parser) static() *staticCtx {
-	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI}
+	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats}
 }
 
 // staticCtx to część kontekstu statycznego widoczna w czasie obliczania.
 type staticCtx struct {
 	ns      nsLookup
 	baseURI string
+	formats map[Name]*DecimalFormat
 }

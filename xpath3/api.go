@@ -3,6 +3,7 @@ package xpath3
 import (
 	"context"
 	"strconv"
+	"time"
 )
 
 // NamespaceAxis says whether an expression may use the namespace axis, which XPath has deprecated since
@@ -37,7 +38,11 @@ func Compile(src string, opts CompileOptions) (*Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}}
+	formats, ferr := decimalFormats(opts.DecimalFormats)
+	if ferr != nil {
+		return nil, ferr
+	}
+	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}, formats: formats}
 	if p.max <= 0 {
 		p.max = DefaultMaxExprDepth
 	}
@@ -63,6 +68,10 @@ type EvalOptions struct {
 	// Position and Size are the context position and size; both zero mean 1 and 1 when there is a context
 	// item.
 	Position, Size int
+	// Now is the current date and time (fn:current-dateTime); its zone is the implicit timezone, which
+	// applies to dates and times written without a timezone. The zero value means the time when Evaluate
+	// is called, in UTC.
+	Now time.Time
 	// Doc returns the document with the given absolute URI for fn:doc; nil means that no document is
 	// available. The package itself never opens a file or a connection.
 	Doc func(uri string) (*Document, error)
@@ -93,11 +102,16 @@ func (e *Expr) Evaluate(ctx context.Context, item Item, opts EvalOptions) (Seque
 	d := &dynamic{
 		ctx:          ctx,
 		nextCheck:    min(4096, orDefault(opts.MaxSteps, DefaultMaxSteps)+1),
+		now:          opts.Now,
 		maxSteps:     orDefault(opts.MaxSteps, DefaultMaxSteps),
 		maxSequence:  orDefault(opts.MaxSequence, DefaultMaxSequence),
 		maxString:    orDefault(opts.MaxStringLength, DefaultMaxStringLength),
 		maxCallDepth: orDefault(opts.MaxCallDepth, DefaultMaxCallDepth),
 		opts:         &opts,
+	}
+	if !d.now.IsZero() {
+		_, offset := d.now.Zone()
+		d.tz = offset / 60
 	}
 	c := &evalCtx{d: d, vars: make([]Sequence, e.nslots)}
 	for i, name := range e.vars {

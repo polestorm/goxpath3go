@@ -15,7 +15,7 @@ An error that the recommendations define has the local name of its W3C code as `
 | `XPST…` | XPath 3.1, static errors: reported by `Compile` | `XPST0003` syntax, `XPST0008` unknown variable, `XPST0010` namespace axis switched off, `XPST0017` unknown function or wrong number of arguments, `XPST0051` unknown type, `XPST0081` unknown prefix |
 | `XPTY…` | XPath 3.1, type errors | `XPTY0004` wrong type, `XPTY0019` a step applied to a value that is not a node, `XPTY0020` the context item of a step is not a node |
 | `XPDY…` | XPath 3.1, dynamic errors | `XPDY0002` no context item or no value of a variable, `XPDY0050` `treat as` failed |
-| `FO…` | Functions and Operators 3.1 | `FOAR0001` division by zero, `FOAR0002` overflow (also: more digits than the limit of `xs:integer` and `xs:decimal`), `FOCA0003` value too large for `xs:integer`, `FORG0001` invalid value for a cast, `FOCH0002` unsupported collation, `FODC0002` document not available, `FOER0000` `fn:error` without a code |
+| `FO…` | Functions and Operators 3.1 | `FOAR0001` division by zero, `FOAR0002` overflow (also: more digits than the limit of `xs:integer` and `xs:decimal`), `FOCA0003` value too large for `xs:integer`, `FORG0001` invalid value for a cast, `FOCH0002` unsupported collation, `FODC0002` document not available, `FODT0001` date or time out of range, `FODT0002` duration out of range, `FODT0003` invalid timezone, `FOCA0005` NaN as a factor of a duration, `FORG0008` two different timezones in `fn:dateTime`, `FORG0010` invalid IETF date, `FODF1280` unknown decimal format, `FODF1310` invalid picture of a number, `FOFD1340` invalid picture of a date or unknown calendar, `FOFD1350` a component that the value does not have, `FOER0000` `fn:error` without a code |
 
 An error raised by `fn:error` has the code and namespace that the expression gave, and `Value` holds the error
 object.
@@ -31,7 +31,6 @@ Conditions that the recommendations leave to the implementation have these codes
 | `xpath3-usage` | `CodeUsage` | a call the API does not allow: a declared variable without a value, a value that holds something that is not an item, a context position outside the context size |
 | `xpath3-canceled` | `CodeCanceled` | the context passed to `Evaluate` was canceled or its deadline passed; `Err` holds the error of the context |
 | `xpath3-function` | `CodeFunction` | a function of the caller (`EvalOptions.Doc`) returned an error that is not an `*Error` and that no W3C code covers; `Err` holds it |
-| `xpath3-unsupported` | `CodeUnsupported` | the expression uses a part of XPath 3.1 that this version does not evaluate yet: dates, times and durations |
 | `xpath3-limit-expr-depth` | `CodeLimitExprDepth` | the expression is nested deeper than `CompileOptions.MaxDepth` (default 256) |
 | `xpath3-limit-steps` | `CodeLimitSteps` | an evaluation took more steps than `EvalOptions.MaxSteps` (default 20 000 000) |
 | `xpath3-limit-sequence` | `CodeLimitSequence` | a sequence grew beyond `EvalOptions.MaxSequence` (default 1 000 000 items) |

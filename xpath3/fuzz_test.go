@@ -19,6 +19,10 @@ var fuzzSeeds = []string{
 	`array:sort([3, 1, 2])`, `map:merge((map{1: 2}, map{1: 3}), map{"duplicates": "combine"})`, `sort(//a, (), function($a) { -number($a/@id) })`,
 	`substring("abcdef", 2, 3) = "bcd"`, `1 to 1000000000`, `string-join((1 to 100000) ! "x")`, `-`, `((((`, `1 div 0`, `xs:date("2020-01-01")`,
 	`element(*, xs:untyped)`, `. instance of document-node(element(doc))`, `@*:x | p:c | *:c | p:*`, `1 = (1, 2), 1 eq 1, . is ., . << /doc`,
+	`xs:dateTime("2026-12-14T10:30:00.5+01:00") - xs:date("2000-02-29") ! xs:dateTime(.)`, `xs:duration("-P1Y2M3DT4H5M6.7S") div 0`,
+	`format-date(current-date(), "[FNn,*-3], [D1o] [MNn] [Y0001] [E] [W] [w] [d]", "pl", "ISO", ())`, `format-time(xs:time("24:00:00"), "[h]:[m01]:[s01].[f001] [PN] [Z0000] [ZZ] [z]")`,
+	`format-number(-1234.5678, "#,##0.00;(#,##0.00)")`, `format-number(1e300, "0.0e00%")`, `format-integer(123456789, "Ww;o")`, `format-integer(-42, "#,##0;o", "pl")`,
+	`parse-ietf-date("Wed, 06 Jun 1994 07:29:35 +0500 (GMT)")`, `adjust-dateTime-to-timezone(current-dateTime(), xs:dayTimeDuration("-PT14H"))`,
 	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
 }
 
@@ -63,6 +67,8 @@ func FuzzEvaluate(f *testing.F) {
 	v := Name{Local: "v"}
 	opts := fuzzLimits
 	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}}
+	// stała chwila: wynik ma być powtarzalny także dla current-dateTime()
+	opts.Now = time.Date(2026, 12, 14, 10, 30, 15, 250_000_000, time.FixedZone("", 3600))
 	f.Fuzz(func(t *testing.T, src string) {
 		e, err := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, BaseURI: "http://example.org/"})
 		if err != nil {

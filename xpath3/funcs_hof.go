@@ -596,7 +596,7 @@ func sortByKeys(c *evalCtx, items Sequence, keys []Sequence, coll *collator) (Se
 			}
 			return 1
 		}
-		lt, err := compareAtomic(opLt, x, y)
+		lt, err := compareAtomic(opLt, x, y, c.d.tz)
 		if err != nil {
 			if failed == nil {
 				failed = err
@@ -606,7 +606,7 @@ func sortByKeys(c *evalCtx, items Sequence, keys []Sequence, coll *collator) (Se
 		if lt {
 			return -1
 		}
-		if gt, _ := compareAtomic(opGt, x, y); gt {
+		if gt, _ := compareAtomic(opGt, x, y, c.d.tz); gt {
 			return 1
 		}
 		return 0

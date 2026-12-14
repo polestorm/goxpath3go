@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/big"
 	"strconv"
+	"time"
 )
 
 // Default limits of one evaluation. The values are provisional (ADR 0001, point 11): they are not measured
@@ -31,6 +32,9 @@ type dynamic struct {
 	maxCallDepth int
 	callDepth    int
 	opts         *EvalOptions
+	// now: bieżąca chwila (fn:current-dateTime); tz: strefa domyślna w minutach
+	now time.Time
+	tz  int
 	// docs: dokumenty już pobrane przez fn:doc (ten sam URI daje ten sam dokument)
 	docs map[string]*Document
 }
@@ -323,7 +327,7 @@ func (e *generalCmp) eval(c *evalCtx) (Sequence, error) {
 	}
 	for _, a := range l {
 		for _, b := range r {
-			ok, xe := generalCompare(e.op, a.(Atomic), b.(Atomic))
+			ok, xe := generalCompare(e.op, a.(Atomic), b.(Atomic), c.d.tz)
 			if xe != nil {
 				return nil, xe
 			}
@@ -358,7 +362,7 @@ func (e *valueCmp) eval(c *evalCtx) (Sequence, error) {
 	if b.typ == TypeUntypedAtomic {
 		b.typ = TypeString
 	}
-	ok, xe := compareAtomic(e.op, a, b)
+	ok, xe := compareAtomic(e.op, a, b, c.d.tz)
 	if xe != nil {
 		return nil, xe
 	}
@@ -501,7 +505,7 @@ func (e *arithExpr) eval(c *evalCtx) (Sequence, error) {
 	if !okA || !okB {
 		return nil, nil
 	}
-	v, xe := arithmetic(e.op, a, b)
+	v, xe := arithmetic(e.op, a, b, c.d.tz)
 	if xe != nil {
 		return nil, xe
 	}

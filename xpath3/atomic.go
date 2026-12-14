@@ -177,10 +177,7 @@ func (a Atomic) String() string {
 	case TypeBase64Binary:
 		return base64.StdEncoding.EncodeToString([]byte(a.s))
 	}
-	if s, ok := a.x.(interface{ String() string }); ok {
-		return s.String()
-	}
-	return ""
+	return temporalString(a)
 }
 
 // formatDouble zapisuje xs:double (bits 64) albo xs:float (bits 32) według F&O 19.1.2.3.
@@ -655,18 +652,6 @@ func decodeBase64(s string) ([]byte, bool) {
 		return nil, false
 	}
 	return b, true
-}
-
-// castTemporal i parseTemporal: daty, czasy i czasy trwania (etap 2).
-func castTemporal(a Atomic, t Type) (Atomic, *Error) {
-	if !isTemporal(a.typ.primitive()) || !isTemporal(t.primitive()) {
-		return Atomic{}, castNotAllowed(a.typ, t)
-	}
-	return Atomic{}, ownErr(CodeUnsupported, "dates, times and durations are not supported yet")
-}
-
-func parseTemporal(s string, t Type, from Atomic) (Atomic, *Error) {
-	return Atomic{}, ownErr(CodeUnsupported, "dates, times and durations are not supported yet ("+t.String()+")")
 }
 
 func isTemporal(p Type) bool { return p >= TypeDuration && p <= TypeGMonth }

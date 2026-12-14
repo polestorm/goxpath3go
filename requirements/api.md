@@ -11,3 +11,5 @@ Status: przyjęte
 | API-003 | Moduł buduje się z `CGO_ENABLED=0`; jedyna zależność to `goxmlgo`; `go.mod` ma `go 1.26`. |
 | API-004 | Każdy eksportowany identyfikator ma komentarz dokumentacyjny po angielsku; główna droga użycia ma `Example`. |
 | API-006 | Skompilowane wyrażenie można obliczać współbieżnie. |
+| API-007 | `EvalOptions.Now` podaje bieżącą chwilę i strefę domyślną; w jednym obliczeniu `current-dateTime()` ma jedną wartość; bez `Now` strefą domyślną jest UTC (ADR 0003). |
+| API-008 | `CompileOptions.DecimalFormats` podaje formaty dziesiętne dla `format-number`; format bez nazwy jest zawsze; błędny format to `xpath3-usage` przy `Compile`. |

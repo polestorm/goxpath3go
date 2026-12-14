@@ -1,6 +1,6 @@
 # ADR 0002: API pakietu i limity
 
-Status: **przyjęta** przez właściciela 2026-12-14 (etap 1). Opisuje to, co jest w kodzie; kształt API można zmienić
+Status: **przyjęta** przez właściciela 2026-12-14 (etap 1). Opisuje to, co jest w kodzie; kształt można zmienić w
 API przed v0.1.0 bez kosztów zgodności, bo wydania jeszcze nie ma.
 
 ## Kontekst

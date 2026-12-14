@@ -75,7 +75,7 @@ func notComparable(a, b Atomic) *Error {
 
 // compareAtomic wykonuje porównanie wartości (XPath 3.1, 3.7.1) dla wartości, w których xs:untypedAtomic
 // został już zamieniony.
-func compareAtomic(op int, a, b Atomic) (bool, *Error) {
+func compareAtomic(op int, a, b Atomic, tz int) (bool, *Error) {
 	ra, rb := numericRank(a.typ), numericRank(b.typ)
 	if ra != 0 || rb != 0 {
 		if ra == 0 || rb == 0 {
@@ -115,13 +115,13 @@ func compareAtomic(op int, a, b Atomic) (bool, *Error) {
 		return cmpResult(op, strings.Compare(a.s, b.s)), nil
 	}
 	if isTemporal(pa) && isTemporal(pb) {
-		return compareTemporal(op, a, b)
+		return compareTemporal(op, a, b, tz)
 	}
 	return false, notComparable(a, b)
 }
 
 // generalCompare wykonuje porównanie ogólne jednej pary (XPath 3.1, 3.7.2).
-func generalCompare(op int, a, b Atomic) (bool, *Error) {
+func generalCompare(op int, a, b Atomic, tz int) (bool, *Error) {
 	ua, ub := a.typ == TypeUntypedAtomic, b.typ == TypeUntypedAtomic
 	var err *Error
 	switch {
@@ -135,7 +135,7 @@ func generalCompare(op int, a, b Atomic) (bool, *Error) {
 	if err != nil {
 		return false, err
 	}
-	return compareAtomic(op, a, b)
+	return compareAtomic(op, a, b, tz)
 }
 
 // castUntypedLike rzutuje xs:untypedAtomic na typ drugiego operandu porównania ogólnego.
@@ -160,7 +160,7 @@ func castUntypedLike(u, other Atomic) (Atomic, *Error) {
 func divByZero() *Error { return xerr("FOAR0001", "division by zero") }
 
 // arithmetic wykonuje działanie arytmetyczne (XPath 3.1, 3.5).
-func arithmetic(op byte, a, b Atomic) (Atomic, *Error) {
+func arithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 	var err *Error
 	if a.typ == TypeUntypedAtomic {
 		if a, err = castAtomic(a, TypeDouble, nil); err != nil {
@@ -175,7 +175,7 @@ func arithmetic(op byte, a, b Atomic) (Atomic, *Error) {
 	ra, rb := numericRank(a.typ), numericRank(b.typ)
 	if ra == 0 || rb == 0 {
 		if isTemporal(a.typ.primitive()) || isTemporal(b.typ.primitive()) {
-			return temporalArithmetic(op, a, b)
+			return temporalArithmetic(op, a, b, tz)
 		}
 		return Atomic{}, xerr("XPTY0004", "arithmetic on "+a.typ.String()+" and "+b.typ.String()+" is not defined")
 	}
@@ -324,15 +324,3 @@ func abs64(a int64) uint64 {
 	}
 	return uint64(a)
 }
-
-// Daty, czasy i czasy trwania (etap 2).
-
-func compareTemporal(op int, a, b Atomic) (bool, *Error) {
-	return false, ownErr(CodeUnsupported, "dates, times and durations are not supported yet")
-}
-
-func temporalArithmetic(op byte, a, b Atomic) (Atomic, *Error) {
-	return Atomic{}, ownErr(CodeUnsupported, "dates, times and durations are not supported yet")
-}
-
-func temporalKey(k Atomic) string { return k.String() }

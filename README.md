@@ -51,15 +51,15 @@ A compiled expression never changes and can be evaluated from any number of goro
 
 ## Status
 
-Stage 1 of 5 (2026-12-14, not released, no tagged version):
+Stage 2 of 5 (2026-12-14, not released, no tagged version):
 
 | Part | State |
 |---|---|
-| Data model, atomic types except dates and durations, casts | done |
+| Data model, atomic types, casts | done |
 | Parser of the whole XPath 3.1 grammar | done |
 | Paths, sequences, comparisons, `for`/`let`/`some`/`every`/`if`, types, maps, arrays, functions as values | done |
 | String, numeric, boolean, sequence, node, context, higher-order, `map:`, `array:` and `math:` functions | done |
-| Dates, times, durations; `format-number`, `format-integer`, `format-date` | stage 2 |
+| Dates, times, durations and their arithmetic; `format-number`, `format-integer`, `format-date`, `format-dateTime`, `format-time` (English and Polish), `parse-ietf-date` | done |
 | Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) | stage 3 |
 | JSON, `fn:serialize`, `normalize-unicode`, `unparsed-text` | stage 4 |
 | Comparison with other libraries, release | stage 5 |
@@ -68,6 +68,8 @@ What the package does **not** do, and will not in the first release:
 
 - no schema awareness: nodes are untyped, there are no user-defined types, no `schema-element()`;
 - no static typing feature;
+- dates have microsecond precision and years from −250 000 to 250 000; the formatting functions know the
+  calendars `AD` and `ISO` and have no timezone database, so `$place` is ignored;
 - no Unicode Collation Algorithm: a UCA collation falls back to codepoint order (or to a case-insensitive
   comparison for the strengths `primary` and `secondary`), unless the collation says `fallback=no`;
 - case mapping uses the simple mappings of Go's `unicode` package, plus `ß` → `SS`;

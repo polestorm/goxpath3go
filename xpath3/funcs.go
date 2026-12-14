@@ -422,6 +422,9 @@ func init() {
 				} else {
 					key = "n" + formatDouble(f+0, 32) // +0 skleja -0 z 0
 				}
+			case isTemporal(v.typ.primitive()) && v.typ.primitive() != TypeDuration:
+				// równość dat liczy strefę domyślną, inaczej niż op:same-key
+				key = "t" + strconv.Itoa(int(v.typ.primitive())) + strconv.FormatInt(v.dateTime().instant(c.d.tz), 10)
 			default:
 				key = mapKey(v)
 			}
@@ -432,7 +435,7 @@ func init() {
 					return nil, err
 				}
 				for _, o := range bucket {
-					if atomicEqual(v, o, coll) {
+					if atomicEqual(v, o, coll, c.d.tz) {
 						found = true
 						break
 					}
@@ -455,7 +458,7 @@ func init() {
 		target := a[1][0].(Atomic)
 		var out Sequence
 		for i, it := range a[0] {
-			if atomicEqual(it.(Atomic), target, coll) {
+			if atomicEqual(it.(Atomic), target, coll, c.d.tz) {
 				out = append(out, Integer(int64(i+1)))
 			}
 		}
@@ -492,7 +495,7 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		v, xe := arithmetic('/', total[0].(Atomic), Integer(int64(len(a[0]))))
+		v, xe := arithmetic('/', total[0].(Atomic), Integer(int64(len(a[0]))), c.d.tz)
 		if xe != nil {
 			return nil, xe
 		}
@@ -611,7 +614,7 @@ func roundFunc(mode int) implFunc {
 }
 
 // atomicEqual: porównanie eq, w którym wartości nieporównywalne są różne, a NaN nie równa się niczemu.
-func atomicEqual(a, b Atomic, coll *collator) bool {
+func atomicEqual(a, b Atomic, coll *collator, tz int) bool {
 	if a.typ.isStringLike() && b.typ.isStringLike() {
 		return coll.compare(a.s, b.s) == 0
 	}
@@ -621,7 +624,7 @@ func atomicEqual(a, b Atomic, coll *collator) bool {
 	if b.typ == TypeUntypedAtomic {
 		b.typ = TypeString
 	}
-	eq, err := compareAtomic(opEq, a, b)
+	eq, err := compareAtomic(opEq, a, b, tz)
 	return err == nil && eq
 }
 
@@ -653,7 +656,7 @@ func sum(c *evalCtx, in, zero Sequence) (Sequence, error) {
 		if total.typ.isNumeric() != v.typ.isNumeric() {
 			return nil, xerr("FORG0006", "fn:sum is called with numbers and durations")
 		}
-		r, xe := arithmetic('+', total, v)
+		r, xe := arithmetic('+', total, v, c.d.tz)
 		if xe != nil {
 			if xe.Code == "XPTY0004" {
 				xe = xerr("FORG0006", "fn:sum is called with values of different types")
@@ -735,14 +738,14 @@ func extreme(op int) implFunc {
 					best = v
 					continue
 				}
-				if better, _ := compareAtomic(op, v, best); better {
+				if better, _ := compareAtomic(op, v, best, c.d.tz); better {
 					best = v
 				}
 			}
 			if rank <= 2 {
 				// wynik ma typ pierwotny wartości wybranej, nie typ po promocji
 				for _, v := range vals {
-					if eq, _ := compareAtomic(opEq, v, best); eq {
+					if eq, _ := compareAtomic(opEq, v, best, c.d.tz); eq {
 						return Sequence{v}, nil
 					}
 				}
@@ -755,7 +758,7 @@ func extreme(op int) implFunc {
 				cmp := coll.compare(v.s, best.s)
 				better = op == opLt && cmp < 0 || op == opGt && cmp > 0
 			} else {
-				b, xe := compareAtomic(op, v, best)
+				b, xe := compareAtomic(op, v, best, c.d.tz)
 				if xe != nil {
 					return nil, xerr("FORG0006", "fn:min and fn:max are called with values that cannot be compared: "+xe.Message)
 				}
@@ -766,7 +769,7 @@ func extreme(op int) implFunc {
 			}
 		}
 		// jedna wartość musi być porównywalna sama ze sobą (np. xs:QName nie ma porządku)
-		if _, xe := compareAtomic(op, best, best); xe != nil {
+		if _, xe := compareAtomic(op, best, best, c.d.tz); xe != nil {
 			return nil, xerr("FORG0006", "fn:min and fn:max are called with a value of type "+best.typ.String())
 		}
 		return Sequence{best}, nil
@@ -806,7 +809,7 @@ func deepEqualItem(c *evalCtx, a, b Item, coll *collator) (bool, error) {
 		if numericRank(x.typ) >= 3 && numericRank(y.typ) >= 3 && math.IsNaN(x.f) && math.IsNaN(y.f) {
 			return true, nil
 		}
-		return atomicEqual(x, y, coll), nil
+		return atomicEqual(x, y, coll, c.d.tz), nil
 	case *Node:
 		y, ok := b.(*Node)
 		return ok && deepEqualNode(x, y, coll), nil
