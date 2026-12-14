@@ -1,0 +1,47 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.26", "stable"]
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - name: gofmt
+        if: matrix.os == 'ubuntu-latest'
+        run: test -z "$(gofmt -l .)"
+      - name: vet
+        run: go vet ./...
+      - name: build without cgo
+        shell: bash
+        run: CGO_ENABLED=0 go build ./...
+      - name: test
+        run: go test ./...
+      - name: race
+        if: matrix.os != 'windows-latest'
+        run: go test -race ./...
+      - name: tools
+        shell: bash
+        run: |
+          go -C tools/qt3fetch vet ./...
+          go -C tools/qt3fetch test ./...
+          go -C tools/qt3run vet ./...
+      - name: QT3 suite
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          go -C tools/qt3fetch run . fetch -root ../../testdata/qt3
+          go -C tools/qt3run run . -root ../../testdata/qt3 -known ../../testdata/qt3/known.tsv -check

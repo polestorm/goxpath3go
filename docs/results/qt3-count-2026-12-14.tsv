@@ -1,0 +1,46 @@
+# QT3 test cases, w3c/qt3tests at 201a6e466940cdfc727f4babfedcde5332b9f578; counted by tools/qt3fetch count
+test sets	428
+test cases	31821
+apply to XPath 3.1	22493
+of these, require no feature out of scope	22084
+# directory	apply to XPath 3.1	require no feature out of scope
+app	964	964
+array	183	183
+fn	9950	9633
+map	219	219
+math	149	149
+misc	172	172
+op	3568	3568
+prod	7146	7056
+xs	142	140
+# required feature	XPath 3.1 cases	in scope
+advanced-uca-fallback	31	no
+arbitraryPrecisionDecimal	1	yes
+directory-as-collection-uri	1	yes
+fn-format-integer-CLDR	2	yes
+fn-load-xquery-module	71	no
+fn-transform-XSLT	120	no
+fn-transform-XSLT30	18	no
+higherOrderFunctions	1947	yes
+infoset-dtd	27	no
+namespace-axis	36	yes
+non_empty_sequence_collection	17	yes
+non_unicode_codepoint_collation	5	yes
+olson-timezone	8	yes
+remote_http	2	no
+schemaImport	105	no
+schemaValidation	11	no
+serialization	4	yes
+simple-uca-fallback	17	yes
+staticTyping	46	no
+xpath-1.0-compatibility	5	yes
+# other dependency type	XPath 3.1 cases
+calendar	2
+default-language	13
+format-integer-sequence	9
+language	52
+limits	2
+unicode-normalization-form	7
+unicode-version	2
+xml-version	43
+xsd-version	82

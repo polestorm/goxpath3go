@@ -1,0 +1,20 @@
+# Wymagania: XPath 3.1
+
+Status: przyjęte
+
+Źródło: XML Path Language (XPath) 3.1, rekomendacja W3C z 21 marca 2017; ADR 0001. Przyjęte 2026-12-14 (etap 1).
+Numery w nawiasach to rozdziały rekomendacji.
+
+| Id | Wymaganie |
+|---|---|
+| XP-001 | Literały liczbowe i napisowe (3.1.1) oraz arytmetyka (3.5): `+ - * div idiv mod`, minus jednoargumentowy, promocja typów liczbowych, `xs:integer` i `xs:decimal` dowolnej precyzji, dzielenie `xs:decimal` do 18 cyfr po przecinku. |
+| XP-002 | Sekwencje (3.4): przecinek, zakres `to`, `union`/`|`, `intersect`, `except`; wyrażenia `for`, `let`, `some`, `every`, `if` (3.9–3.12); operator `!` (3.15) i `||` (3.6). |
+| XP-003 | Porównania (3.7): wartości (`eq`…), ogólne (`=`…) z rzutowaniem `xs:untypedAtomic`, węzłów (`is`, `<<`, `>>`); `and`, `or` (3.8). |
+| XP-004 | Typy (3.14, 2.5): `instance of`, `cast as`, `castable as`, `treat as`, funkcje konstruktorów; typy sekwencji z testami rodzaju, typami funkcji, map i tablic. |
+| XP-005 | Ścieżki (3.3): trzynaście osi, testy nazw z symbolami wieloznacznymi i `Q{uri}local`, testy rodzaju, predykaty z pozycją w kierunku osi, skróty `//`, `..`, `@`; wynik w porządku dokumentu bez powtórzeń. |
+| XP-006 | Wywołania funkcji (3.1.5): funkcje biblioteki po nazwie i liczbie argumentów, reguły konwersji argumentów (atomizacja, rzutowanie `xs:untypedAtomic`, promocja), kontekst (`position()`, `last()`, element kontekstu). |
+| XP-007 | Funkcje jako wartości (3.1.6–3.1.7, 3.2.2, 3.16): odwołanie `f#n`, funkcja inline z domknięciem, wywołanie dynamiczne, częściowe zastosowanie `?`, operator `=>`, koercja funkcji. |
+| XP-008 | Mapy i tablice (3.11): konstruktory `map { }`, `[ ]`, `array { }`, wywołanie mapy i tablicy jak funkcji, operator `?` jedno- i dwuargumentowy z `*`; klucze porównywane przez `op:same-key`. |
+| XP-009 | Zmienne zewnętrzne: nazwy z `CompileOptions.Variables`, wartości z `EvalOptions.Variables`; odwołanie do nieznanej zmiennej to błąd statyczny `XPST0008`. |
+| XP-010 | Błędy mają kody W3C: statyczne (`XPST0003`, `XPST0008`, `XPST0017`, `XPST0051`, `XPST0081`) przy kompilacji, typów (`XPTY0004`, `XPTY0019`, `XPTY0020`) i dynamiczne (`XPDY0002`, `XPDY0050`, `FO*`) przy obliczaniu. |
+| XP-011 | Oś `namespace` jest opcją statyczną (`CompileOptions.NamespaceAxis`): domyślnie obsługiwana, po wyłączeniu wyrażenie z osią `namespace` albo testem `namespace-node()` bez osi daje `XPST0010`. |

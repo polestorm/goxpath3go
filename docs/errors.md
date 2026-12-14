@@ -1,0 +1,44 @@
+# Error codes
+
+Every error returned by the package is an `*xpath3.Error`. `Code` never changes its meaning; `Message` is English
+text for people and may change between versions. `Expr` and `Offset` point at the expression and the place in
+it, when the error is about an expression; `Err` holds the underlying error (of the XML reader, of the context,
+of a function of the caller), which `errors.Is` and `errors.As` find.
+
+## Codes of the W3C recommendations
+
+An error that the recommendations define has the local name of its W3C code as `Code` and
+`http://www.w3.org/2005/xqt-errors` (`NamespaceErrors`) as `Space`:
+
+| Codes | Defined in | Examples |
+|---|---|---|
+| `XPST…` | XPath 3.1, static errors: reported by `Compile` | `XPST0003` syntax, `XPST0008` unknown variable, `XPST0010` namespace axis switched off, `XPST0017` unknown function or wrong number of arguments, `XPST0051` unknown type, `XPST0081` unknown prefix |
+| `XPTY…` | XPath 3.1, type errors | `XPTY0004` wrong type, `XPTY0019` a step applied to a value that is not a node, `XPTY0020` the context item of a step is not a node |
+| `XPDY…` | XPath 3.1, dynamic errors | `XPDY0002` no context item or no value of a variable, `XPDY0050` `treat as` failed |
+| `FO…` | Functions and Operators 3.1 | `FOAR0001` division by zero, `FOAR0002` overflow (also: more digits than the limit of `xs:integer` and `xs:decimal`), `FOCA0003` value too large for `xs:integer`, `FORG0001` invalid value for a cast, `FOCH0002` unsupported collation, `FODC0002` document not available, `FOER0000` `fn:error` without a code |
+
+An error raised by `fn:error` has the code and namespace that the expression gave, and `Value` holds the error
+object.
+
+## Codes of this package
+
+Conditions that the recommendations leave to the implementation have these codes, with an empty `Space`:
+
+| Code | Constant | When |
+|---|---|---|
+| `xpath3-document` | `CodeDocument` | `Parse` or `ReadDocument` could not read the document: it is not well-formed, breaks a namespace constraint, exceeds a limit of the reader, or the source failed; `Err` holds the error of the reader |
+| `xpath3-build` | `CodeBuild` | a `Builder` was asked for something that does not give a tree of the data model: an attribute or namespace declaration outside an element or after its children, an unbalanced `EndElement`, a call after `Document` |
+| `xpath3-usage` | `CodeUsage` | a call the API does not allow: a declared variable without a value, a value that holds something that is not an item, a context position outside the context size |
+| `xpath3-canceled` | `CodeCanceled` | the context passed to `Evaluate` was canceled or its deadline passed; `Err` holds the error of the context |
+| `xpath3-function` | `CodeFunction` | a function of the caller (`EvalOptions.Doc`) returned an error that is not an `*Error` and that no W3C code covers; `Err` holds it |
+| `xpath3-unsupported` | `CodeUnsupported` | the expression uses a part of XPath 3.1 that this version does not evaluate yet: dates, times and durations |
+| `xpath3-limit-expr-depth` | `CodeLimitExprDepth` | the expression is nested deeper than `CompileOptions.MaxDepth` (default 256) |
+| `xpath3-limit-steps` | `CodeLimitSteps` | an evaluation took more steps than `EvalOptions.MaxSteps` (default 20 000 000) |
+| `xpath3-limit-sequence` | `CodeLimitSequence` | a sequence grew beyond `EvalOptions.MaxSequence` (default 1 000 000 items) |
+| `xpath3-limit-string` | `CodeLimitString` | a string built by the expression is longer than `EvalOptions.MaxStringLength` (default 16 MiB) |
+| `xpath3-limit-call-depth` | `CodeLimitCallDepth` | function calls are nested deeper than `EvalOptions.MaxCallDepth` (default 512) |
+| `xpath3-limit-nodes` | `CodeLimitNodes` | a document has more nodes than `MaxNodes` (default 2 000 000) |
+| `xpath3-limit-tree-depth` | `CodeLimitTreeDepth` | the elements of a document are nested deeper than `MaxDepth` (default 512, the same as the reader used by `Parse`) |
+
+The default limits are provisional: they will be set from a time and memory budget measured before the first
+release (docs/adr/0002-api-and-limits.md).

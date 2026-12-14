@@ -1,0 +1,88 @@
+package xpath3
+
+import "strconv"
+
+// NamespaceErrors is the namespace of the error codes that the W3C recommendations define (err:XPTY0004).
+const NamespaceErrors = "http://www.w3.org/2005/xqt-errors"
+
+// Error codes of this package. An error that the W3C recommendations define has the local name of its W3C
+// code as Code ("XPST0003", "XPTY0004", "FOAR0001", …) and NamespaceErrors as Space; the codes below are for
+// conditions the recommendations leave to the implementation. A code never changes its meaning; the
+// catalogue is docs/errors.md.
+const (
+	// CodeDocument: Parse or ReadDocument could not read the document; Err holds the error of the reader.
+	CodeDocument = "xpath3-document"
+	// CodeBuild: a Builder was asked for something that does not give a tree of the data model, such as an
+	// attribute after the children of its element.
+	CodeBuild = "xpath3-build"
+	// CodeUsage: a call that the API does not allow, such as a value of a Go type that is not an item.
+	CodeUsage = "xpath3-usage"
+	// CodeCanceled: the context passed to Evaluate was canceled or its deadline passed; Err holds the error
+	// of the context.
+	CodeCanceled = "xpath3-canceled"
+	// CodeFunction: a function of the caller returned an error that is not an *Error; Err holds it.
+	CodeFunction = "xpath3-function"
+	// CodeUnsupported: the expression uses a part of XPath 3.1 that this version does not evaluate yet.
+	CodeUnsupported = "xpath3-unsupported"
+	// CodeLimitExprDepth: the expression is nested deeper than CompileOptions.MaxDepth.
+	CodeLimitExprDepth = "xpath3-limit-expr-depth"
+	// CodeLimitSteps: an evaluation took more steps than EvalOptions.MaxSteps.
+	CodeLimitSteps = "xpath3-limit-steps"
+	// CodeLimitSequence: a sequence grew beyond EvalOptions.MaxSequence.
+	CodeLimitSequence = "xpath3-limit-sequence"
+	// CodeLimitString: a string built by the expression is longer than EvalOptions.MaxStringLength.
+	CodeLimitString = "xpath3-limit-string"
+	// CodeLimitCallDepth: function calls are nested deeper than EvalOptions.MaxCallDepth.
+	CodeLimitCallDepth = "xpath3-limit-call-depth"
+	// CodeLimitNodes: a document has more nodes than MaxNodes.
+	CodeLimitNodes = "xpath3-limit-nodes"
+	// CodeLimitTreeDepth: the elements of a document are nested deeper than MaxDepth.
+	CodeLimitTreeDepth = "xpath3-limit-tree-depth"
+)
+
+// Error is every error this package returns.
+type Error struct {
+	// Code is the local name of a W3C error code, or one of the Code constants.
+	Code string
+	// Space is the namespace of the error code: NamespaceErrors for the W3C codes, the namespace given to
+	// fn:error for an error raised by the expression, empty for the Code constants of this package.
+	Space string
+	// Expr is the whole expression the error is about; empty for errors about a document.
+	Expr string
+	// Offset is the place in Expr, in bytes from 0; -1 when it is not known or there is no expression.
+	Offset int
+	// Message describes the error in English; it may change between versions.
+	Message string
+	// Value is the error object given to fn:error as its third argument; nil otherwise.
+	Value Sequence
+	// Err is the underlying error, if any: of the XML reader (CodeDocument), of the context (CodeCanceled),
+	// or of a function of the caller (CodeFunction).
+	Err error
+}
+
+// Unwrap returns the underlying error, so errors.Is and errors.As see it.
+func (e *Error) Unwrap() error { return e.Err }
+
+// Error returns the code, the message and, when known, the expression with the offset.
+func (e *Error) Error() string {
+	s := e.Code + ": " + e.Message
+	if e.Expr != "" {
+		s += " in " + strconv.Quote(e.Expr)
+		if e.Offset >= 0 {
+			s += " at offset " + strconv.Itoa(e.Offset)
+		}
+	}
+	return s
+}
+
+// xerr robi błąd o kodzie W3C.
+func xerr(code, msg string) *Error {
+	return &Error{Code: code, Space: NamespaceErrors, Offset: -1, Message: msg}
+}
+
+// ownErr robi błąd o kodzie własnym pakietu.
+func ownErr(code, msg string) *Error {
+	return &Error{Code: code, Offset: -1, Message: msg}
+}
+
+func buildErr(code, msg string) *Error { return ownErr(code, msg) }

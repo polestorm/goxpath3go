@@ -1,0 +1,168 @@
+package xpath3
+
+import (
+	"context"
+	"strconv"
+)
+
+// NamespaceAxis says whether an expression may use the namespace axis, which XPath has deprecated since
+// version 2.0 and which a host language need not support.
+type NamespaceAxis uint8
+
+const (
+	// NamespaceAxisDefault is the default of this version of the package: the axis is supported. A later
+	// version may change the default to NamespaceAxisOff; a caller that depends on the axis sets
+	// NamespaceAxisOn.
+	NamespaceAxisDefault NamespaceAxis = iota
+	// NamespaceAxisOn supports the namespace axis.
+	NamespaceAxisOn
+	// NamespaceAxisOff makes an expression that uses the namespace axis an error (XPST0010).
+	NamespaceAxisOff
+)
+
+// Expr is a compiled expression. It never changes: one Expr can be evaluated by any number of goroutines.
+type Expr struct {
+	src    string
+	root   expr
+	nslots int
+	vars   []Name
+}
+
+// String returns the text of the expression.
+func (e *Expr) String() string { return e.src }
+
+// Compile compiles an XPath 3.1 expression in the static context given by opts.
+func Compile(src string, opts CompileOptions) (*Expr, error) {
+	toks, err := tokenize(src)
+	if err != nil {
+		return nil, err
+	}
+	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}}
+	if p.max <= 0 {
+		p.max = DefaultMaxExprDepth
+	}
+	for _, v := range opts.Variables {
+		p.declare(v)
+	}
+	root, err := p.parseExpr()
+	if err != nil {
+		return nil, err
+	}
+	if p.tok().kind != tEOF {
+		return nil, p.syntax("unexpected text after the expression")
+	}
+	return &Expr{src: src, root: root, nslots: p.fn.nslots, vars: append([]Name(nil), opts.Variables...)}, nil
+}
+
+// EvalOptions are the dynamic context of one evaluation (XPath 3.1, section 2.1.2) and its limits. The zero
+// value is the default.
+type EvalOptions struct {
+	// Variables gives the values of the variables declared in CompileOptions.Variables. A declared variable
+	// without a value is an error when the evaluation starts.
+	Variables map[Name]Sequence
+	// Position and Size are the context position and size; both zero mean 1 and 1 when there is a context
+	// item.
+	Position, Size int
+	// Doc returns the document with the given absolute URI for fn:doc; nil means that no document is
+	// available. The package itself never opens a file or a connection.
+	Doc func(uri string) (*Document, error)
+	// MaxSteps limits the work of the evaluation; zero or negative means DefaultMaxSteps.
+	MaxSteps int
+	// MaxSequence limits the length of a sequence; zero or negative means DefaultMaxSequence.
+	MaxSequence int
+	// MaxStringLength limits the length of a string built by the expression, in bytes; zero or negative
+	// means DefaultMaxStringLength.
+	MaxStringLength int
+	// MaxCallDepth limits the nesting of function calls; zero or negative means DefaultMaxCallDepth.
+	MaxCallDepth int
+}
+
+func orDefault(v, def int) int {
+	if v <= 0 {
+		return def
+	}
+	return v
+}
+
+// Evaluate evaluates the expression. item is the context item; nil means that there is none. The context
+// stops a running evaluation when it is canceled.
+func (e *Expr) Evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	d := &dynamic{
+		ctx:          ctx,
+		nextCheck:    min(4096, orDefault(opts.MaxSteps, DefaultMaxSteps)+1),
+		maxSteps:     orDefault(opts.MaxSteps, DefaultMaxSteps),
+		maxSequence:  orDefault(opts.MaxSequence, DefaultMaxSequence),
+		maxString:    orDefault(opts.MaxStringLength, DefaultMaxStringLength),
+		maxCallDepth: orDefault(opts.MaxCallDepth, DefaultMaxCallDepth),
+		opts:         &opts,
+	}
+	c := &evalCtx{d: d, vars: make([]Sequence, e.nslots)}
+	for i, name := range e.vars {
+		v, ok := opts.Variables[name]
+		if !ok {
+			return nil, e.wrap(ownErr(CodeUsage, "variable $"+name.Local+" has no value"))
+		}
+		for _, it := range v {
+			if !validItem(it) {
+				return nil, e.wrap(ownErr(CodeUsage, "the value of variable $"+name.Local+" holds something that is not an item"))
+			}
+		}
+		c.vars[i] = v
+	}
+	if item != nil {
+		if !validItem(item) {
+			return nil, e.wrap(ownErr(CodeUsage, "the context item is not an item"))
+		}
+		c.item, c.pos, c.size = item, opts.Position, opts.Size
+		if c.pos == 0 && c.size == 0 {
+			c.pos, c.size = 1, 1
+		}
+		if c.pos < 1 || c.size < c.pos {
+			return nil, e.wrap(ownErr(CodeUsage, "context position "+strconv.Itoa(c.pos)+" is not within context size "+strconv.Itoa(c.size)))
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		x := ownErr(CodeCanceled, "the evaluation was canceled: "+err.Error())
+		x.Err = err
+		return nil, e.wrap(x)
+	}
+	v, err := e.root.eval(c)
+	if err != nil {
+		return nil, e.wrap(err)
+	}
+	return v, nil
+}
+
+// validItem: wartość od wywołującego jest poprawnym elementem (nie zerowa wartość, nie nil w interfejsie).
+func validItem(it Item) bool {
+	switch v := it.(type) {
+	case Atomic:
+		return v.typ != TypeInvalid
+	case *Node:
+		return v != nil
+	case *Map:
+		return v != nil
+	case *Array:
+		return v != nil
+	case *Function:
+		return v != nil && v.call != nil
+	}
+	return false
+}
+
+// wrap dopisuje do błędu tekst wyrażenia; błąd spoza pakietu opakowuje.
+func (e *Expr) wrap(err error) error {
+	x, ok := err.(*Error)
+	if !ok {
+		x = &Error{Code: CodeFunction, Offset: -1, Message: err.Error(), Err: err}
+	}
+	if x.Expr == "" {
+		c := *x
+		c.Expr = e.src
+		x = &c
+	}
+	return x
+}

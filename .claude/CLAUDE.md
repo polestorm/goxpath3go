@@ -1,0 +1,46 @@
+# goxpath3go — instrukcje dla Claude Code
+
+Projekt: **XPath 3.1 w czystym Go** (model danych XDM 3.1, parser, interpreter, biblioteka funkcji F&O 3.1) na
+czytniku i drzewie z `goxmlgo`. Skrót roboczy: *xpath3.
+
+Katalog założony 2026-12-14 w sesji goxsltgo z decyzji właściciela: „utwórz osobny folder pod goxpath3go i zapisz
+informacje przydatne do zaplanowania i ruszenia z projektem; w osobnej sesji będę go w wolnej chwili procedował;
+kiedy zostanie wykonany i przetestowany, przejdziemy do goxslt3go”. Wcześniej tego dnia ustalone (rozmowa
+w goxsltgo): XSLT 2.0/3.0 **nie** rozbudowuje goxsltgo (zostaje procesorem 1.0) i **nie** powstaje osobne *xslt2;
+kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
+
+**Stan (2026-12-14):** etap 1 z 5 zrobiony (`docs/roadmap.md`): ADR 0001 przyjęty, ADR 0002 (API i limity) przyjęty;
+pakiet `xpath3` ma model, typy atomowe bez dat, parser całej gramatyki, interpreter (także
+mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji bez dat, wyrażeń regularnych, formatowania, JSON-u
+i serializacji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela), bez commitów i bez zdalnego; commit i push na prośbę właściciela. Moduł
+`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 2 (daty, czas trwania, formatowanie).
+
+Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
+nad kodem: `go test ./xpath3` oraz
+`go -C tools/qt3run run . -root ../../testdata/qt3 -known ../../testdata/qt3/known.tsv -check`; po zmianie, która
+naprawia albo psuje przypadki, `-update` zamiast `-check`, a nowe liczby trafiają do `docs/test-log.md`
+i `docs/results/` (wpisy dopisujemy). `known.tsv` pisze tylko narzędzie.
+
+Pytania do właściciela: `docs/adr/open-questions.md` (pkt 13 wyrażenia
+regularne i Unicode: najpierw wersje z Go, własne `goregexgo` i `gounicodego` obok, wybór przy kompilacji). Plan
+startowy z sesji goxsltgo: `docs/brief.md` (historyczny).
+
+## Jak pracujemy
+
+- **reguły wspólne rodziny go*go** są w globalnym `~/.claude/CLAUDE.md` i nie są tu powtarzane (układ katalogu,
+  README, ROADIE, Go 1.26, podpisane tagi, czysty rodowód, fuzzing poza Makiem właściciela przez `fuzzboard`,
+  dziennik testów, porównania z konkurencją);
+- priorytety właściciela dla stosu XML: bezpieczeństwo, szybkość, niezależność (własny kod), walidowalność;
+  rozmiar na końcu;
+- najpierw test, potem kod; commit i push tylko na prośbę właściciela;
+- **normy ponad implementacje**: gdy wyrocznia odbiega od rekomendacji W3C, idziemy za rekomendacją i zapisujemy
+  różnicę w ADR (tak jak ADR 0003 w goxsltgo i goxpathgo);
+- **czysty rodowód**: piszemy z rekomendacji W3C (lista w `docs/provenance.md`); cudzych implementacji XPath 2.0/3.x
+  i XQuery **nie czytamy** (lista w `docs/provenance.md`; także katalogów `drivers/` i `tools/` zestawu QT3); wolno je
+  uruchamiać jako czarną skrzynkę (wyrocznia);
+- kod `../goxmlgo`, `../goxpathgo` i `../goxsltgo` wolno czytać (własny), ale nie edytujemy go stąd: prośby do ich
+  sesji.
+
+## Odstępstwa od reguł wspólnych
+
+Brak (na razie).

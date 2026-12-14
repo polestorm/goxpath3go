@@ -1,0 +1,11 @@
+goxpath3go
+Copyright 2026 Michał Głębowski
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Test data by other authors is not covered by the licence of goxpath3go:
+
+- testdata/qt3/: the names, sizes and SHA-256 checksums of files of the W3C QT3 test suite for XPath and XQuery
+  (https://github.com/w3c/qt3tests), and the cause of each difference found by the test runner. The suite itself
+  is not included: tools/qt3fetch downloads it at a pinned commit. It is made available by W3C under the W3C
+  test suite licenses (http://www.w3.org/Consortium/Legal/2008/04-testsuite-copyright).

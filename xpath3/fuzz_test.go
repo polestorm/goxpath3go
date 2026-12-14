@@ -1,0 +1,116 @@
+package xpath3
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+)
+
+var fuzzSeeds = []string{
+	`1 + 2 * 3`, `//a[@id = "1"]/string()`, `for $x in 1 to 3 return $x * 2`, `some $x in //a satisfies $x = "one"`,
+	`if (//e) then "y" else "n"`, `(1, 2.5, 1e3, "s") ! (. instance of xs:decimal)`, `"a" || 'b' || 1`,
+	`map { "a": 1, 2: (3, 4) }?*`, `[1, [2, 3]]?2?1`, `function($x as xs:integer) as xs:integer { $x + 1 }(2)`,
+	`fold-left(1 to 5, 0, function($a, $b) { $a + $b })`, `(1 to 5) => reverse() => string-join("-")`,
+	`//a/ancestor-or-self::*/namespace::*`, `Q{http://www.w3.org/2005/xpath-functions}count#1(1 to 3)`,
+	`xs:decimal("1.50") div 3`, `1 cast as xs:string castable as xs:double`, `"abc" treat as xs:string+`,
+	`/doc/*[last()]/preceding-sibling::node()[1]`, `(: c (: n :) :) 1`, `$v`, `let $x := 1, $y := $x + 1 return ($x, $y)`,
+	`array:sort([3, 1, 2])`, `map:merge((map{1: 2}, map{1: 3}), map{"duplicates": "combine"})`, `sort(//a, (), function($a) { -number($a/@id) })`,
+	`substring("abcdef", 2, 3) = "bcd"`, `1 to 1000000000`, `string-join((1 to 100000) ! "x")`, `-`, `((((`, `1 div 0`, `xs:date("2020-01-01")`,
+	`element(*, xs:untyped)`, `. instance of document-node(element(doc))`, `@*:x | p:c | *:c | p:*`, `1 = (1, 2), 1 eq 1, . is ., . << /doc`,
+	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
+}
+
+// fuzzLimits: małe limity, żeby jedno wejście nie zajmowało fuzzera na długo.
+var fuzzLimits = EvalOptions{MaxSteps: 200_000, MaxSequence: 20_000, MaxStringLength: 1 << 16, MaxCallDepth: 64}
+
+func mustBeError(t *testing.T, what string, err error) {
+	t.Helper()
+	var x *Error
+	if err != nil && (!errors.As(err, &x) || x.Code == "") {
+		t.Fatalf("%s: the error is not an *Error with a code: %v", what, err)
+	}
+}
+
+// FuzzCompile: kompilacja dowolnego tekstu kończy się wyrażeniem albo *Error, bez paniki i bez zawieszenia.
+// REQ: SAFE-007
+func FuzzCompile(f *testing.F) {
+	for _, s := range fuzzSeeds {
+		f.Add(s)
+	}
+	v := Name{Local: "v"}
+	f.Fuzz(func(t *testing.T, src string) {
+		e, err := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}})
+		mustBeError(t, "Compile", err)
+		if err == nil && e.String() != src {
+			t.Fatalf("String() = %q, want %q", e.String(), src)
+		}
+	})
+}
+
+// FuzzEvaluate: obliczenie dowolnego wyrażenia na przykładowym dokumencie kończy się wynikiem albo *Error
+// w granicach limitów; wynik zawiera tylko poprawne elementy i jest taki sam przy powtórzeniu.
+// REQ: SAFE-007
+func FuzzEvaluate(f *testing.F) {
+	for _, s := range fuzzSeeds {
+		f.Add(s)
+	}
+	d, err := Parse(strings.NewReader(sampleXML), ParseOptions{URI: "http://example.org/doc.xml"})
+	if err != nil {
+		f.Fatal(err)
+	}
+	v := Name{Local: "v"}
+	opts := fuzzLimits
+	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}}
+	f.Fuzz(func(t *testing.T, src string) {
+		e, err := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, BaseURI: "http://example.org/"})
+		if err != nil {
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		r1, err1 := e.Evaluate(ctx, d.Root(), opts)
+		mustBeError(t, "Evaluate", err1)
+		if code(err1) == CodeCanceled {
+			return
+		}
+		if err1 == nil && len(r1) > opts.MaxSequence {
+			t.Fatalf("the result has %d items, the limit is %d", len(r1), opts.MaxSequence)
+		}
+		for _, it := range r1 {
+			if it == nil {
+				t.Fatal("nil item in the result")
+			}
+		}
+		r2, err2 := e.Evaluate(ctx, d.Root(), opts)
+		if code(err2) == CodeCanceled {
+			return
+		}
+		if code(err1) != code(err2) || len(r1) != len(r2) {
+			t.Fatalf("not repeatable: %d items, %v; then %d items, %v", len(r1), err1, len(r2), err2)
+		}
+	})
+}
+
+// FuzzParseDocument: budowa modelu z dowolnych bajtów kończy się dokumentem albo *Error; dokument da się
+// przejść wszystkimi osiami.
+// REQ: SAFE-007
+func FuzzParseDocument(f *testing.F) {
+	f.Add([]byte(sampleXML))
+	f.Add([]byte(`<!DOCTYPE a [<!ATTLIST a i ID #IMPLIED r IDREFS #IMPLIED><!ENTITY e "x">]><a i="k" r="k k" xml:id=" z "><![CDATA[x]]>&e;<b xml:base="b/"/></a>`))
+	f.Add([]byte(`<a xmlns="urn:d" xmlns:p="urn:p"><p:b p:c="1" xmlns=""/><?t d?><!--c--></a>`))
+	walk, err := Compile(`count(//node()/(ancestor-or-self::node() | following::node()[1] | preceding::node()[1] | @* | namespace::*)), //@*/base-uri(), //*/path(), id("k z")/generate-id(), idref("k")/name()`, CompileOptions{})
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		d, err := Parse(strings.NewReader(string(data)), ParseOptions{MaxNodes: 10_000, MaxDepth: 64})
+		mustBeError(t, "Parse", err)
+		if err != nil {
+			return
+		}
+		_, err = walk.Evaluate(context.Background(), d.Root(), fuzzLimits)
+		mustBeError(t, "Evaluate", err)
+	})
+}
