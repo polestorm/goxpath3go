@@ -29,6 +29,8 @@ var fuzzSeeds = []string{
 	`serialize(parse-xml("<a b='1'><c/>t</a>"), map{"indent":true(), "omit-xml-declaration":false()})`, `serialize(map{"a":[1,(),"x"]}, map{"method":"json"})`,
 	`serialize((1,"a",[2,()],map{1:2},abs#1), map{"method":"adaptive"})`, `parse-xml-fragment("a<b/>c")/node()`, `normalize-unicode("z" || codepoints-to-string(775), "NFKC")`,
 	`unparsed-text-available("x.txt"), collation-key("a")`,
+	`serialize(parse-xml("<html><head/><body><br/><p a='&lt;'>x<i>y</i></p><script>a&lt;b</script><input checked='checked'/></body></html>"), map{"method":"html", "indent":true()})`,
+	`serialize(parse-xml("<h:html xmlns:h='http://www.w3.org/1999/xhtml'><h:br/><x/></h:html>"), map{"method":"xhtml", "html-version":4.0})`,
 	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
 }
 

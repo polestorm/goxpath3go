@@ -69,9 +69,16 @@ zostawiają wybór implementacji, w kilku tekst normatywny i zestaw QT3 się roz
 
 ### Serializacja
 
-17. **Metody `xml`, `text`, `json` i `adaptive`.** Metod `html` i `xhtml` jeszcze nie ma: dają `SEPM0016`
-    z komunikatem, że metoda nie jest obsługiwana (2 przypadki QT3). Pytanie do właściciela w
-    `open-questions.md` pkt 14.
+17. **Metody `xml`, `text`, `json` i `adaptive`**, a od 2026-12-14 (po decyzji właściciela,
+    `open-questions.md` pkt 14) także **`html` i `xhtml`**. Wybory w miejscach zostawionych implementacji:
+    - `html-version` ma domyślnie 5.0 w obu metodach; obsługiwane wersje to 1.0–5.0 (inne: `SESU0013`);
+      w metodzie `html` bez `html-version` wersję HTML podaje `version`;
+    - `basefont`, `frame` i `isindex` są puste także w HTML5;
+    - z encji znakowych używamy tylko `&nbsp;`; pozostałe znaki spoza kodowania idą odwołaniem liczbowym;
+    - `include-content-type` i `escape-uri-attributes` mają domyślnie `yes`, typ treści w elemencie `meta`
+      to `media-type` (domyślnie `text/html`), a kodowanie to wartość `encoding`;
+    - wcięcia: jak w metodzie `xml`, ale nie w elemencie, który ma wśród dzieci element występujący
+      w tekście (`a`, `b`, `span`…), i nie w `pre`, `script`, `style`, `textarea`, `title`.
 18. **Bez fazy kodowania**: wynikiem jest napis. Parametr `encoding` trafia do deklaracji XML i decyduje, które
     znaki są zapisywane odwołaniem znakowym (XML) albo ucieczką (JSON): UTF-8 i UTF-16 mieszczą wszystko,
     US-ASCII i ISO-8859-1 swoje zakresy; inne kodowanie to `SESU0007`. `byte-order-mark`, `media-type`,
@@ -87,7 +94,6 @@ zostawiają wybór implementacji, w kilku tekst normatywny i zestaw QT3 się roz
 ## Znane różnice wobec QT3
 
 - `parse-xml-010`: encja zewnętrzna (pkt 11);
-- `serialize-html-001b`, `serialize-html-002b`: metoda `html` (pkt 17);
 - `collation-key-009l`: wymaga prawdziwego UCA (pkt 16).
 
 ## Co sprawdzono, a co nie

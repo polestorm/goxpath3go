@@ -1,8 +1,8 @@
 # Plan — goxpath3go
 
-Stan 2026-12-14: etapy 1–4 zrobione (ADR 0002–0005 przyjęte). QT3: 21 634 przypadki
-przechodzą, 74 nie (lista z przyczynami: `testdata/qt3/known.tsv`), 10 113 pominiętych jako spoza zakresu
-(`docs/results/qt3-run-2026-12-14-stage4.tsv`). Zakres i kryteria gotowości v0.1.0: ADR 0001.
+Stan 2026-12-14: etapy 1–4 zrobione (ADR 0002–0005 przyjęte). QT3: 21 636 przypadków
+przechodzi, 72 nie (lista z przyczynami: `testdata/qt3/known.tsv`), 10 113 pominiętych jako spoza zakresu
+(`docs/results/qt3-run-2026-12-14-stage4-html.tsv`). Zakres i kryteria gotowości v0.1.0: ADR 0001.
 
 | Etap | Zakres | Stan |
 |---|---|---|
@@ -10,7 +10,7 @@ przechodzą, 74 nie (lista z przyczynami: `testdata/qt3/known.tsv`), 10 113 pomi
 | 1 | **Model, typy, parser, obliczanie**: drzewo XDM (`Parse`, `Builder`, `FromTree`); typy atomowe z rzutowaniem, w tym `xs:decimal` i `xs:integer` dowolnej precyzji; lekser i parser całej gramatyki XPath 3.1 (także funkcje inline, mapy i tablice, które do etapu 4 obliczanie zgłasza jako nieobsługiwane); obliczanie ścieżek, sekwencji, porównań, `for`/`let`/`some`/`every`/`if`, `instance of`/`cast`/`castable`/`treat`; funkcje napisowe, liczbowe, logiczne, sekwencyjne, węzłowe, kontekstu; limity i kody błędów; ADR 0002 (API i limity); `tools/qt3run` z `known.tsv` i `-check`; fuzzery parsera, obliczania i budowy modelu | **zrobione 2026-12-14**, razem z częścią etapu 4, która wyszła przy okazji: obliczanie funkcji inline, częściowego zastosowania, `!`, `=>`, `?`, funkcje `map:*`, `array:*`, wyższego rzędu i `math:*` |
 | 2 | **Daty i formatowanie**: daty, czasy, czasy trwania, strefy i ich arytmetyka; `format-integer`, `format-number`, `format-date`/`format-dateTime`/`format-time` (`en`, `pl`) | **zrobione 2026-12-14** (ADR 0003 przyjęty), razem z `parse-ietf-date` i formatami dziesiętnymi w `CompileOptions` |
 | 3 | **Wyrażenia regularne**: `matches`, `replace`, `tokenize`, `analyze-string` | **zrobione 2026-12-14** na `regexp` z Go za warstwą `internal/xregex` (ADR 0004 przyjęty), bez odwołań wstecznych; własne `goregexgo` i `gounicodego` rozwijane obok i wybierane przy kompilacji (`docs/adr/open-questions.md` pkt 13) jeszcze nie zaczęte |
-| 4 | **JSON, serializacja i reszta funkcji** (mapy, tablice i funkcje wyższego rzędu zrobione w etapie 1): `normalize-unicode`, `collation-key`, `parse-xml`, `parse-xml-fragment`, `unparsed-text*` przez wywołującego; `parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`; `fn:serialize` (`xml`, `json`, `adaptive`); fuzzer `parse-json` | **zrobione 2026-12-14** (ADR 0005 przyjęty): JSON, zasoby tekstowe przez `EvalOptions.Text`, `parse-xml` bez encji zewnętrznych, własna normalizacja Unicode (`internal/xnorm`), `serialize` z metodami `xml`, `text`, `json`, `adaptive`; fuzzer `FuzzJSON`. Metody `html` i `xhtml` dopisujemy przed etapem 5 (decyzja właściciela, `docs/adr/open-questions.md` pkt 14); encje zewnętrzne w `parse-xml` jako opcja: pkt 15 |
+| 4 | **JSON, serializacja i reszta funkcji** (mapy, tablice i funkcje wyższego rzędu zrobione w etapie 1): `normalize-unicode`, `collation-key`, `parse-xml`, `parse-xml-fragment`, `unparsed-text*` przez wywołującego; `parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`; `fn:serialize` (`xml`, `json`, `adaptive`); fuzzer `parse-json` | **zrobione 2026-12-14** (ADR 0005 przyjęty): JSON, zasoby tekstowe przez `EvalOptions.Text`, `parse-xml` bez encji zewnętrznych, własna normalizacja Unicode (`internal/xnorm`), `serialize` z metodami `xml`, `text`, `json`, `adaptive`; fuzzer `FuzzJSON`. Metody `html` i `xhtml` dopisane 2026-12-14 (decyzja właściciela, `docs/adr/open-questions.md` pkt 14); encje zewnętrzne w `parse-xml` jako opcja: pkt 15 |
 | 5 | **Porównanie i wydanie**: `tools/compare` (kandydaci w Go: `speedata/goxpath`, `knroy/go-xml`; Saxon HE za zgodą na Javę), `docs/methodology.md`, surowe wyniki, README z tabelą; pomiar limitów (ADR); kampania fuzzingu wydania przez `fuzzboard submit`, `docs/test-log.md`; v0.1.0 z podpisanym tagiem | |
 
 Kolejność jest zależnością poza etapem 3: etapy 2 i 4 można zrobić przed nim. Każdy etap kończy się przebiegiem
@@ -129,3 +129,7 @@ liczniki, 1 tryb wielowierszowy; ADR 0004), 25 to kolacja UCA (21 przykładów z
 2 w `transform`), 7 to limity sekwencji, 4 to różnice dat (ADR 0003), 2 to metoda serializacji `html`, 1 to encja
 zewnętrzna w `parse-xml` (ADR 0005), 1 to pełne mapowanie wielkości liter. Katalog `ser` to testy serializacji
 zapisane w XQuery, stąd pominięte.
+
+Po dopisaniu metod `html` i `xhtml` (2026-12-14, drzewo robocze po commicie `e4b82ed`,
+`docs/results/qt3-run-2026-12-14-stage4-html.tsv`): 21 636 przechodzi, 72 nie, 10 113 pominiętych; z listy
+przyczyn znikają 2 przypadki metody `html`.

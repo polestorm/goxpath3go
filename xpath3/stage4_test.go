@@ -240,3 +240,52 @@ func TestSerializeUndeclaredPrefix(t *testing.T) {
 		{`serialize(.)`, `error SERE0006`},
 	})
 }
+
+// REQ: FO-022
+func TestSerializeHTML(t *testing.T) {
+	const x = `xmlns="http://www.w3.org/1999/xhtml"`
+	h := func(doc, params string) string {
+		return `serialize(parse-xml('` + doc + `'), map{"method":"html"` + params + `})`
+	}
+	xh := func(doc, params string) string {
+		return `serialize(parse-xml('` + doc + `'), map{"method":"xhtml"` + params + `})`
+	}
+	nl := "\n"
+	runRows(t, nil, CompileOptions{}, []row{
+		// elementy puste, atrybuty logiczne, skrypt bez ucieczek, deklaracja typu HTML5, meta z typem treści
+		{h(`<html><head><title>t</title></head><body><br/><BR></BR><p/><input disabled="disabled" checked="x"/><option selected="SELECTED"/></body></html>`, ``),
+			`"<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>t</title></head><body><br><BR><p></p><input disabled checked="x"><option selected></option></body></html>"`},
+		{h(`<script a="&lt;&amp;">if (a &lt; b &amp;&amp; c) x()</script>`, ``), `"<script a="<&amp;">if (a < b && c) x()</script>"`},
+		{h(`<p a="&lt;&gt;&amp;&quot;&amp;{x};">&lt;&gt;&amp;"&#160;</p>`, ``), `"<p a="<&gt;&amp;&quot;&{x};">&lt;&gt;&amp;"&nbsp;</p>"`},
+		{h(`<head><meta HTTP-EQUIV=" content-type " content="x"/><meta name="k"/></head>`, `, "media-type":"text/x", "encoding":"us-ascii"`), `"<head><meta http-equiv="Content-Type" content="text/x; charset=us-ascii"><meta name="k"></head>"`},
+		{h(`<head/>`, `, "include-content-type":false()`), `"<head></head>"`},
+		{h(`<a href="é x" title="é"/>`, ``) + `, ` + h(`<a href="é"/>`, `, "escape-uri-attributes":false()`), `"<a href="%C3%A9 x" title="é"></a>" "<a href="é"></a>"`},
+		// deklaracja typu dokumentu
+		{h(`<html/>`, `, "html-version":4.01`) + `, ` + h(`<HTML/>`, `, "doctype-public":"-//W3C//DTD HTML 4.01//EN"`) + `, ` + h(`<x/>`, `, "doctype-system":"s.dtd"`),
+			`"<html></html>" "<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN"><HTML></HTML>" "<!DOCTYPE html SYSTEM "s.dtd"><x></x>"`},
+		{h(`<html/>`, `, "version":"4.0"`) + `, ` + h(`<html/>`, `, "version":"5.0"`), `"<html></html>" "<!DOCTYPE html><html></html>"`},
+		// wyspa XML i elementy XHTML w metodzie html
+		{h(`<p><x:a xmlns:x="urn:x" b="&lt;"/><br/></p>`, ``), `"<p><x:a xmlns:x="urn:x" b="&lt;"/><br></p>"`},
+		{h(`<h:p xmlns:h="http://www.w3.org/1999/xhtml"><h:br/></h:p>`, ``) + `, ` + h(`<h:br xmlns:h="http://www.w3.org/1999/xhtml"/>`, `, "html-version":4.0`),
+			`"<p xmlns="http://www.w3.org/1999/xhtml"><br></p>" "<h:br xmlns:h="http://www.w3.org/1999/xhtml"/>"`},
+		// instrukcje przetwarzania i znaki sterujące
+		{h(`<p><?pi d?></p>`, ``), `"<p><?pi d></p>"`},
+		{h(`<p><?pi a>b?></p>`, ``), `error SERE0015`},
+		{h(`<p>&#x80;</p>`, `, "html-version":4.0`), `error SERE0014`},
+		{h(`<p>&#x80;</p>`, ``), `"<p>&#x80;</p>"`},
+		{h(`<p/>`, `, "html-version":6.0`), `error SESU0013`},
+		// wcięcia: nie obok elementów w tekście i nie w pre
+		{h(`<div><p>a<b>c</b></p><ul><li>x</li></ul><p><i>k</i></p><pre><div/></pre></div>`, `, "indent":true()`) + ` eq "<div>` + nl + `  <p>a<b>c</b></p>` + nl + `  <ul>` + nl + `    <li>x</li>` + nl + `  </ul>` + nl + `  <p><i>k</i></p>` + nl + `  <pre><div></div></pre>` + nl + `</div>"`, `true`},
+		// xhtml: elementy puste ze spacją (przed HTML5), niepuste w pełnej postaci, reszta jak xml
+		{xh(`<html `+x+`><head/><body><br/><p/><x xmlns=""/></body></html>`, `, "html-version":4.0`),
+			`"<html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /></head><body><br /><p></p><x xmlns=""/></body></html>"`},
+		{xh(`<html `+x+`><body><br/><p a="&lt;">&lt;</p></body></html>`, ``),
+			`"<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body><br/><p a="&lt;">&lt;</p></body></html>"`},
+		{xh(`<h:html xmlns:h="http://www.w3.org/1999/xhtml"><h:br/><s:svg xmlns:s="http://www.w3.org/2000/svg"/></h:html>`, ``),
+			`"<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><br/><svg xmlns="http://www.w3.org/2000/svg"/></html>"`},
+		{xh(`<html><BR/><p/><zz/></html>`, ``) + `, ` + xh(`<html><br/></html>`, `, "html-version":4.0`), `"<!DOCTYPE html><html><BR/><p></p><zz/></html>" "<html><br/></html>"`},
+		{xh(`<a `+x+`/>`, `, "omit-xml-declaration":false()`) + `, ` + xh(`<html `+x+`/>`, `, "doctype-system":"x.dtd"`),
+			`"<?xml version="1.0" encoding="UTF-8"?><a xmlns="http://www.w3.org/1999/xhtml"></a>" "<!DOCTYPE html SYSTEM "x.dtd"><html xmlns="http://www.w3.org/1999/xhtml"></html>"`},
+		{xh(`<a/>`, `, "version":"2.0"`), `error SESU0013`},
+	})
+}

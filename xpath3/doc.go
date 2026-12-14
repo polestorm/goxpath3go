@@ -31,7 +31,7 @@
 // # What is not there
 //
 // There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope.
-// fn:serialize has the output methods xml, text, json and adaptive. The package opens no file and no
+// fn:serialize has the output methods xml, xhtml, html, text, json and adaptive. The package opens no file and no
 // connection: documents come from EvalOptions.Doc, text resources (fn:unparsed-text, fn:json-doc) from
 // EvalOptions.Text, and fn:parse-xml reads no external entity.
 // Regular expressions are matched in linear time by Go's regexp package, so a back-reference is an error

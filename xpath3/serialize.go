@@ -9,7 +9,8 @@ import (
 	"github.com/polestorm/goxpath3go/internal/xnorm"
 )
 
-// Serializacja (XSLT and XQuery Serialization 3.1) w zakresie fn:serialize: metody xml, text, json i adaptive.
+// Serializacja (XSLT and XQuery Serialization 3.1) w zakresie fn:serialize: metody xml, xhtml, html, text, json
+// i adaptive (xhtml i html w serialize_html.go).
 // Wynikiem jest napis, więc ostatniej fazy (kodowania na oktety) nie ma.
 
 // NamespaceOutput is the namespace of the serialization parameters.
@@ -37,10 +38,18 @@ type serParams struct {
 	jsonNodeMethod string
 	// maxChar: największy znak, który da się zapisać w kodowaniu; 0, gdy każdy (UTF-8, UTF-16)
 	maxChar rune
+	// parametry metod html i xhtml
+	htmlVersion        float64
+	htmlVersionSet     bool
+	versionSet         bool
+	escapeURI          bool
+	includeContentType bool
+	mediaType          string
 }
 
 func defaultSerParams() *serParams {
-	return &serParams{method: "xml", version: "1.0", encoding: "UTF-8", omitDecl: true, jsonNodeMethod: "xml"}
+	return &serParams{method: "xml", version: "1.0", encoding: "UTF-8", omitDecl: true, jsonNodeMethod: "xml",
+		htmlVersion: 5, escapeURI: true, includeContentType: true}
 }
 
 func serErr(code, msg string) *Error { return xerr(code, "fn:serialize: "+msg) }
@@ -48,13 +57,11 @@ func serErr(code, msg string) *Error { return xerr(code, "fn:serialize: "+msg) }
 // setMethod sprawdza nazwę metody; node: metoda dla węzłów w JSON-ie.
 func (p *serParams) setMethod(name, value string, node bool) error {
 	switch value {
-	case "xml", "text":
+	case "xml", "text", "html", "xhtml":
 	case "json", "adaptive":
 		if node {
 			return serErr("SEPM0016", "the "+name+" "+strconv.Quote(value)+" cannot serialize a node inside JSON")
 		}
-	case "html", "xhtml":
-		return serErr("SEPM0016", "the output method "+value+" is not supported")
 	default:
 		return serErr("SEPM0016", "unknown output method "+strconv.Quote(value))
 	}
@@ -86,11 +93,32 @@ func (p *serParams) setNormalization(value string) error {
 	return nil
 }
 
+// setVersion zapisuje wersję; czy metoda ją obsługuje, sprawdza checkVersion (zależy od metody).
 func (p *serParams) setVersion(value string) error {
-	if value != "1.0" && value != "1.1" {
-		return serErr("SESU0013", "the version "+strconv.Quote(value)+" is not supported")
+	p.version, p.versionSet = value, true
+	return nil
+}
+
+// checkVersion: w metodach xml i xhtml version to wersja XML; w metodzie html to wersja HTML, gdy nie ma
+// html-version (Serialization 7.4.1).
+func (p *serParams) checkVersion() error {
+	switch p.method {
+	case "xml", "xhtml":
+		if p.version != "1.0" && p.version != "1.1" {
+			return serErr("SESU0013", "the version "+strconv.Quote(p.version)+" of XML is not supported")
+		}
+	case "html":
+		if !p.htmlVersionSet && p.versionSet {
+			f, ok := parseDouble(strings.TrimSpace(p.version), 64)
+			if !ok {
+				return serErr("SESU0013", "the version "+strconv.Quote(p.version)+" of HTML is not supported")
+			}
+			p.htmlVersion, p.htmlVersionSet = f, true
+		}
 	}
-	p.version = value
+	if (p.method == "html" || p.method == "xhtml") && (p.htmlVersion < 1 || p.htmlVersion > 5) {
+		return serErr("SESU0013", "the version "+strconv.FormatFloat(p.htmlVersion, 'f', -1, 64)+" of HTML is not supported")
+	}
 	return nil
 }
 
@@ -195,8 +223,8 @@ func serParamsFromMap(c *evalCtx, m *Map) (*serParams, error) {
 		boolean("undeclare-prefixes", func(b bool) { p.undeclare = b }),
 		boolean("allow-duplicate-names", func(b bool) { p.allowDup = b }),
 		boolean("byte-order-mark", func(bool) {}),
-		boolean("escape-uri-attributes", func(bool) {}),
-		boolean("include-content-type", func(bool) {}),
+		boolean("escape-uri-attributes", func(b bool) { p.escapeURI = b }),
+		boolean("include-content-type", func(b bool) { p.includeContentType = b }),
 		boolean("standalone", func(b bool) {
 			p.standalone = "no"
 			if b {
@@ -205,7 +233,7 @@ func serParamsFromMap(c *evalCtx, m *Map) (*serParams, error) {
 		}),
 		text("doctype-public", func(s string) error { p.doctypePublic = s; return nil }),
 		text("doctype-system", func(s string) error { p.doctypeSystem = s; return nil }),
-		text("media-type", func(string) error { return nil }),
+		text("media-type", func(s string) error { p.mediaType = s; return nil }),
 		text("encoding", p.setEncoding),
 		text("version", p.setVersion),
 		text("normalization-form", p.setNormalization),
@@ -218,8 +246,12 @@ func serParamsFromMap(c *evalCtx, m *Map) (*serParams, error) {
 			return nil, err
 		}
 	}
-	if _, err := get("html-version", serDecimalType); err != nil {
+	hv, err := get("html-version", serDecimalType)
+	if err != nil {
 		return nil, err
+	}
+	if len(hv) == 1 {
+		p.htmlVersion, p.htmlVersionSet = hv[0].(Atomic).Float64(), true
 	}
 	v, err := get("use-character-maps", serMapType)
 	if err != nil {
@@ -370,8 +402,12 @@ func serParamsFromElement(root *Node) (*serParams, error) {
 			err = boolean(func(b bool) { p.undeclare = b })
 		case "allow-duplicate-names":
 			err = boolean(func(b bool) { p.allowDup = b })
-		case "byte-order-mark", "escape-uri-attributes", "include-content-type":
+		case "byte-order-mark":
 			err = boolean(func(bool) {})
+		case "escape-uri-attributes":
+			err = boolean(func(b bool) { p.escapeURI = b })
+		case "include-content-type":
+			err = boolean(func(b bool) { p.includeContentType = b })
 		case "standalone":
 			if strings.Trim(value, " \t\r\n") == "omit" {
 				p.standalone = ""
@@ -388,10 +424,13 @@ func serParamsFromElement(root *Node) (*serParams, error) {
 		case "doctype-system":
 			p.doctypeSystem = value
 		case "media-type":
+			p.mediaType = value
 		case "html-version":
-			if _, ok := parseDouble(strings.TrimSpace(value), 64); !ok {
+			f, ok := parseDouble(strings.TrimSpace(value), 64)
+			if !ok {
 				err = bad("the value of html-version is not a number")
 			}
+			p.htmlVersion = f
 		case "encoding":
 			err = p.setEncoding(strings.TrimSpace(value))
 		case "version":
@@ -419,6 +458,9 @@ type serializer struct {
 	c *evalCtx
 	p *serParams
 	b strings.Builder
+	// stan metod html i xhtml: zagłębienie w script albo style, domyślna przestrzeń nazw zapisana w wyniku
+	raw       int
+	defaultNS string
 }
 
 // serItem to pozycja znormalizowanej sekwencji: węzeł albo tekst (n == nil).
@@ -597,6 +639,9 @@ func (w *serializer) node(n *Node, top, indent bool, level int) error {
 			}
 		}
 	case KindText:
+		if w.p.method == "html" {
+			return w.htmlText(n.value, false)
+		}
 		return w.xmlText(n.value, false)
 	case KindComment:
 		w.b.WriteString("<!--" + n.value + "-->")
@@ -605,8 +650,18 @@ func (w *serializer) node(n *Node, top, indent bool, level int) error {
 		if n.value != "" {
 			w.b.WriteString(" " + n.value)
 		}
+		if w.p.method == "html" {
+			if strings.Contains(n.value, ">") {
+				return serErr("SERE0015", "a processing instruction with > cannot be written in HTML")
+			}
+			w.b.WriteByte('>')
+			break
+		}
 		w.b.WriteString("?>")
 	case KindElement:
+		if w.p.method == "html" || w.p.method == "xhtml" {
+			return w.markup(n, top, indent, level)
+		}
 		return w.element(n, top, indent, level)
 	}
 	return nil
@@ -709,42 +764,76 @@ func (w *serializer) xml(seq Sequence) error {
 		}
 	}
 	document := elements == 1 && texts == 0
-	switch {
-	case !document && (p.doctypeSystem != "" || p.standalone != ""):
-		return serErr("SEPM0004", "doctype-system or standalone is given and the result is not a document with one element")
-	case p.omitDecl && (p.standalone != "" || p.version != "1.0" && p.doctypeSystem != ""):
-		return serErr("SEPM0009", "omit-xml-declaration is yes and the declaration is needed (standalone, or a version other than 1.0 with doctype-system)")
-	case p.undeclare && p.version == "1.0":
-		return serErr("SEPM0010", "undeclare-prefixes is yes and the version is 1.0")
+	html := p.method == "html"
+	if err := p.checkVersion(); err != nil {
+		return err
 	}
-	if !p.omitDecl {
-		w.b.WriteString(`<?xml version="` + p.version + `" encoding="` + p.encoding + `"`)
-		if p.standalone != "" {
-			w.b.WriteString(` standalone="` + p.standalone + `"`)
+	if p.mediaType == "" {
+		p.mediaType = "text/html"
+	}
+	if !html {
+		switch {
+		case !document && (p.doctypeSystem != "" || p.standalone != ""):
+			return serErr("SEPM0004", "doctype-system or standalone is given and the result is not a document with one element")
+		case p.omitDecl && (p.standalone != "" || p.version != "1.0" && p.doctypeSystem != ""):
+			return serErr("SEPM0009", "omit-xml-declaration is yes and the declaration is needed (standalone, or a version other than 1.0 with doctype-system)")
+		case p.undeclare && p.version == "1.0":
+			return serErr("SEPM0010", "undeclare-prefixes is yes and the version is 1.0")
 		}
-		w.b.WriteString("?>")
-		if p.indent {
-			w.b.WriteByte('\n')
+		if !p.omitDecl {
+			w.b.WriteString(`<?xml version="` + p.version + `" encoding="` + p.encoding + `"`)
+			if p.standalone != "" {
+				w.b.WriteString(` standalone="` + p.standalone + `"`)
+			}
+			w.b.WriteString("?>")
+			if p.indent {
+				w.b.WriteByte('\n')
+			}
 		}
 	}
-	doctype := p.doctypeSystem != ""
+	// deklaracja typu dokumentu: z parametrów, a w HTML5 także sama <!DOCTYPE html> przed elementem html
+	doctype := p.doctypeSystem != "" || html && p.doctypePublic != ""
+	html5 := (html || p.method == "xhtml") && p.htmlVersion >= 5 && p.doctypeSystem == "" && (!html || p.doctypePublic == "")
+	blank := true // przed pierwszym elementem są tylko białe znaki
+	first := true
 	for i, it := range items {
 		if it.n == nil {
-			if err := w.xmlText(it.text, false); err != nil {
+			if strings.Trim(it.text, " \t\r\n") != "" {
+				blank = false
+			}
+			var err error
+			if html {
+				err = w.htmlText(it.text, false)
+			} else {
+				err = w.xmlText(it.text, false)
+			}
+			if err != nil {
 				return err
 			}
 			continue
 		}
-		if it.n.kind == KindElement && doctype {
-			doctype = false
-			w.b.WriteString("<!DOCTYPE " + it.n.QName())
-			if p.doctypePublic != "" {
-				w.b.WriteString(` PUBLIC "` + p.doctypePublic + `"`)
-			} else {
-				w.b.WriteString(" SYSTEM")
+		if it.n.kind == KindElement && first {
+			first = false
+			name := it.n.QName()
+			switch {
+			case doctype:
+				if html {
+					name = "html"
+				}
+				w.b.WriteString("<!DOCTYPE " + name)
+				switch {
+				case p.doctypePublic != "" && p.doctypeSystem != "":
+					w.b.WriteString(` PUBLIC "` + p.doctypePublic + `" "` + p.doctypeSystem + `">`)
+				case p.doctypePublic != "" && html:
+					w.b.WriteString(` PUBLIC "` + p.doctypePublic + `">`)
+				default:
+					w.b.WriteString(` SYSTEM "` + p.doctypeSystem + `">`)
+				}
+			case html5 && blank && strings.EqualFold(it.n.local, "html") && w.isHTMLElement(it.n):
+				w.b.WriteString("<!DOCTYPE " + it.n.local + ">")
+				doctype = true
 			}
-			w.b.WriteString(` "` + p.doctypeSystem + `">`)
-			if p.indent {
+			if doctype && p.indent {
 				w.b.WriteByte('\n')
 			}
 		}

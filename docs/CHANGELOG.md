@@ -21,4 +21,4 @@ Stage 4 (2026-12-14): JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-jso
 (`unparsed-text`, `unparsed-text-lines`, `unparsed-text-available`) through the new `EvalOptions.Text` and
 `TextResource`, `parse-xml` and `parse-xml-fragment`, `normalize-unicode` with its own normalization tables
 (`internal/xnorm`, Unicode 15.0.0), `collation-key`, and `serialize` with the output methods `xml`, `text`, `json`
-and `adaptive` (`NamespaceOutput`).
+and `adaptive` (`NamespaceOutput`). Added after it, the same day: the output methods `html` and `xhtml`.

@@ -91,3 +91,11 @@ Short local checks only (owner's Mac, Apple M4, darwin/arm64, `-parallel 2`, Go 
 
 The stage 4 runs above were made on the tree that became the commit "Stage 4: JSON, text resources, parse-xml,
 normalization and serialization" (the next commit after `c325490`).
+
+### After the output methods `html` and `xhtml` (tree that became the commit after `e4b82ed`)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-14 | working tree on `e4b82ed` | unit tests, also with the race detector | pass | `go test ./...`, `go test -race ./xpath3` |
+| 2026-12-14 | working tree on `e4b82ed` | QT3 test suite at `201a6e4`, all 428 test sets | 21 636 pass, 72 fail, 10 113 skipped; the failing cases are exactly those of `testdata/qt3/known.tsv` (the two cases of the `html` output method now pass) | the same command with `-summary ../../docs/results/qt3-run-2026-12-14-stage4-html.tsv` |
+| 2026-12-14 | working tree on `e4b82ed` | `FuzzEvaluate` with seeds for the two methods, owner's Mac (darwin/arm64), 40 s, 2 processes, 0.02 core hours | no failure; the number of executions was not recorded | `go test ./xpath3 -run '^$' -fuzz '^FuzzEvaluate$' -fuzztime 40s -parallel 2` |

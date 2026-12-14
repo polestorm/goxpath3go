@@ -12,12 +12,12 @@ kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
 **Stan (2026-12-14):** etapy 1–4 z 5 zrobione (`docs/roadmap.md`): ADR 0001, 0002 i 0003 (daty
 i formatowanie) i 0004 (wyrażenia regularne: `regexp` z Go za `internal/xregex`, bez odwołań
 wstecznych) i 0005 (JSON, zasoby tekstowe przez `EvalOptions.Text`, `parse-xml` bez encji
-zewnętrznych, własna normalizacja Unicode w `internal/xnorm`, `serialize` z metodami xml, text, json, adaptive)
+zewnętrznych, własna normalizacja Unicode w `internal/xnorm`, `serialize` z metodami xml, xhtml, html, text, json, adaptive)
 przyjęte; etap 2 to daty, czas trwania, strefy, `format-*`, `parse-ietf-date`, języki `en`
 i `pl`. Z etapu 1:
 pakiet `xpath3` ma model, typy atomowe, parser całej gramatyki, interpreter (także
 mapy, tablice, funkcje wyższego rzędu) i bibliotekę funkcji. Repozytorium git założone 2026-12-14 (`git init` za zgodą właściciela); zdalne `origin` to prywatne `github.com/polestorm/goxpath3go` (założone 2026-12-14 na prośbę właściciela); commit i push na prośbę właściciela. Własny silnik wyrażeń regularnych powstaje w `../goregexgo` (osobna sesja). Moduł
-`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 5 (porównanie, fuzzing, wydanie); przed nim metody serializacji `html` i `xhtml` (`open-questions.md` pkt 14).
+`github.com/polestorm/goxpath3go`, pakiet `xpath3`. Następny jest etap 5 (porównanie, fuzzing, wydanie). Otwarte: encje zewnętrzne w `parse-xml` jako opcja (`open-questions.md` pkt 15).
 
 Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
 nad kodem: `go test ./xpath3` oraz
