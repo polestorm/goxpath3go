@@ -2,6 +2,7 @@ package xpath3_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -85,4 +86,62 @@ func ExampleCompile_mapsAndFunctions() {
 	v, err := expr.Evaluate(context.Background(), nil, xpath3.EvalOptions{})
 	fmt.Println(v, err)
 	// Output: [tea, teapot 3 2 1] <nil>
+}
+
+// An assertion of XML Schema 1.1 (xs:assert): XPath 2.0, evaluated on a tree whose root is the element
+// being validated, with the types that validation gave to its attributes and with the variable $value.
+func ExampleBuilder_SetAttributeType() {
+	b := xpath3.NewBuilder(xpath3.BuildOptions{ElementRoot: true})
+	b.StartElement("", "range", "", nil)
+	b.Attribute("", "min", "", "3")
+	b.Attribute("", "max", "", "12")
+	// the validator knows that both attributes are xs:integer
+	b.SetAttributeType("", "min", xpath3.NodeType{Type: xpath3.TypeInteger, Kind: xpath3.ValueTyped,
+		Value: []xpath3.Atomic{xpath3.Integer(3)}})
+	b.SetAttributeType("", "max", xpath3.NodeType{Type: xpath3.TypeInteger, Kind: xpath3.ValueTyped,
+		Value: []xpath3.Atomic{xpath3.Integer(12)}})
+	b.EndElement()
+	doc, err := b.Document()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	value := xpath3.Name{Local: "value"}
+	assertion, err := xpath3.Compile(`@min le @max and empty($value)`, xpath3.CompileOptions{
+		Language:  xpath3.LanguageXPath20,
+		Variables: []xpath3.Name{value},
+	})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	// limits for an expression that comes from an untrusted schema
+	result, err := assertion.Evaluate(context.Background(), doc.Root(), xpath3.EvalOptions{
+		Variables:       map[xpath3.Name]xpath3.Sequence{value: nil},
+		MaxSteps:        1_000_000,
+		MaxSequence:     10_000,
+		MaxStringLength: 1 << 20,
+	})
+	fmt.Println(result, err)
+	// As strings, "3" le "12" would be false.
+
+	// Output:
+	// [true] <nil>
+}
+
+// The test of a type alternative of XML Schema 1.1 (xs:alternative) must be in a small subset of XPath 2.0.
+func ExampleCompile_typeAlternative() {
+	opts := xpath3.CompileOptions{Language: xpath3.LanguageXSDTypeAlternative}
+	_, err := xpath3.Compile(`@kind = 'circle' and not(@side)`, opts)
+	fmt.Println(err)
+	_, err = xpath3.Compile(`count(@*) = 2`, opts)
+	var xe *xpath3.Error
+	if errors.As(err, &xe) {
+		fmt.Println(xe.Code)
+	}
+
+	// Output:
+	// <nil>
+	// xpath3-subset
 }

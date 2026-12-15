@@ -18,3 +18,5 @@ Numery w nawiasach to rozdziały rekomendacji.
 | XP-009 | Zmienne zewnętrzne: nazwy z `CompileOptions.Variables`, wartości z `EvalOptions.Variables`; odwołanie do nieznanej zmiennej to błąd statyczny `XPST0008`. |
 | XP-010 | Błędy mają kody W3C: statyczne (`XPST0003`, `XPST0008`, `XPST0017`, `XPST0051`, `XPST0081`) przy kompilacji, typów (`XPTY0004`, `XPTY0019`, `XPTY0020`) i dynamiczne (`XPDY0002`, `XPDY0050`, `FO*`) przy obliczaniu. |
 | XP-011 | Oś `namespace` jest opcją statyczną (`CompileOptions.NamespaceAxis`): domyślnie obsługiwana, po wyłączeniu wyrażenie z osią `namespace` albo testem `namespace-node()` bez osi daje `XPST0010`. |
+| XP-012 | `CompileOptions.Language` równe `LanguageXPath20` daje XPath 2.0: składnia dodana w 3.0 i 3.1 jest błędem `XPST0003`, funkcja spoza F&O 2.0 (z 2010 r.) błędem `XPST0017`; typy wbudowane XSD 1.1 i ich konstruktory zostają (ADR 0007). |
+| XP-013 | `LanguageXSDTypeAlternative` przyjmuje tylko wymagany podzbiór XPath z XSD 1.1 część 1 §3.12.6; wyrażenie XPath 2.0 spoza podzbioru daje `xpath3-subset`. |

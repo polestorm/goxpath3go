@@ -58,10 +58,11 @@ const (
 	TypeNOTATION
 	// typeNumeric to unia xs:numeric (double, float, decimal); tylko w typach sekwencji.
 	typeNumeric
-	// typy nieatomowe: adnotacje węzłów i nazwy w testach rodzaju
-	typeAnyType
-	typeAnySimpleType
-	typeUntyped
+	// TypeAnyType, TypeAnySimpleType and TypeUntyped are not atomic: they appear as type annotations of
+	// nodes (NodeType, Node.TypeAnnotation) and in the tests element(*, T) and attribute(*, T).
+	TypeAnyType
+	TypeAnySimpleType
+	TypeUntyped
 	typeNMTOKENS
 	typeIDREFS
 	typeENTITIES
@@ -75,7 +76,7 @@ type typeInfo struct {
 }
 
 var typeTable = [numTypes]typeInfo{
-	TypeAnyAtomic:          {"anyAtomicType", typeAnySimpleType},
+	TypeAnyAtomic:          {"anyAtomicType", TypeAnySimpleType},
 	TypeUntypedAtomic:      {"untypedAtomic", TypeAnyAtomic},
 	TypeString:             {"string", TypeAnyAtomic},
 	TypeNormalizedString:   {"normalizedString", TypeString},
@@ -122,13 +123,13 @@ var typeTable = [numTypes]typeInfo{
 	TypeQName:              {"QName", TypeAnyAtomic},
 	TypeNOTATION:           {"NOTATION", TypeAnyAtomic},
 	typeNumeric:            {"numeric", TypeAnyAtomic},
-	typeAnyType:            {"anyType", TypeInvalid},
-	typeAnySimpleType:      {"anySimpleType", typeAnyType},
-	typeUntyped:            {"untyped", typeAnyType},
-	typeNMTOKENS:           {"NMTOKENS", typeAnySimpleType},
-	typeIDREFS:             {"IDREFS", typeAnySimpleType},
-	typeENTITIES:           {"ENTITIES", typeAnySimpleType},
-	typeError:              {"error", typeAnySimpleType},
+	TypeAnyType:            {"anyType", TypeInvalid},
+	TypeAnySimpleType:      {"anySimpleType", TypeAnyType},
+	TypeUntyped:            {"untyped", TypeAnyType},
+	typeNMTOKENS:           {"NMTOKENS", TypeAnySimpleType},
+	typeIDREFS:             {"IDREFS", TypeAnySimpleType},
+	typeENTITIES:           {"ENTITIES", TypeAnySimpleType},
+	typeError:              {"error", TypeAnySimpleType},
 }
 
 var typeByName = func() map[string]Type {

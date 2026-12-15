@@ -33,6 +33,12 @@ type BuildOptions struct {
 	// MaxDepth limits the nesting of elements; zero or a negative value means DefaultMaxTreeDepth. Exceeding
 	// it is CodeLimitTreeDepth.
 	MaxDepth int
+	// ElementRoot makes a tree without a document node: its root is the one element added at the top
+	// level, which has no parent. XML Schema 1.1 evaluates assertions and the tests of type alternatives
+	// on such a tree, so that an expression cannot reach outside the element. Anything else at the top
+	// level (a second element, a comment, a processing instruction), or no element at all, is an error
+	// (CodeBuild) when the document is finished. In such a tree the expression "/" is an error (XPDY0050).
+	ElementRoot bool
 }
 
 // Builder makes a Document node by node, in document order: every call adds at the end, so the document
@@ -56,13 +62,15 @@ type Builder struct {
 	textColumn  int
 	textSource  *xmltree.Node
 	withSources bool
+	elementRoot bool
 	err         error
 	done        bool
 }
 
 // NewBuilder returns a Builder of a new document that holds only its root node.
 func NewBuilder(opts BuildOptions) *Builder {
-	b := &Builder{doc: newDocument(opts.URI, opts.Sequence), maxNodes: opts.MaxNodes, maxDepth: opts.MaxDepth}
+	b := &Builder{doc: newDocument(opts.URI, opts.Sequence), maxNodes: opts.MaxNodes, maxDepth: opts.MaxDepth,
+		elementRoot: opts.ElementRoot}
 	if b.maxNodes <= 0 {
 		b.maxNodes = DefaultMaxNodes
 	}
@@ -245,6 +253,67 @@ func (b *Builder) Attribute(space, local, prefix, value string) error {
 	}
 	_, err := b.addAttribute(space, local, prefix, value, 0, 0)
 	return err
+}
+
+// SetElementType gives the current element (the one opened last and not yet ended) its type annotation and
+// typed value, as schema validation determined them. Without it an element is untyped. A NodeType that is
+// not consistent is an error with the code CodeBuild that leaves the Builder usable. Builder.Copy does not
+// copy the types of the nodes it copies.
+func (b *Builder) SetElementType(t NodeType) error {
+	if err := b.usable(); err != nil {
+		return err
+	}
+	if b.depth == 0 {
+		return buildErr(CodeBuild, "a type is given outside an element")
+	}
+	return b.setType(b.cur, t)
+}
+
+// SetAttributeType gives the attribute of the current element with the given namespace name and local name
+// its type annotation and typed value. The attribute must have been added already.
+func (b *Builder) SetAttributeType(space, local string, t NodeType) error {
+	if err := b.usable(); err != nil {
+		return err
+	}
+	if b.depth != 0 {
+		for _, a := range b.cur.attrs {
+			if a.local == local && a.space == space {
+				return b.setType(a, t)
+			}
+		}
+	}
+	return buildErr(CodeBuild, "a type is given to attribute "+local+", which the current element does not have")
+}
+
+func (b *Builder) setType(n *Node, t NodeType) error {
+	bad := func(msg string) error { return buildErr(CodeBuild, "the type of "+n.QName()+": "+msg) }
+	if t.Type >= numTypes || t.Type == typeNumeric || t.Type == typeError {
+		return bad("not a type that can annotate a node")
+	}
+	attr := n.kind == KindAttribute
+	switch {
+	case t.Kind > ValueAbsent:
+		return bad("unknown ValueKind")
+	case t.Kind != ValueTyped && len(t.Value) != 0:
+		return bad("a Value needs the kind ValueTyped")
+	case t.Nilled && (attr || len(t.Value) != 0):
+		return bad("only an element can be nilled, and its typed value is empty")
+	case attr && (t.Kind == ValueAbsent || t.Type == TypeUntyped || t.Type == TypeAnyType):
+		return bad("an attribute has a simple type and a typed value")
+	}
+	value := make(Sequence, len(t.Value))
+	for i, a := range t.Value {
+		if a.typ == TypeInvalid {
+			return bad("Value holds the zero Atomic")
+		}
+		value[i] = a
+	}
+	if b.doc.types == nil {
+		b.doc.types = map[*Node]*nodeType{}
+	}
+	b.doc.types[n] = &nodeType{typ: t.Type, kind: t.Kind, value: value, nilled: t.Nilled}
+	n.flags |= flagTyped
+	return nil
 }
 
 // addAttribute dopisuje atrybut bez szukania powtórzeń (czytnik XML gwarantuje ich brak).
@@ -432,6 +501,17 @@ func (b *Builder) Document() (*Document, error) {
 	}
 	if err := b.flush(); err != nil {
 		return nil, err
+	}
+	if b.elementRoot {
+		top := b.doc.root.children
+		if len(top) != 1 || top[0].kind != KindElement {
+			return nil, b.fail(buildErr(CodeBuild, "a tree with an element as its root needs exactly one element at the top level and nothing else"))
+		}
+		// element zostaje korzeniem: bez rodzica; węzeł dokumentu przestaje być osiągalny
+		top[0].parent = nil
+		top[0].index = -1
+		b.doc.root.children = nil
+		b.doc.root = top[0]
 	}
 	b.done = true
 	return b.doc, nil

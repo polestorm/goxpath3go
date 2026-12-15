@@ -2,11 +2,32 @@
 
 XPath 3.1 in pure Go: the data model (XDM 3.1), a parser of the whole XPath 3.1 grammar, an interpreter and the
 function library (Functions and Operators 3.1), written from the W3C recommendations on top of the XML reader of
-[goxmlgo](https://github.com/polestorm/goxmlgo). No cgo; the only dependency is goxmlgo.
+[goxmlgo](https://github.com/polestorm/goxmlgo). No cgo; the dependencies are goxmlgo and, for the optional regular expression engine behind the build tag `goregexgo`, [goregexgo](https://github.com/polestorm/goregexgo).
 
-**Not released yet.** The package is being built in stages (docs/roadmap.md); stage 1 of 5 is done. There is no
-comparison with other libraries yet: it will be measured and published before the first release (see "How the
-comparison was measured").
+| XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
+|---|---:|---:|---:|---:|---:|
+| **goxpath3go** | 🥉 19 815 of 19 872 | 🥇 0 | 🥇 848 µs | 🥉 7.88 ms | 🥇 2010 kB |
+| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 1.01 ms | 🥈 5.78 ms | 🥉 4475 kB |
+| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥈 19 835 | 🥇 0 | 1.72 ms | 🥇 3.90 ms | 10 830 kB |
+| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 167 | 🥇 0 | 🥈 961 µs | 16.0 ms | 🥈 3364 kB |
+
+Measured 2026-12-15 on an Apple M4, goxpath3go at the working tree after commit `2e9d20c`, not yet released;
+versions, settings and commands are in [docs/methodology.md](docs/methodology.md), all results in
+[docs/results/compare.md](docs/results/compare.md).
+
+¹ The cases of the [QT3 test suite](https://github.com/w3c/qt3tests) of the W3C that every library can be given
+the same way (19 872 of 31 821), each checked by the same rules. goxpath3go was developed against this suite and
+is still third: 23 of its 57 failures are regular expressions with back-references, which the default build
+does not have (the build tag `goregexgo` adds them), 9 are its own limits, and 14 fail for every library
+because the comparison gives no library a base URI.
+² Median of 20 runs on a generated document of 5000 items (0.9 MB). Evaluation is the geometric mean over 17
+XPath 2.0 expressions; every library gave the same result for each. The mean hides large differences:
+knroy/go-xml evaluates `//name` and `count(//item)` about ten times faster than goxpath3go (0.18 ms against
+1.9 ms), and goxpath3go is the fastest on positional and `following::` steps. Differences below about 10% are
+noise.
+³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
+
+**Not released yet**: there is no tagged version. The release waits for the fuzzing campaign.
 
 ## Why goxpath3go
 
@@ -22,12 +43,16 @@ comparison was measured").
 - **Deterministic.** Maps keep the order in which keys were added; the same expression on the same data gives
   the same result.
 - **Measured against the W3C test suite**, with the list of every failing case in the repository.
+- **XPath 2.0 for XML Schema 1.1.** An option compiles an expression as XPath 2.0, or as the subset that
+  XML Schema 1.1 requires for type alternatives; a tree can have an element as its root, and a validator can
+  give nodes the types and typed values it determined. This is what `xs:assert` and `xs:alternative` need.
 
 ## Contents
 
 - `xpath3/`: the package.
 - `tools/qt3fetch/`: downloads the QT3 test suite at a pinned commit and verifies it against the manifest.
 - `tools/qt3run/`: runs the suite and compares the outcome with the list of known failures.
+- `tools/compare/`: the comparison with other libraries (agreement, speed, size).
 - `requirements/`: the requirements, each with a test.
 - `docs/`: decisions (`adr/`), roadmap, error codes, provenance, test log, results.
 
@@ -51,7 +76,7 @@ A compiled expression never changes and can be evaluated from any number of goro
 
 ## Status
 
-Stage 4 of 5 (2026-12-14, not released, no tagged version):
+All five planned stages are done except the release itself (2026-12-15, no tagged version):
 
 | Part | State |
 |---|---|
@@ -60,14 +85,17 @@ Stage 4 of 5 (2026-12-14, not released, no tagged version):
 | Paths, sequences, comparisons, `for`/`let`/`some`/`every`/`if`, types, maps, arrays, functions as values | done |
 | String, numeric, boolean, sequence, node, context, higher-order, `map:`, `array:` and `math:` functions | done |
 | Dates, times, durations and their arithmetic; `format-number`, `format-integer`, `format-date`, `format-dateTime`, `format-time` (English and Polish), `parse-ietf-date` | done |
-| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`), matched in linear time | done, without back-references |
+| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`), matched in linear time | done, without back-references; with them under the build tag `goregexgo` |
 | JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`), `unparsed-text`, `parse-xml`, `normalize-unicode`, `collation-key` | done |
 | `fn:serialize` | done: the methods `xml`, `xhtml`, `html`, `text`, `json` and `adaptive` |
-| Comparison with other libraries, release | stage 5 |
+| XPath 2.0 mode, the subset for type alternatives, element as the root of a tree, typed nodes given by the caller | done; not yet tried with a schema validator |
+| Comparison with other libraries, benchmarks, measured limits | done |
+| Fuzzing campaign, release | not yet |
 
 What the package does **not** do, and will not in the first release:
 
-- no schema awareness: nodes are untyped, there are no user-defined types, no `schema-element()`;
+- no schema awareness of its own: the package reads no schema and validates nothing. A node is untyped unless
+  the caller gives it a type, an expression can name only built-in types, and there is no `schema-element()`;
 - no static typing feature;
 - dates have microsecond precision and years from −250 000 to 250 000; the formatting functions know the
   calendars `AD` and `ISO` and have no timezone database, so `$place` is ignored;
@@ -81,9 +109,16 @@ What the package does **not** do, and will not in the first release:
   comparison for the strengths `primary` and `secondary`), unless the collation says `fallback=no`;
 - case mapping uses the simple mappings of Go's `unicode` package, plus `ß` → `SS`;
 - sequences are not lazy: `1 to 100000000` is refused by the sequence limit instead of being streamed;
-- it is an interpreter that walks a tree; nobody has measured its speed yet.
+- it is an interpreter that walks a tree, without an optimizer: constant expressions are not folded, every
+  evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and descendant steps such as `//name`
+  are about ten times slower than in the fastest library measured;
+- the default limits bound the time of an evaluation (about 1.5 s at worst on the reference machine) but not
+  its memory: a sequence of a million numbers takes about 0.3 GB. For expressions from an untrusted source,
+  lower `MaxSteps`, `MaxSequence` and `MaxStringLength` (docs/adr/0008);
+- in the XPath 2.0 mode a few results follow XPath 3.1 where the two differ in detail (docs/adr/0007 has the
+  list).
 
-Fuzzing so far: three fuzzers, short local runs only (1.5 minutes in total, no failures); the campaign on the
+Fuzzing so far: six fuzzers, short local runs only (a few minutes in total, no failures); the campaign on the
 fuzzing stations comes before the release. Details: docs/test-log.md.
 
 ## The test corpus
@@ -96,26 +131,40 @@ go -C tools/qt3fetch run . fetch -root ../../testdata/qt3
 go -C tools/qt3run run . -root ../../testdata/qt3 -known ../../testdata/qt3/known.tsv -check
 ```
 
-Result of 2026-12-14 (docs/results/qt3-run-2026-12-14.tsv, by test set): of 31 821 test cases, **13 589 pass**,
-7 385 fail and 10 847 are skipped (9 328 are for XQuery only, the rest need a feature that is out of scope or
-an environment the runner does not build yet). Every failing case is in `testdata/qt3/known.tsv` with a reason:
-3 433 need dates and durations, 3 799 call a function that is not there yet, 7 hit the sequence limit and 146
-give a wrong result (141 of them look up a function that is not there yet). `-check` fails when a case changes
-sides, in either direction.
+Result of 2026-12-15: of the 21 708 test cases that apply to XPath 3.1 without schemas, **21 636 pass (99.67%)**
+and 72 fail; 10 113 are skipped (XQuery only, or a feature out of scope). Every failing case is in
+`testdata/qt3/known.tsv` with a reason, and `-check` fails when a case changes sides, in either direction. With
+the build tag `goregexgo` 21 662 pass. In the XPath 2.0 mode (`-xpath20`) 15 172 of the 15 198 cases for
+XPath 2.0 pass. The causes of every failure, by group: [docs/conformance.md](docs/conformance.md).
+
+The comparison at the top uses a part of the same suite, chosen and checked as docs/methodology.md describes;
+that is why its number for goxpath3go differs from this one.
 
 ## How the comparison was measured
 
-It was not: there is no comparison yet. Before the first release the package will be compared with the XPath
-libraries for Go on public input, with the tool, the method and the raw results in this repository
-(docs/roadmap.md, stage 5).
+With `tools/compare`, on public input only: the QT3 test suite at a pinned commit for agreement, a generated
+document for speed, a small program for size. The candidates are the libraries for Go that evaluate XPath 2.0
+or later; their versions are pinned in `tools/compare/go.mod`, and they are run through their public API as
+black boxes.
+
+```
+go -C tools/qt3fetch run . fetch -root ../../testdata/qt3
+go -C tools/compare run . -root ../../testdata/qt3 -out ../../docs/results -runs 20 all
+```
+
+The method, the settings of every candidate, what counts as a failure and the known sources of noise are in
+[docs/methodology.md](docs/methodology.md); the raw results are `docs/results/compare-*.tsv`.
 
 ## Documentation
 
-- docs/roadmap.md: stages and the state of each
-- docs/adr/: decisions; 0001 scope and acceptance criteria, 0002 API and limits
+- docs/conformance.md: results on the W3C test suite and the cause of every failure
+- docs/methodology.md: how the comparison is measured
 - docs/errors.md: error codes
+- docs/roadmap.md: stages and the state of each
+- docs/adr/: decisions; 0001 scope and acceptance criteria, 0002 API and limits, 0007 XPath 2.0 and typed nodes
+  for XML Schema 1.1, 0008 limits
 - docs/provenance.md: sources the code is written from, and implementations that were not read
-- docs/test-log.md: test and fuzzing runs
+- docs/test-log.md: test, fuzzing and measurement runs
 - docs/CHANGELOG.md
 - requirements/: requirements and their tests
 

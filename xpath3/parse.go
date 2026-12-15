@@ -56,6 +56,9 @@ type CompileOptions struct {
 	DecimalFormats map[Name]DecimalFormat
 	// MaxDepth limits the nesting of the expression; zero or a negative value means DefaultMaxExprDepth.
 	MaxDepth int
+	// Language is the version of the language that the expression is written in; the zero value is
+	// XPath 3.1.
+	Language Language
 }
 
 // expr to węzeł drzewa wyrażenia.
@@ -94,6 +97,16 @@ type parser struct {
 	fn      *fnScope
 	// usesFocus: wyrażenie korzysta z elementu kontekstu (do sprawdzeń API)
 	err *Error
+	// v20: język to XPath 2.0 (CompileOptions.Language); składnia i funkcje późniejszych wersji są błędem
+	v20 bool
+}
+
+// later zgłasza błąd, gdy w trybie XPath 2.0 pojawia się konstrukcja późniejszej wersji języka.
+func (p *parser) later(t *token, what string) *Error {
+	if !p.v20 {
+		return nil
+	}
+	return p.fail(t.pos, "XPST0003", what+" is not part of XPath 2.0")
 }
 
 func (p *parser) fail(pos int, code, msg string) *Error {
@@ -299,6 +312,11 @@ func (p *parser) parseExprSingle() (expr, *Error) {
 		next := p.peek(1)
 		switch {
 		case (t.local == "for" || t.local == "let" || t.local == "some" || t.local == "every") && next.is("$"):
+			if t.local == "let" {
+				if err := p.later(t, "let"); err != nil {
+					return nil, err
+				}
+			}
 			return p.parseBinding(t.local)
 		case t.local == "if" && next.is("("):
 			return p.parseIf()
@@ -461,7 +479,11 @@ func (p *parser) parseComparison() (expr, *Error) {
 
 func (p *parser) parseConcat() (expr, *Error) {
 	l, err := p.parseRange()
-	for err == nil && p.acceptSym("||") {
+	for err == nil && p.tok().is("||") {
+		if err := p.later(p.tok(), "the operator ||"); err != nil {
+			return nil, err
+		}
+		p.pos++
 		var r expr
 		if r, err = p.parseRange(); err == nil {
 			l = &concatExpr{l, r}
@@ -587,7 +609,7 @@ func (p *parser) parseCastable() (expr, *Error) {
 		if err != nil {
 			return nil, err
 		}
-		return &castExpr{e: l, typ: t, optional: opt, castable: true, ns: p.nsSnapshot()}, nil
+		return &castExpr{e: l, typ: t, optional: opt, castable: true, ns: p.nsSnapshot(), literalOnly: p.literalOnly(l, t)}, nil
 	}
 	return l, err
 }
@@ -600,9 +622,23 @@ func (p *parser) parseCast() (expr, *Error) {
 		if err != nil {
 			return nil, err
 		}
-		return &castExpr{e: l, typ: t, optional: opt, ns: p.nsSnapshot()}, nil
+		return &castExpr{e: l, typ: t, optional: opt, ns: p.nsSnapshot(), literalOnly: p.literalOnly(l, t)}, nil
 	}
 	return l, err
+}
+
+// literalOnly: w XPath 2.0 napis rzutuje się na xs:QName tylko wtedy, gdy jest literałem (XPath 2.0, 3.10.2);
+// XPath 3.0 zniósł to ograniczenie.
+func (p *parser) literalOnly(operand expr, t Type) bool {
+	if !p.v20 || t != TypeQName {
+		return false
+	}
+	if lit, ok := operand.(*literalExpr); ok && len(lit.v) == 1 {
+		if a, ok := lit.v[0].(Atomic); ok && a.typ == TypeString {
+			return false
+		}
+	}
+	return true
 }
 
 // nsSnapshot daje funkcję rozwiązującą prefiksy w czasie obliczania (rzutowanie napisu na xs:QName).
@@ -642,6 +678,9 @@ func (p *parser) atomicType(t *token, cast bool) (Type, *Error) {
 		return 0, err
 	}
 	typ, ok := typeByName[name.Local]
+	if p.v20 && typ == typeNumeric {
+		ok = false // xs:numeric jest typem XPath 3.1
+	}
 	if cast && p.peek(1).is("(") {
 		return 0, p.fail(t.pos, "XPST0003", "expected the name of an atomic type")
 	}
@@ -660,7 +699,11 @@ func (p *parser) atomicType(t *token, cast bool) (Type, *Error) {
 
 func (p *parser) parseArrow() (expr, *Error) {
 	l, err := p.parseUnary()
-	for err == nil && p.acceptSym("=>") {
+	for err == nil && p.tok().is("=>") {
+		if err := p.later(p.tok(), "the operator =>"); err != nil {
+			return nil, err
+		}
+		p.pos++
 		t := p.tok()
 		switch {
 		case p.isName():
@@ -723,7 +766,11 @@ func (p *parser) parseUnary() (expr, *Error) {
 
 func (p *parser) parseSimpleMap() (expr, *Error) {
 	l, err := p.parsePath()
-	for err == nil && p.acceptSym("!") {
+	for err == nil && p.tok().is("!") {
+		if err := p.later(p.tok(), "the operator !"); err != nil {
+			return nil, err
+		}
+		p.pos++
 		var r expr
 		if r, err = p.parsePath(); err == nil {
 			l = &mapExpr{l, r}
@@ -801,6 +848,18 @@ var reservedFunctionNames = map[string]bool{
 	"switch": true, "text": true, "typeswitch": true,
 }
 
+// later20: nazwy zastrzeżone dopiero od XPath 3.0 i 3.1 (XPath 3.1, dodatek H); w XPath 2.0 są zwykłymi
+// nazwami funkcji, a namespace-node() nie jest testem rodzaju.
+var later20 = map[string]bool{"array": true, "function": true, "map": true, "namespace-node": true, "switch": true}
+
+func (p *parser) reserved(local string) bool {
+	return reservedFunctionNames[local] && !(p.v20 && later20[local])
+}
+
+func (p *parser) kindTest(local string) bool {
+	return kindTestNames[local] && !(p.v20 && local == "namespace-node")
+}
+
 func (p *parser) parseStep() (expr, *Error) {
 	if err := p.enter(); err != nil {
 		return nil, err
@@ -836,7 +895,7 @@ func (p *parser) parseStep() (expr, *Error) {
 			next := p.peek(1)
 			switch {
 			case next.is("("):
-				isStep = t.kind == tName && t.prefix == "" && kindTestNames[t.local]
+				isStep = t.kind == tName && t.prefix == "" && p.kindTest(t.local)
 			case next.is("#"):
 			case next.is("{") && t.kind == tName && t.prefix == "" && (t.local == "map" || t.local == "array"):
 			default:
@@ -908,7 +967,7 @@ func (p *parser) parseNodeTest(ax axis) (*nodeTest, *Error) {
 		p.pos++
 		return &nodeTest{kind: principal, wildSpace: true, local: t.local}, nil
 	case tName, tURIName:
-		if t.kind == tName && t.prefix == "" && kindTestNames[t.local] && p.peek(1).is("(") {
+		if t.kind == tName && t.prefix == "" && p.kindTest(t.local) && p.peek(1).is("(") {
 			return p.parseKindTest()
 		}
 		mode := nameNoDefault
@@ -936,6 +995,9 @@ func (p *parser) parseKindTest() (*nodeTest, *Error) {
 	case "comment":
 		test.kind = KindComment
 	case "namespace-node":
+		if err := p.later(t, "the test namespace-node()"); err != nil {
+			return nil, err
+		}
 		test.kind = KindNamespace
 	case "processing-instruction":
 		test.kind = KindProcInst
@@ -1032,12 +1094,18 @@ func (p *parser) parsePostfix() (expr, *Error) {
 			}
 			e = &filterExpr{e, pred}
 		case t.is("("):
+			if err := p.later(t, "a dynamic function call"); err != nil {
+				return nil, err
+			}
 			args, _, err := p.parseArgs(nil)
 			if err != nil {
 				return nil, err
 			}
 			e = &dynCallExpr{e, args}
 		case t.is("?"):
+			if err := p.later(t, "the lookup operator ?"); err != nil {
+				return nil, err
+			}
 			p.pos++
 			if e, err = p.parseKeySpecifier(e); err != nil {
 				return nil, err
@@ -1060,6 +1128,9 @@ func (p *parser) parseArgs(first expr) (args []expr, placeholders bool, err *Err
 	}
 	for {
 		if p.tok().is("?") && (p.peek(1).is(",") || p.peek(1).is(")")) {
+			if err := p.later(p.tok(), "an argument placeholder"); err != nil {
+				return nil, false, err
+			}
 			p.pos++
 			args = append(args, nil)
 			placeholders = true
@@ -1161,6 +1232,9 @@ func (p *parser) parsePrimary() (expr, *Error) {
 			p.pos++
 			return contextExpr{}, nil
 		case "[":
+			if err := p.later(t, "an array constructor"); err != nil {
+				return nil, err
+			}
 			p.pos++
 			a := &arrayExpr{square: true}
 			if p.acceptSym("]") {
@@ -1180,12 +1254,18 @@ func (p *parser) parsePrimary() (expr, *Error) {
 				}
 			}
 		case "?":
+			if err := p.later(t, "the lookup operator ?"); err != nil {
+				return nil, err
+			}
 			p.pos++
 			return p.parseKeySpecifier(nil)
 		}
 	case tName, tURIName:
 		next := p.peek(1)
 		plain := t.kind == tName && t.prefix == ""
+		if p.v20 && (next.is("#") || next.is("{") && plain && (t.local == "map" || t.local == "array")) {
+			return nil, p.later(t, "a function item, map or array")
+		}
 		switch {
 		case next.is("#"):
 			return p.parseNamedFunctionRef()
@@ -1206,10 +1286,10 @@ func (p *parser) parsePrimary() (expr, *Error) {
 			}
 			return a, nil
 		case next.is("("):
-			if plain && t.local == "function" {
+			if plain && t.local == "function" && !p.v20 {
 				return p.parseInlineFunction()
 			}
-			if plain && reservedFunctionNames[t.local] {
+			if plain && p.reserved(t.local) {
 				return nil, p.syntax(t.local + " is not a function name")
 			}
 			p.pos++
@@ -1233,6 +1313,10 @@ func (p *parser) staticCall(t *token, args []expr) (expr, *Error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.v20 && name == (Name{Space: NamespaceXS, Local: "QName"}) && len(args) == 1 && args[0] != nil {
+		// konstruktor to rzutowanie, więc podlega temu samemu ograniczeniu co cast as
+		return &castExpr{e: args[0], typ: TypeQName, optional: true, ns: p.nsSnapshot(), literalOnly: p.literalOnly(args[0], TypeQName)}, nil
+	}
 	for _, a := range args {
 		if a == nil {
 			return &partialExpr{fn: &funcRefExpr{f: f, static: p.static()}, args: args}, nil
@@ -1242,7 +1326,13 @@ func (p *parser) staticCall(t *token, args []expr) (expr, *Error) {
 }
 
 func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Error) {
+	if p.v20 && !inXPath20(name, arity) {
+		return nil, p.fail(t.pos, "XPST0017", "XPath 2.0 has no function "+t.local+" with "+strconv.Itoa(arity)+" arguments")
+	}
 	if f := findBuiltin(name, arity); f != nil {
+		if p.v20 {
+			f = signature20(f)
+		}
 		return f, nil
 	}
 	if name.Space == NamespaceXS {
@@ -1257,7 +1347,7 @@ func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Erro
 
 func (p *parser) parseNamedFunctionRef() (expr, *Error) {
 	t := p.tok()
-	if t.kind == tName && t.prefix == "" && reservedFunctionNames[t.local] {
+	if t.kind == tName && t.prefix == "" && p.reserved(t.local) {
 		return nil, p.syntax(t.local + " is not a function name")
 	}
 	name, err := p.eqname(t, nameFunction)
@@ -1404,6 +1494,9 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 	defer p.leave()
 	t := p.tok()
 	if t.is("(") {
+		if err := p.later(t, "a parenthesized item type"); err != nil {
+			return nil, err
+		}
 		p.pos++
 		it, err := p.parseItemType()
 		if err != nil {
@@ -1415,6 +1508,11 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 		return nil, p.syntax("expected a type")
 	}
 	if t.kind == tName && t.prefix == "" && p.peek(1).is("(") {
+		if t.local == "function" || t.local == "map" || t.local == "array" || t.local == "namespace-node" {
+			if err := p.later(t, "the item type "+t.local+"()"); err != nil {
+				return nil, err
+			}
+		}
 		switch t.local {
 		case "item":
 			p.pos += 2
@@ -1481,7 +1579,7 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 			}
 			return &seqType{kind: ikArray, ret: v}, p.expectSym(")")
 		}
-		if kindTestNames[t.local] {
+		if p.kindTest(t.local) {
 			test, err := p.parseKindTest()
 			if err != nil {
 				return nil, err

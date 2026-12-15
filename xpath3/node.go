@@ -86,7 +86,90 @@ type Node struct {
 const (
 	flagID    = 1 << iota // atrybut jest identyfikatorem (is-id)
 	flagIDREF             // atrybut ma typ IDREF albo IDREFS (is-idrefs)
+	flagTyped             // węzeł ma wpis w Document.types
 )
+
+// ValueKind says where the typed value of a node with a NodeType comes from.
+type ValueKind uint8
+
+const (
+	// ValueUntyped: the typed value is the string value of the node as xs:untypedAtomic, as for a node
+	// without a NodeType. It is the value of an element with mixed content.
+	ValueUntyped ValueKind = iota
+	// ValueTyped: the typed value is NodeType.Value. An element with empty content, or one that is nilled,
+	// has an empty Value.
+	ValueTyped
+	// ValueAbsent: the node is an element with element-only content, which has no typed value: atomizing
+	// it is an error (FOTY0012).
+	ValueAbsent
+)
+
+// NodeType is what schema validation says about an element or attribute: its type annotation and its typed
+// value (XDM 3.1, sections 6.2 and 6.3). A Builder takes it from the caller; the package itself validates
+// nothing. An expression cannot name a type that a schema defines, so a value of such a type is given with
+// the nearest built-in type that it is derived from, and the annotation likewise.
+type NodeType struct {
+	// Type is the type annotation; the zero value means xs:untyped for an element and xs:untypedAtomic for
+	// an attribute.
+	Type Type
+	// Kind says where the typed value comes from.
+	Kind ValueKind
+	// Value is the typed value when Kind is ValueTyped: one atomic value, several for a list type, none
+	// for empty content.
+	Value []Atomic
+	// Nilled marks an element that is nilled (xsi:nil); its typed value is empty.
+	Nilled bool
+}
+
+type nodeType struct {
+	typ    Type
+	kind   ValueKind
+	value  Sequence
+	nilled bool
+}
+
+// nodeType zwraca wpis typu węzła albo nil.
+func (n *Node) nodeType() *nodeType {
+	if n.flags&flagTyped == 0 {
+		return nil
+	}
+	return n.doc.types[n]
+}
+
+// TypeAnnotation returns the type annotation of an element or attribute: the one given by NodeType, otherwise
+// TypeUntyped for an element and TypeUntypedAtomic for an attribute. For other nodes it is TypeInvalid.
+func (n *Node) TypeAnnotation() Type {
+	if t := n.nodeType(); t != nil && t.typ != TypeInvalid {
+		return t.typ
+	}
+	switch n.kind {
+	case KindElement:
+		return TypeUntyped
+	case KindAttribute:
+		return TypeUntypedAtomic
+	}
+	return TypeInvalid
+}
+
+// TypedValue returns the typed value of the node (XDM 3.1, section 5.15). It is an error (FOTY0012) for an
+// element with element-only content.
+func (n *Node) TypedValue() ([]Atomic, error) {
+	v, err := typedValue(n)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Atomic, len(v))
+	for i, it := range v {
+		out[i] = it.(Atomic)
+	}
+	return out, nil
+}
+
+// Nilled reports whether the node is an element marked as nilled by its NodeType.
+func (n *Node) Nilled() bool {
+	t := n.nodeType()
+	return t != nil && t.nilled
+}
 
 // IsID reports whether the node is an attribute that identifies its element (the is-id property): an
 // attribute of type ID declared in the DTD, xml:id, or one named in ParseOptions.IDAttributes.
@@ -347,6 +430,9 @@ type Document struct {
 	slab []Node
 	// sources: dla FromTree węzeł źródłowy każdego numeru kolejności
 	sources []*xmltree.Node
+	// types: typy węzłów podane przez wywołującego (Builder.SetElementType, SetAttributeType); węzeł
+	// z wpisem ma flagTyped, więc drzewo bez typów nic nie płaci
+	types map[*Node]*nodeType
 }
 
 var documentCounter atomic.Uint64
@@ -374,7 +460,8 @@ func (d *Document) alloc() *Node {
 	return &d.slab[len(d.slab)-1]
 }
 
-// Root returns the root node.
+// Root returns the root node: the document node, or the top element of a tree built with
+// BuildOptions.ElementRoot.
 func (d *Document) Root() *Node { return d.root }
 
 // URI returns the address the document was given when it was made (ParseOptions.URI); the package never

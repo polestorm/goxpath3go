@@ -72,6 +72,41 @@ func (c *evalCtx) step(n int) error {
 	return nil
 }
 
+// Koszt tekstu (ADR 0008): krok obejmuje też tekst, który obliczenie czyta albo buduje. Bez tego funkcja
+// napisowa na napisie długości limitu kosztowałaby jeden krok, a limit kroków nie ograniczałby czasu.
+const (
+	// textBytesPerStep: tyle bajtów napisu liczy się jako jeden krok.
+	textBytesPerStep = 8
+	// itemsPerStep: w sekwencji dłuższej niż itemsPerStep tyle elementów liczy się jako jeden krok; opłaca
+	// samo przejrzenie sekwencji przez chargeText.
+	itemsPerStep = 64
+)
+
+// chargeText dolicza kroki za tekst wartości atomowych sekwencji.
+func (c *evalCtx) chargeText(s Sequence) error {
+	n := 0
+	if len(s) > itemsPerStep {
+		n = len(s) / itemsPerStep
+	}
+	for _, it := range s {
+		if a, ok := it.(Atomic); ok {
+			n += len(a.s) / textBytesPerStep
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	return c.step(n)
+}
+
+// chargeBytes dolicza kroki za n bajtów tekstu.
+func (c *evalCtx) chargeBytes(n int) error {
+	if n < textBytesPerStep {
+		return nil
+	}
+	return c.step(n / textBytesPerStep)
+}
+
 func (c *evalCtx) checkLen(n int) error {
 	if n > c.d.maxSequence {
 		return ownErr(CodeLimitSequence, "a sequence is longer than "+strconv.Itoa(c.d.maxSequence)+" items")
@@ -294,6 +329,12 @@ func evalAtomized(c *evalCtx, e expr) (Sequence, error) {
 	if xe != nil {
 		return nil, xe
 	}
+	if len(a) > 0 && &a[0] != &v[0] {
+		// atomizacja węzłów (albo tablic) zbudowała nowe napisy
+		if err := c.chargeText(a); err != nil {
+			return nil, err
+		}
+	}
 	return a, nil
 }
 
@@ -331,6 +372,11 @@ func (e *generalCmp) eval(c *evalCtx) (Sequence, error) {
 	}
 	for _, a := range l {
 		for _, b := range r {
+			if n := min(len(a.(Atomic).s), len(b.(Atomic).s)); n >= textBytesPerStep {
+				if err := c.step(n / textBytesPerStep); err != nil {
+					return nil, err
+				}
+			}
 			ok, xe := generalCompare(e.op, a.(Atomic), b.(Atomic), c.d.tz)
 			if xe != nil {
 				return nil, xe
@@ -365,6 +411,9 @@ func (e *valueCmp) eval(c *evalCtx) (Sequence, error) {
 	}
 	if b.typ == TypeUntypedAtomic {
 		b.typ = TypeString
+	}
+	if err := c.chargeBytes(min(len(a.s), len(b.s))); err != nil {
+		return nil, err
 	}
 	ok, xe := compareAtomic(e.op, a, b, c.d.tz)
 	if xe != nil {
@@ -426,6 +475,9 @@ func (e *concatExpr) eval(c *evalCtx) (Sequence, error) {
 	}
 	s := a.String() + b.String()
 	if err := c.checkString(len(s)); err != nil {
+		return nil, err
+	}
+	if err := c.chargeBytes(len(s)); err != nil {
 		return nil, err
 	}
 	return Sequence{String(s)}, nil
@@ -668,6 +720,9 @@ type castExpr struct {
 	optional bool
 	castable bool
 	ns       nsLookup
+	// literalOnly: tryb XPath 2.0, cel xs:QName, operand nie jest literałem napisowym: wartość napisowa
+	// albo xs:untypedAtomic nie daje się rzutować
+	literalOnly bool
 }
 
 func (e *castExpr) eval(c *evalCtx) (Sequence, error) {
@@ -679,6 +734,14 @@ func (e *castExpr) eval(c *evalCtx) (Sequence, error) {
 			}
 		}
 		return nil, err
+	}
+	if e.literalOnly && len(v) == 1 {
+		if t := v[0].(Atomic).typ; t.isStringLike() || t == TypeUntypedAtomic {
+			if e.castable {
+				return Sequence{Boolean(false)}, nil
+			}
+			return nil, xerr("XPTY0004", "in XPath 2.0 only a string literal can be cast to xs:QName")
+		}
 	}
 	out, xe := castSequence(v, e.typ, e.optional, e.ns)
 	if e.castable {

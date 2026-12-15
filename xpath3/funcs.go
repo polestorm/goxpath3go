@@ -141,7 +141,7 @@ func init() {
 		if err != nil || !ok || n.kind != KindElement {
 			return nil, err
 		}
-		return seqBool(false), nil
+		return seqBool(n.Nilled()), nil
 	}
 	fn("nilled", "", "xs:boolean?", nilled).focus = true
 	fn("nilled", "node()?", "xs:boolean?", nilled)

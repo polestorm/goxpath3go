@@ -21,6 +21,26 @@ const (
 	NamespaceAxisOff
 )
 
+// Language is a version of the XPath language, or a subset of one that a host language defines.
+type Language uint8
+
+const (
+	// LanguageXPath31 is XPath 3.1, the default.
+	LanguageXPath31 Language = iota
+	// LanguageXPath20 is XPath 2.0: the syntax added by XPath 3.0 and 3.1 (maps, arrays, inline functions
+	// and other function items, let, the operators ||, ! and =>, names written as Q{uri}local) is a static
+	// error (XPST0003), and so is a call of a function that the function library of XPath 2.0 does not
+	// have (XPST0017). The built-in types of XML Schema 1.1 and their constructor functions stay, as XML
+	// Schema 1.1 requires for its assertions. Where XPath 3.1 defines a result differently from XPath 2.0,
+	// the result is that of XPath 3.1; docs/adr/0007 lists the differences.
+	LanguageXPath20
+	// LanguageXSDTypeAlternative is the subset of XPath 2.0 that XML Schema 1.1 requires every processor
+	// to support in the test of a type alternative (part 1, section 3.12.6): comparisons of attributes of
+	// the context element and literals, optionally cast to a built-in type, combined with and, or and
+	// fn:not. An expression of XPath 2.0 outside the subset is an error with the code CodeSubset.
+	LanguageXSDTypeAlternative
+)
+
 // Expr is a compiled expression. It never changes: one Expr can be evaluated by any number of goroutines.
 type Expr struct {
 	src    string
@@ -43,6 +63,18 @@ func Compile(src string, opts CompileOptions) (*Expr, error) {
 		return nil, ferr
 	}
 	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}, formats: formats}
+	switch opts.Language {
+	case LanguageXPath31:
+	case LanguageXPath20, LanguageXSDTypeAlternative:
+		p.v20 = true
+		for i := range toks {
+			if toks[i].kind == tURIName || toks[i].kind == tURIWild {
+				return nil, p.later(&toks[i], "a name written as Q{uri}local")
+			}
+		}
+	default:
+		return nil, ownErr(CodeUsage, "unknown CompileOptions.Language")
+	}
 	if p.max <= 0 {
 		p.max = DefaultMaxExprDepth
 	}
@@ -55,6 +87,11 @@ func Compile(src string, opts CompileOptions) (*Expr, error) {
 	}
 	if p.tok().kind != tEOF {
 		return nil, p.syntax("unexpected text after the expression")
+	}
+	if opts.Language == LanguageXSDTypeAlternative {
+		if err := checkTypeAlternative(root); err != nil {
+			return nil, err
+		}
 	}
 	return &Expr{src: src, root: root, nslots: p.fn.nslots, vars: append([]Name(nil), opts.Variables...)}, nil
 }
@@ -79,7 +116,9 @@ type EvalOptions struct {
 	// fn:unparsed-text-available and fn:json-doc; nil, or a nil result, means that no resource is available.
 	// The package itself never opens a file or a connection.
 	Text func(uri string) (*TextResource, error)
-	// MaxSteps limits the work of the evaluation; zero or negative means DefaultMaxSteps.
+	// MaxSteps limits the work of the evaluation; zero or negative means DefaultMaxSteps. A step is roughly
+	// one operation on one item; text counts too, one step for every 8 bytes of a string that the
+	// evaluation reads or builds, so that work on long strings is limited as well.
 	MaxSteps int
 	// MaxSequence limits the length of a sequence; zero or negative means DefaultMaxSequence.
 	MaxSequence int
@@ -114,6 +153,12 @@ func orDefault(v, def int) int {
 // Evaluate evaluates the expression. item is the context item; nil means that there is none. The context
 // stops a running evaluation when it is canceled.
 func (e *Expr) Evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, error) {
+	v, _, err := e.evaluate(ctx, item, opts)
+	return v, err
+}
+
+// evaluate to Evaluate, które zwraca też liczbę wykonanych kroków (pomiar budżetu, budget_test.go).
+func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, int, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -135,37 +180,37 @@ func (e *Expr) Evaluate(ctx context.Context, item Item, opts EvalOptions) (Seque
 	for i, name := range e.vars {
 		v, ok := opts.Variables[name]
 		if !ok {
-			return nil, e.wrap(ownErr(CodeUsage, "variable $"+name.Local+" has no value"))
+			return nil, 0, e.wrap(ownErr(CodeUsage, "variable $"+name.Local+" has no value"))
 		}
 		for _, it := range v {
 			if !validItem(it) {
-				return nil, e.wrap(ownErr(CodeUsage, "the value of variable $"+name.Local+" holds something that is not an item"))
+				return nil, 0, e.wrap(ownErr(CodeUsage, "the value of variable $"+name.Local+" holds something that is not an item"))
 			}
 		}
 		c.vars[i] = v
 	}
 	if item != nil {
 		if !validItem(item) {
-			return nil, e.wrap(ownErr(CodeUsage, "the context item is not an item"))
+			return nil, 0, e.wrap(ownErr(CodeUsage, "the context item is not an item"))
 		}
 		c.item, c.pos, c.size = item, opts.Position, opts.Size
 		if c.pos == 0 && c.size == 0 {
 			c.pos, c.size = 1, 1
 		}
 		if c.pos < 1 || c.size < c.pos {
-			return nil, e.wrap(ownErr(CodeUsage, "context position "+strconv.Itoa(c.pos)+" is not within context size "+strconv.Itoa(c.size)))
+			return nil, 0, e.wrap(ownErr(CodeUsage, "context position "+strconv.Itoa(c.pos)+" is not within context size "+strconv.Itoa(c.size)))
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		x := ownErr(CodeCanceled, "the evaluation was canceled: "+err.Error())
 		x.Err = err
-		return nil, e.wrap(x)
+		return nil, 0, e.wrap(x)
 	}
 	v, err := e.root.eval(c)
 	if err != nil {
-		return nil, e.wrap(err)
+		return nil, d.steps, e.wrap(err)
 	}
-	return v, nil
+	return v, d.steps, nil
 }
 
 // validItem: wartość od wywołującego jest poprawnym elementem (nie zerowa wartość, nie nil w interfejsie).

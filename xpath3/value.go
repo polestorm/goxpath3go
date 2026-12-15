@@ -160,12 +160,22 @@ func mapKey(k Atomic) string {
 
 // typedValue zwraca wartość typowaną węzła (XDM 5.15): dla węzłów bez typu ze schematu xs:untypedAtomic,
 // dla komentarza, instrukcji przetwarzania i węzła przestrzeni nazw xs:string.
-func typedValue(n *Node) Atomic {
+// Węzeł z typem od wywołującego (NodeType) daje wartość, którą ten podał; element o zawartości tylko
+// elementowej nie ma wartości typowanej (FOTY0012).
+func typedValue(n *Node) (Sequence, *Error) {
 	switch n.kind {
 	case KindComment, KindProcInst, KindNamespace:
-		return String(n.value)
+		return Sequence{String(n.value)}, nil
 	}
-	return UntypedAtomic(n.StringValue())
+	if t := n.nodeType(); t != nil {
+		switch t.kind {
+		case ValueTyped:
+			return t.value, nil
+		case ValueAbsent:
+			return nil, xerr("FOTY0012", "element "+n.QName()+" has element-only content and no typed value")
+		}
+	}
+	return Sequence{UntypedAtomic(n.StringValue())}, nil
 }
 
 // atomize zamienia sekwencję na sekwencję wartości atomowych (XPath 3.1, 2.6.2).
@@ -191,7 +201,11 @@ func atomizeInto(out, s Sequence) (Sequence, *Error) {
 		case Atomic:
 			out = append(out, v)
 		case *Node:
-			out = append(out, typedValue(v))
+			tv, err := typedValue(v)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, tv...)
 		case *Array:
 			for _, m := range v.members {
 				var err *Error

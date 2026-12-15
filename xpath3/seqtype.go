@@ -30,12 +30,8 @@ func (t *nodeTest) matches(n *Node) bool {
 		}
 	}
 	if t.hasType {
-		// węzły nie mają typów ze schematu: element ma xs:untyped, atrybut xs:untypedAtomic
-		ann := typeUntyped
-		if n.kind == KindAttribute {
-			ann = TypeUntypedAtomic
-		}
-		if !ann.DerivesFrom(t.typ) {
+		// bez typu od wywołującego element ma xs:untyped, atrybut xs:untypedAtomic
+		if !n.TypeAnnotation().DerivesFrom(t.typ) {
 			return false
 		}
 	}
@@ -394,11 +390,11 @@ func nodeTestSubtype(a, b *nodeTest) bool {
 		}
 	}
 	if b.hasType {
-		ann := typeUntyped
+		ann := TypeUntyped
 		if a.kind == KindAttribute {
 			ann = TypeUntypedAtomic
 		}
-		at := typeAnyType
+		at := TypeAnyType
 		if a.hasType {
 			at = a.typ
 		}

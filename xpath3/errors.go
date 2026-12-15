@@ -15,6 +15,9 @@ const (
 	// CodeBuild: a Builder was asked for something that does not give a tree of the data model, such as an
 	// attribute after the children of its element.
 	CodeBuild = "xpath3-build"
+	// CodeSubset: the expression is outside the subset of the language that CompileOptions.Language asks
+	// for (LanguageXSDTypeAlternative).
+	CodeSubset = "xpath3-subset"
 	// CodeUsage: a call that the API does not allow, such as a value of a Go type that is not an item.
 	CodeUsage = "xpath3-usage"
 	// CodeCanceled: the context passed to Evaluate was canceled or its deadline passed; Err holds the error

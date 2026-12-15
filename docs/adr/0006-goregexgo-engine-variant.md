@@ -28,6 +28,17 @@ silniku) i poprosiła o podłączenie.
    zostaje do pierwszego tagu goregexgo (propozycja), czy `go.mod` dostaje od razu `require` z pseudowersją
    (wtedy CI potrzebuje dostępu do prywatnego repozytorium). Po tagu: `require` w `go.mod` i `go.sum`
    w katalogu głównym (odstępstwo od „jedyna zależność: goxmlgo”, zapowiedziane w pkt 13).
+
+   **Zmiana 2026-12-15.** goregexgo jest publiczne (jeszcze bez tagu), a zostawienie `go.mod` bez zmian okazało
+   się nie do utrzymania: `go mod vendor` (którego używa `fuzzboard submit`) i `go mod tidy` czytają pliki
+   wszystkich znaczników budowania i kończą się błędem „no required module provides package”, więc kampanii
+   fuzzingu nie dało się zlecić. `go.mod` ma odtąd `require github.com/polestorm/goregexgo` z pseudowersją
+   commitu `ea295c7` (kod biblioteki ten sam co w zmierzonym `a5f6397`), jest `go.sum`, test `TestModule`
+   i wymaganie API-003 dopuszczają obie zależności. Przestrzeń robocza `out/go.work` nie jest już potrzebna.
+   Tego samego dnia goregexgo wydało **v0.1.0** (podpisany tag na `0bf4257`, kod biblioteki z `a5f6397`)
+   i `go.mod` wymaga odtąd `v0.1.0`; QT3 w wariancie na tagu: 21 662 / 46 / 10 113, pięć zestawów wyrażeń
+   regularnych 1 343 / 0 / 24. Zrobione przez Claude'a bez osobnej decyzji właściciela
+   (pkt 16 pytań otwartych pytał o to samo); do cofnięcia jednym commitem, jeśli właściciel woli inaczej.
 4. **Błędy wariantu goregexgo:**
    - błąd składni, wyrażenie za duże albo za głęboko zagnieżdżone: `FORX0002`. Dwa ostatnie to limity silnika,
      nie błędy gramatyki, ale QT3 (`cbcl-matches-004`, licznik ponad 2^31) oczekuje `FORX0002` albo wyniku;

@@ -135,3 +135,13 @@ z datą, decyzję przenosimy do ADR.
 16. **Zależność od goregexgo** (2026-12-14, ADR 0006 pkt 3): wariant silnika za znacznikiem `goregexgo` buduje
     się dziś tylko w przestrzeni roboczej Go z kopią `../goregexgo`; `go.mod` go nie wymienia. Zostawić tak do
     pierwszego tagu goregexgo (propozycja), czy dodać `require` z pseudowersją już teraz?
+    **Stan 2026-12-15:** goregexgo wydało v0.1.0 i `go.mod` wymaga tego tagu (ADR 0006 pkt 3, „Zmiana
+    2026-12-15”); bez `require` nie działał `go mod vendor` ani `fuzzboard submit`. Do potwierdzenia przez
+    właściciela.
+17. **Budżet pamięci jednego obliczenia** (2026-12-15, ADR 0008 pkt 4): przy wartościach domyślnych czas jest
+    ograniczony do ok. 1,5 s, ale sterta sięga 0,3 GB dla sekwencji miliona liczb i 0,9 GB dla `map:merge`
+    miliona map. Warianty: (a) zostawić wartości domyślne i opisać niższe dla niezaufanych wyrażeń (stan
+    obecny, propozycja); (b) obniżyć domyślne `MaxSequence` (np. do 100 000; 7 przypadków QT3 już dziś nie
+    przechodzi przez limit miliona, byłoby ich więcej); (c) dodać licznik sumy pamięci (`MaxMemory`), co wymaga
+    doliczania przy każdej alokacji sekwencji, map i napisów; (d) zmniejszyć wartość atomową (dziś ok. 72 bajty
+    plus interfejs), co obniża pamięć kilkukrotnie, ale jest dużą zmianą modelu.

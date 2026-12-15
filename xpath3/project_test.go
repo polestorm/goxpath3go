@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -147,7 +148,8 @@ func TestErrorCatalog(t *testing.T) {
 	}
 }
 
-// TestModule: jedyna zależność modułu to goxmlgo, każdy go.mod ma go 1.26 (bez cgo sprawdza CI:
+// TestModule: zależności modułu to goxmlgo i goregexgo (silnik wariantu ze znacznikiem budowania, ADR 0006),
+// każdy go.mod ma go 1.26 (bez cgo sprawdza CI:
 // CGO_ENABLED=0 go build).
 // REQ: API-003
 func TestModule(t *testing.T) {
@@ -170,8 +172,10 @@ func TestModule(t *testing.T) {
 			deps = append(deps, f[0])
 		}
 	}
-	if len(deps) != 1 || deps[0] != "github.com/polestorm/goxmlgo" {
-		t.Errorf("dependencies %v, want only github.com/polestorm/goxmlgo", deps)
+	slices.Sort(deps)
+	want := []string{"github.com/polestorm/goregexgo", "github.com/polestorm/goxmlgo"}
+	if !slices.Equal(deps, want) {
+		t.Errorf("dependencies %v, want %v", deps, want)
 	}
 	if goLine != "1.26" {
 		t.Errorf("go %s in go.mod, want 1.26", goLine)

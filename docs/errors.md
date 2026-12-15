@@ -29,6 +29,7 @@ Conditions that the recommendations leave to the implementation have these codes
 |---|---|---|
 | `xpath3-document` | `CodeDocument` | `Parse` or `ReadDocument` could not read the document: it is not well-formed, breaks a namespace constraint, exceeds a limit of the reader, or the source failed; `Err` holds the error of the reader |
 | `xpath3-build` | `CodeBuild` | a `Builder` was asked for something that does not give a tree of the data model: an attribute or namespace declaration outside an element or after its children, an unbalanced `EndElement`, a call after `Document` |
+| `xpath3-subset` | `CodeSubset` | the expression is XPath 2.0 but outside the subset that `CompileOptions.Language` asks for (`LanguageXSDTypeAlternative`: the tests of type alternatives of XML Schema 1.1) |
 | `xpath3-usage` | `CodeUsage` | a call the API does not allow: a declared variable without a value, a value that holds something that is not an item, a context position outside the context size |
 | `xpath3-canceled` | `CodeCanceled` | the context passed to `Evaluate` was canceled or its deadline passed; `Err` holds the error of the context |
 | `xpath3-function` | `CodeFunction` | a function of the caller (`EvalOptions.Doc`) returned an error that is not an `*Error` and that no W3C code covers; `Err` holds it |

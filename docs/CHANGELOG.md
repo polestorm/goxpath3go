@@ -27,3 +27,31 @@ Regular expressions (2026-12-14): the engine is chosen when the package is built
 (`regexp` of Go); the build tag `goregexgo` selects the engine of `github.com/polestorm/goregexgo`, which has
 back-references. That module is not published yet, so the variant builds only in a Go workspace next to a copy
 of it. New code `xpath3-internal` (`CodeInternal`).
+
+XPath 2.0 and XML Schema 1.1 (2026-12-15, ADR 0007), all opt-in, nothing changes for a caller that does not
+use them:
+
+- `CompileOptions.Language`: `LanguageXPath20` compiles the expression as XPath 2.0 (later syntax is `XPST0003`,
+  functions outside the function library of 2010 are `XPST0017`, and the places where XPath 2.0 gives another
+  result are followed: names reserved only later, casts to `xs:QName`, the signatures of `string-join` and
+  `error`); `LanguageXSDTypeAlternative` accepts only the subset that XML Schema 1.1 requires for the test of a
+  type alternative, anything else is the new code `xpath3-subset` (`CodeSubset`).
+- `BuildOptions.ElementRoot`: a tree whose root is an element without a parent, as XML Schema 1.1 evaluates
+  assertions and type alternatives.
+- Typed nodes: `Builder.SetElementType`, `Builder.SetAttributeType`, `NodeType`, `ValueKind`,
+  `Node.TypeAnnotation`, `Node.TypedValue`, `Node.Nilled`; the types `TypeAnyType`, `TypeAnySimpleType` and
+  `TypeUntyped` are exported. Atomization, `fn:data`, `fn:nilled` and the tests `element(*, T)` and
+  `attribute(*, T)` use what the caller gives.
+- `tools/qt3run -xpath20` runs the test cases for XPath 2.0 in that mode.
+
+Comparison (2026-12-15): `tools/compare` measures agreement on the QT3 test suite, speed and size against
+speedata/goxpath, knroy/go-xml and lestrrat-go/helium; docs/methodology.md, docs/results/compare.md.
+Benchmarks of compilation and evaluation (`xpath3/bench_test.go`), docs/conformance.md.
+
+Limits (2026-12-15, ADR 0008): a step of `EvalOptions.MaxSteps` now also covers text, one step for every
+8 bytes of a string that the evaluation reads or builds; before, a string function cost one step whatever the
+length of its argument, so the step limit did not bound the time of work on long strings. A regular expression
+match costs a step for every 4 bytes of input, a call of a function item 4 steps.
+
+2026-12-15: goregexgo is public, and `go.mod` requires its v0.1.0, so the variant
+builds with `go build -tags goregexgo` alone and `go mod vendor` works. The default build does not compile it.

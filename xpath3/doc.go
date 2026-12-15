@@ -27,10 +27,23 @@
 // without it no document is available. An expression and a document are untrusted input: the nesting of an
 // expression, the work of an evaluation, the length of a sequence and of a string, the depth of function
 // calls and the size of a document are limited, and the context given to Evaluate cancels an evaluation.
+// The default limits bound the time of an evaluation, not its memory: a caller that evaluates expressions
+// from an untrusted source should lower EvalOptions.MaxSteps, MaxSequence and MaxStringLength.
+//
+// # XPath 2.0 and XML Schema 1.1
+//
+// XML Schema 1.1 uses XPath 2.0 in assertions and in the tests of type alternatives. CompileOptions.Language
+// selects XPath 2.0 (LanguageXPath20) or the subset required for type alternatives
+// (LanguageXSDTypeAlternative). BuildOptions.ElementRoot makes the tree that those expressions are evaluated
+// on, with the validated element as its root, and Builder.SetElementType and Builder.SetAttributeType give
+// nodes the types and typed values that validation determined. The variable $value of an assertion is an
+// ordinary variable (CompileOptions.Variables).
 //
 // # What is not there
 //
-// There is no schema: a node is untyped, and the schema-aware features of XPath 3.1 are out of scope.
+// The package validates nothing and reads no schema: a node is untyped unless the caller gives it a type
+// (NodeType), an expression can name only the built-in types, and the other schema-aware features of
+// XPath 3.1 are out of scope.
 // fn:serialize has the output methods xml, xhtml, html, text, json and adaptive. The package opens no file and no
 // connection: documents come from EvalOptions.Doc, text resources (fn:unparsed-text, fn:json-doc) from
 // EvalOptions.Text, and fn:parse-xml reads no external entity.

@@ -1,6 +1,7 @@
 package xpath3
 
 import (
+	"context"
 	"io"
 	"strings"
 	"testing"
@@ -242,5 +243,81 @@ func TestBuilderCopy(t *testing.T) {
 	v2 := showAt(t, d.Root().Child(1), count)
 	if v1 != v2 || v1 != "4" {
 		t.Errorf("namespaces in scope: %v and %v", v1, v2)
+	}
+}
+
+// TestElementRoot: drzewo bez węzła dokumentu (BuildOptions.ElementRoot), na którym XSD 1.1 ocenia asercje
+// i alternatywy typu: wyrażenie nie sięga poza element (ADR 0007).
+// REQ: XDM-010
+func TestElementRoot(t *testing.T) {
+	b := NewBuilder(BuildOptions{ElementRoot: true})
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(b.StartElement("", "r", "", nil))
+	must(b.Attribute("", "a", "", "3"))
+	must(b.StartElement("", "i", "", nil))
+	must(b.Text("x"))
+	must(b.EndElement())
+	must(b.StartElement("", "i", "", nil))
+	must(b.EndElement())
+	must(b.EndElement())
+	d, err := b.Document()
+	must(err)
+	root := d.Root()
+	if root.Kind() != KindElement || root.Local() != "r" || root.Parent() != nil || root.NextSibling() != nil || root.PrevSibling() != nil {
+		t.Fatalf("root: %v %q parent %v", root.Kind(), root.Local(), root.Parent())
+	}
+	if root.Document() != d || root.FirstChild().Parent() != root {
+		t.Error("the tree is not connected")
+	}
+	for _, tc := range []struct{ src, want string }{
+		{`@a`, `@a=3`},
+		{`count(i)`, `2`},
+		{`count(..)`, `0`},
+		{`count(ancestor::node())`, `0`},
+		{`count(ancestor-or-self::node())`, `1`},
+		{`count(following::node()) + count(preceding::node()) + count(following-sibling::node()) + count(preceding-sibling::node())`, `0`},
+		{`root() is .`, `true`},
+		{`root(i[1]) is .`, `true`},
+		{`root() instance of element(r)`, `true`},
+		{`count(.//i)`, `2`},
+		{`count(descendant-or-self::node())`, `4`},
+		{`i[1]/.. is .`, `true`},
+		{`i[2] >> i[1]`, `true`},
+		{`string(.)`, `"x"`},
+		{`empty(document-uri(root()))`, `true`},
+		{`path(i[2])`, `"Q{http://www.w3.org/2005/xpath-functions}root()/Q{}i[2]"`},
+	} {
+		if got := show(evalAt(t, root, tc.src)); got != tc.want {
+			t.Errorf("%s: got %s, want %s", tc.src, got, tc.want)
+		}
+	}
+	for _, src := range []string{`/`, `/r`, `//i`, `i[1][/]`} {
+		e, err := Compile(src, CompileOptions{})
+		must(err)
+		if _, err := e.Evaluate(context.Background(), root, EvalOptions{}); code(err) != "XPDY0050" {
+			t.Errorf("%s: got %v, want XPDY0050", src, err)
+		}
+	}
+	// na górze dokładnie jeden element i nic więcej
+	for name, build := range map[string]func(b *Builder){
+		"empty": func(b *Builder) {},
+		"two elements": func(b *Builder) {
+			b.StartElement("", "a", "", nil)
+			b.EndElement()
+			b.StartElement("", "b", "", nil)
+			b.EndElement()
+		},
+		"comment": func(b *Builder) { b.Comment("c"); b.StartElement("", "a", "", nil); b.EndElement() },
+	} {
+		b := NewBuilder(BuildOptions{ElementRoot: true})
+		build(b)
+		if _, err := b.Document(); code(err) != CodeBuild {
+			t.Errorf("%s: got %v, want %s", name, err, CodeBuild)
+		}
 	}
 }

@@ -58,6 +58,14 @@ func FuzzCompile(f *testing.F) {
 		if err == nil && e.String() != src {
 			t.Fatalf("String() = %q, want %q", e.String(), src)
 		}
+		// tryb XPath 2.0 i podzbiór alternatyw typu: to, co przyjmują, przyjmuje też język szerszy
+		_, err20 := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, Language: LanguageXPath20})
+		mustBeError(t, "Compile as XPath 2.0", err20)
+		_, errAlt := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, Language: LanguageXSDTypeAlternative})
+		mustBeError(t, "Compile as a type alternative", errAlt)
+		if errAlt == nil && err20 != nil {
+			t.Fatalf("accepted as a type alternative but not as XPath 2.0: %v", err20)
+		}
 	})
 }
 

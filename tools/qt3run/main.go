@@ -171,6 +171,10 @@ var supported = map[string]bool{
 }
 
 // applies reports whether the dependencies allow the test case to run; reason says why not.
+// xpath20: przebieg w trybie XPath 2.0 (-xpath20): przypadki dla XP20 i XP20+, wyrażenie testu kompilowane
+// z CompileOptions.Language równym LanguageXPath20. Wyrażenia asercji zostają w XPath 3.1.
+var xpath20 bool
+
 func applies(set, tc []dependency) (ok bool, reason string) {
 	var specs []string
 	for _, d := range tc {
@@ -190,8 +194,12 @@ func applies(set, tc []dependency) (ok bool, reason string) {
 		for _, v := range specs {
 			for _, f := range strings.Fields(v) {
 				switch f {
-				case "XP20+", "XP30+", "XP31+", "XP31":
+				case "XP20+":
 					found = true
+				case "XP30+", "XP31+", "XP31":
+					found = found || !xpath20
+				case "XP20":
+					found = found || xpath20
 				}
 			}
 		}
@@ -463,7 +471,11 @@ func (r *runner) run(set *testSet, dir string, tc *testCase, local map[string]*e
 	}
 	var result xpath3.Sequence
 	var runErr error
-	e, err := xpath3.Compile(text, p.compile)
+	compile := p.compile
+	if xpath20 {
+		compile.Language = xpath3.LanguageXPath20
+	}
+	e, err := xpath3.Compile(text, compile)
 	if err != nil {
 		runErr = err
 	} else {
@@ -779,6 +791,7 @@ func main() {
 	flag.StringVar(&summaryFile, "summary", "", "write the counts of every test set to this file")
 	flag.StringVar(&knownFile, "known", "", "file with the known failures")
 	flag.BoolVar(&checkKnown, "check", false, "fail when the outcomes differ from the known failures")
+	flag.BoolVar(&xpath20, "xpath20", false, "run the test cases for XPath 2.0 in the XPath 2.0 mode")
 	flag.BoolVar(&updateKnown, "update", false, "rewrite the file with the known failures")
 	flag.Parse()
 	if err := run(*root, *setRE, *caseRE, *out, *verbose, *timeout); err != nil {

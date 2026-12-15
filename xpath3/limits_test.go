@@ -191,3 +191,48 @@ func TestNoAmbientAccess(t *testing.T) {
 		t.Errorf("broken document: %v", err)
 	}
 }
+
+// TestTextCountsAsSteps: krok obejmuje tekst, który obliczenie czyta albo buduje, więc powtarzana praca na
+// długim napisie kończy się limitem kroków, a nie trwa dowolnie długo (ADR 0008).
+// REQ: SAFE-011
+func TestTextCountsAsSteps(t *testing.T) {
+	long := String(strings.Repeat("abcabcab", 1<<17)) // 1 MiB
+	name := Name{Local: "long"}
+	d := doc(t, `<r>`+strings.Repeat(`<i>`+strings.Repeat("text ", 200)+`</i>`, 1000)+`</r>`)
+	for _, src := range []string{
+		`count(for $i in 1 to 100000 return upper-case($long))`,
+		`count(for $i in 1 to 100000 return translate($long, 'abc', 'xyz'))`,
+		`count(for $i in 1 to 100000 return normalize-space($long))`,
+		`count(for $i in 1 to 100000 return encode-for-uri($long))`,
+		`count(for $i in 1 to 100000 return contains($long, 'zz'))`,
+		`count(for $i in 1 to 100000 return $long eq ($long || 'x'))`,
+		`count(for $i in 1 to 100000 return $long = ($long || 'x'))`,
+		`count(for $i in 1 to 100000 return matches($long, 'c$'))`,
+		`count(for $i in 1 to 100000 return string(/))`,
+		`count(for $i in 1 to 100000 return / = 'x')`,
+		`count(for $i in 1 to 100000 return string-length(/))`,
+		`let $f := upper-case#1 return count(for $i in 1 to 100000 return $f($long))`,
+	} {
+		e, err := Compile(src, CompileOptions{Variables: []Name{name}})
+		if err != nil {
+			t.Errorf("%s: %v", src, err)
+			continue
+		}
+		start := time.Now()
+		_, err = e.Evaluate(context.Background(), d.Root(), EvalOptions{Variables: map[Name]Sequence{name: {long}}})
+		if got := code(err); got != CodeLimitSteps {
+			t.Errorf("%s: got %q, want %s", src, got, CodeLimitSteps)
+		}
+		if took := time.Since(start); took > 10*time.Second {
+			t.Errorf("%s: stopped only after %v", src, took)
+		}
+	}
+	// zwykła praca na krótkich napisach nie drożeje zauważalnie
+	e, err := Compile(`count(for $i in 1 to 100000 return upper-case('abc'))`, CompileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, steps, err := e.evaluate(context.Background(), nil, EvalOptions{}); err != nil || steps > 1_000_000 {
+		t.Errorf("short strings: %d steps, %v", steps, err)
+	}
+}

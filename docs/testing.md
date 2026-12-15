@@ -2,6 +2,52 @@
 
 Datowane pomiary szybkości i limitów. Każda liczba ma datę, commit i sposób pomiaru.
 
+## Benchmarki biblioteki (2026-12-15)
+
+`go test ./xpath3 -run '^$' -bench . -count 5`, drzewo robocze po commicie `2e9d20c` (z kosztem tekstu z ADR 0008;
+`BenchmarkAssertion` dopisany i zmierzony osobno po dodaniu typów węzłów), Apple M4 (MacBook Air) na zasilaczu,
+Go 1.26, darwin/arm64. Mediana z 5 przebiegów; surowy wynik: `docs/results/bench-2026-12-15.txt`. W tle działała
+inna praca tej sesji, więc różnice poniżej ok. 10% nic nie znaczą.
+
+| Operacja | Czas | Pamięć | Alokacje |
+|---|---:|---:|---:|
+| kompilacja `@a lt @b` | 0,56 µs | 2,3 kB | 15 |
+| kompilacja `count(//item[@n mod 7 = 0])` | 1,37 µs | 4,2 kB | 30 |
+| kompilacja `map:size(map:merge(item ! map{string(@n): .}))` | 2,07 µs | 7,2 kB | 32 |
+| ocena `@a lt @b` (atrybuty bez typów) | 242 ns | 624 B | 11 |
+| ocena `xs:integer(@a) lt xs:integer(@b)` | 444 ns | 864 B | 17 |
+| ocena `not(@a = 'x' and @c)` | 286 ns | 728 B | 13 |
+| ocena `(1 + 2) * 3 - 4 div 5` | 1,05 µs | 1,7 kB | 59 |
+| ocena `count(item)`, 1000 dzieci | 12,5 µs | 35,6 kB | 17 |
+| ocena `count(//item[@n mod 7 = 0])`, 1000 pozycji | 371 µs | 643 kB | 10 043 |
+| ocena `string-join(item/@n, ',')`, 1000 pozycji | 110 µs | 284 kB | 3 043 |
+| ocena `sum(for $i in item return xs:integer($i/@n))`, 1000 pozycji | 237 µs | 367 kB | 7 031 |
+| ocena `count(item[matches(@n, '^[0-9]*7$')])`, 1000 pozycji | 357 µs | 492 kB | 10 091 |
+| ocena `sort(item/@n ! xs:integer(.))[last()]`, 1000 pozycji | 370 µs | 732 kB | 13 045 |
+| czytanie dokumentu 1000 pozycji (ok. 27 kB) | 371 µs | 879 kB | 4 031 |
+| asercja XSD 1.1 `@a lt @b`, tryb 2.0, atrybuty bez typów | 253 ns | 656 B | 13 |
+| asercja XSD 1.1 `@a lt @b`, tryb 2.0, atrybuty `xs:integer` | 202 ns | 464 B | 9 |
+| asercja `not(@a = 3 and @c)`, atrybuty z typami | 264 ns | 648 B | 12 |
+
+Wnioski: stały koszt jednej oceny to ok. 200–250 ns i ok. 10 alokacji (kontekst dynamiczny, ramka, wynik);
+wyrażenie stałe `(1 + 2) * 3 - 4 div 5` nie jest zwijane przy kompilacji i kosztuje 59 alokacji; na ścieżkach
+każdy węzeł wyniku kosztuje ok. 10 alokacji przy predykacie. Tani tor oceny i zwijanie stałych nie są zrobione.
+
+## Porównanie z innymi bibliotekami (2026-12-15)
+
+`tools/compare`, metoda w `docs/methodology.md`, wynik w `docs/results/compare.md` (20 przebiegów, to samo drzewo
+robocze sprzed dodania typów węzłów, ten sam sprzęt; w czasie pomiaru sesja uruchomiła krótkie testy, więc
+pomiar trzeba powtórzyć na commicie wydania). W skrócie: zgodność na 19 872 wybranych przypadkach QT3: knroy/go-xml
+19 843, lestrrat-go/helium 19 835, goxpath3go 19 815, speedata/goxpath 17 167; średnia geometryczna oceny 17
+wyrażeń: goxpath3go 848 µs, speedata 961 µs, knroy 1,01 ms, helium 1,72 ms; `//name` i `count(//item)` liczymy
+ok. 10 razy wolniej niż knroy/go-xml (1,9 ms wobec 0,18 ms), a dokument czytamy 2 razy wolniej niż helium.
+
+## Limity
+
+ADR 0008 i `docs/results/budget-2026-12-15.txt`.
+
+## Stan wcześniejszy
+
 Stan 2026-12-14: **żadnego pomiaru szybkości ani pamięci jeszcze nie ma.** Wartości domyślne limitów (ADR 0002,
 pkt 6) są tymczasowe i nie pochodzą z pomiaru; wyznaczy je etap 5 (budżet czasu i pamięci jednego obliczenia,
 wzór: goxpathgo ADR 0004). Jedyna liczba, jaką mamy: cały zestaw QT3 (20 974 uruchomione przypadki) przechodzi

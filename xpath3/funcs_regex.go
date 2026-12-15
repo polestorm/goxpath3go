@@ -51,7 +51,7 @@ func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty boo
 			return nil, xerr("FORX0003", "the regular expression matches a zero-length string")
 		}
 	}
-	if err := c.step(len(input)/16 + 1); err != nil {
+	if err := c.step(len(input)/4 + 1); err != nil {
 		return nil, err
 	}
 	return re, nil

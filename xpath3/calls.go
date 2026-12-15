@@ -140,6 +140,9 @@ func coerceFunction(it Item, t *seqType) (*Function, bool) {
 	}, true
 }
 
+// callSteps: tyle kroków kosztuje wywołanie elementu będącego funkcją (pomiar: ADR 0008).
+const callSteps = 4
+
 // callItem wywołuje funkcję, mapę albo tablicę z gotowymi argumentami (XPath 3.1, 3.2.2).
 func callItem(c *evalCtx, f Item, args []Sequence) (Sequence, error) {
 	switch fn := f.(type) {
@@ -158,17 +161,26 @@ func callItem(c *evalCtx, f Item, args []Sequence) (Sequence, error) {
 			}
 			args = conv
 		}
+		for _, a := range args {
+			if err := c.chargeText(a); err != nil {
+				return nil, err
+			}
+		}
 		d := c.d
 		if d.callDepth >= d.maxCallDepth {
 			return nil, ownErr(CodeLimitCallDepth, "function calls are nested deeper than "+strconv.Itoa(d.maxCallDepth))
 		}
-		if err := c.step(1); err != nil {
+		// wywołanie funkcji (ramka, konwersja argumentów i wyniku) kosztuje więcej niż zwykły krok
+		if err := c.step(callSteps); err != nil {
 			return nil, err
 		}
 		d.callDepth++
 		v, err := fn.call(c, args)
 		d.callDepth--
-		return v, err
+		if err != nil {
+			return nil, err
+		}
+		return v, c.chargeText(v)
 	case *Map:
 		k, err := singleKey(args, "a map")
 		if err != nil {
@@ -254,11 +266,18 @@ func callBuiltin(c *evalCtx, f *builtin, s *staticCtx, args []Sequence) (Sequenc
 			return nil, err
 		}
 		args[i] = v
+		if err := c.chargeText(v); err != nil {
+			return nil, err
+		}
 	}
 	if err := c.step(1); err != nil {
 		return nil, err
 	}
-	return f.impl(c, s, args)
+	out, err := f.impl(c, s, args)
+	if err != nil {
+		return nil, err
+	}
+	return out, c.chargeText(out)
 }
 
 // funcRefExpr: odwołanie do funkcji biblioteki po nazwie (name#arity).

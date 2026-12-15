@@ -1,0 +1,133 @@
+package xpath3
+
+import (
+	"context"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// Benchmarki kompilacji i obliczania (ADR 0001, kryteria gotowości). Wyniki z datą i commitem: docs/testing.md.
+
+// benchExprs: wyrażenia od najprostszego (asercja XSD 1.1 na dwóch atrybutach) po pracę na całym dokumencie.
+var benchExprs = []struct{ name, src string }{
+	{"attr-compare", `@a lt @b`},
+	{"attr-cast", `xs:integer(@a) lt xs:integer(@b)`},
+	{"attr-exclusive", `not(@a = 'x' and @c)`},
+	{"arith", `(1 + 2) * 3 - 4 div 5`},
+	{"child-count", `count(item)`},
+	{"descendant-filter", `count(//item[@n mod 7 = 0])`},
+	{"string-join", `string-join(item/@n, ',')`},
+	{"for-sum", `sum(for $i in item return xs:integer($i/@n))`},
+	{"regex", `count(item[matches(@n, '^[0-9]*7$')])`},
+	{"sort", `sort(item/@n ! xs:integer(.))[last()]`},
+	{"map", `map:size(map:merge(item ! map{string(@n): .}))`},
+}
+
+// benchDoc: element z atrybutami a, b i n elementami item.
+func benchDoc(tb testing.TB, n int) *Node {
+	var b strings.Builder
+	b.WriteString(`<r a="3" b="12">`)
+	for i := range n {
+		b.WriteString(`<item n="` + strconv.Itoa(i) + `">text</item>`)
+	}
+	b.WriteString(`</r>`)
+	return doc(tb, b.String()).Root().FirstChild()
+}
+
+func BenchmarkCompile(b *testing.B) {
+	for _, x := range benchExprs {
+		b.Run(x.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := Compile(x.src, CompileOptions{}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkEvaluate(b *testing.B) {
+	for _, size := range []int{10, 1000} {
+		root := benchDoc(b, size)
+		for _, x := range benchExprs {
+			e, err := Compile(x.src, CompileOptions{})
+			if err != nil {
+				b.Fatal(err)
+			}
+			b.Run(x.name+"/"+strconv.Itoa(size), func(b *testing.B) {
+				ctx := context.Background()
+				b.ReportAllocs()
+				for b.Loop() {
+					if _, err := e.Evaluate(ctx, root, EvalOptions{}); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
+		}
+	}
+}
+
+func BenchmarkParseDocument(b *testing.B) {
+	var s strings.Builder
+	s.WriteString(`<r>`)
+	for i := range 1000 {
+		s.WriteString(`<item n="` + strconv.Itoa(i) + `">text</item>`)
+	}
+	s.WriteString(`</r>`)
+	src := s.String()
+	b.SetBytes(int64(len(src)))
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := Parse(strings.NewReader(src), ParseOptions{}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// BenchmarkAssertion: jedna ocena asercji XSD 1.1 (XPath 2.0, element jako korzeń) na drzewie bez typów
+// i z typami od wywołującego; koszt, który walidator płaci za każdy element z asercją.
+func BenchmarkAssertion(b *testing.B) {
+	build := func(typed bool) *Node {
+		bld := NewBuilder(BuildOptions{ElementRoot: true})
+		bld.StartElement("", "r", "", nil)
+		bld.Attribute("", "a", "", "3")
+		bld.Attribute("", "b", "", "12")
+		if typed {
+			bld.SetAttributeType("", "a", NodeType{Type: TypeInteger, Kind: ValueTyped, Value: []Atomic{Integer(3)}})
+			bld.SetAttributeType("", "b", NodeType{Type: TypeInteger, Kind: ValueTyped, Value: []Atomic{Integer(12)}})
+		}
+		bld.EndElement()
+		d, err := bld.Document()
+		if err != nil {
+			b.Fatal(err)
+		}
+		return d.Root()
+	}
+	for _, tc := range []struct {
+		name, src string
+		typed     bool
+	}{
+		{"untyped/compare", `@a lt @b`, false},
+		{"typed/compare", `@a lt @b`, true},
+		{"untyped/cast", `xs:integer(@a) lt xs:integer(@b)`, false},
+		{"typed/exclusive", `not(@a = 3 and @c)`, true},
+	} {
+		root := build(tc.typed)
+		e, err := Compile(tc.src, CompileOptions{Language: LanguageXPath20})
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Run(tc.name, func(b *testing.B) {
+			ctx := context.Background()
+			opts := EvalOptions{MaxSteps: 1_000_000, MaxSequence: 10_000, MaxStringLength: 1 << 20}
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := e.Evaluate(ctx, root, opts); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
