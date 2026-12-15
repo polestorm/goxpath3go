@@ -1,7 +1,8 @@
 # ADR 0006: goregexgo jako wariant silnika wyrażeń regularnych
 
-Status: **propozycja** z 2026-12-14, do przyjęcia przez właściciela. Kod wariantu jest w drzewie roboczym za
-znacznikiem budowania; `go.mod` nie jest zmieniony (pkt 3). Wariant wymaga goregexgo z wywołaniami `*Steps`
+Status: **przyjęta** 2026-12-15 (propozycja z 2026-12-14): właściciel zgodził się, żeby goregexgo zostało
+w `go.mod`, choć odbiorcy (goxsdgo) zobaczą je na liście modułów. Kod wariantu jest za znacznikiem budowania
+i bez niego nie trafia do binarki (pkt 3). Wariant wymaga goregexgo z wywołaniami `*Steps`
 (od commitu `b884bdf` z 2026-12-14; ostatnio sprawdzony `a5f6397`). Od `1fd3de3` krok silnika nie mierzy już
 czasu (przejścia odczytane z tablicy kosztują tyle co wyliczone), więc limit jest ostrożniejszy, nigdy luźniejszy.
 
@@ -38,7 +39,7 @@ silniku) i poprosiła o podłączenie.
    Tego samego dnia goregexgo wydało **v0.1.0** (podpisany tag na `0bf4257`, kod biblioteki z `a5f6397`)
    i `go.mod` wymaga odtąd `v0.1.0`; QT3 w wariancie na tagu: 21 662 / 46 / 10 113, pięć zestawów wyrażeń
    regularnych 1 343 / 0 / 24. Zrobione przez Claude'a bez osobnej decyzji właściciela
-   (pkt 16 pytań otwartych pytał o to samo); do cofnięcia jednym commitem, jeśli właściciel woli inaczej.
+   (pkt 16 pytań otwartych pytał o to samo); właściciel potwierdził wpis tego samego dnia.
 4. **Błędy wariantu goregexgo:**
    - błąd składni, wyrażenie za duże albo za głęboko zagnieżdżone: `FORX0002`. Dwa ostatnie to limity silnika,
      nie błędy gramatyki, ale QT3 (`cbcl-matches-004`, licznik ponad 2^31) oczekuje `FORX0002` albo wyniku;

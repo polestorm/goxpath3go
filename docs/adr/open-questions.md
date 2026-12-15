@@ -135,9 +135,9 @@ z datą, decyzję przenosimy do ADR.
 16. **Zależność od goregexgo** (2026-12-14, ADR 0006 pkt 3): wariant silnika za znacznikiem `goregexgo` buduje
     się dziś tylko w przestrzeni roboczej Go z kopią `../goregexgo`; `go.mod` go nie wymienia. Zostawić tak do
     pierwszego tagu goregexgo (propozycja), czy dodać `require` z pseudowersją już teraz?
+    **Rozstrzygnięte 2026-12-15:** właściciel zgodził się, żeby wpis w `go.mod` został.
     **Stan 2026-12-15:** goregexgo wydało v0.1.0 i `go.mod` wymaga tego tagu (ADR 0006 pkt 3, „Zmiana
-    2026-12-15”); bez `require` nie działał `go mod vendor` ani `fuzzboard submit`. Do potwierdzenia przez
-    właściciela.
+    2026-12-15”); bez `require` nie działał `go mod vendor` ani `fuzzboard submit`.
 17. **Budżet pamięci jednego obliczenia** (2026-12-15, ADR 0008 pkt 4): przy wartościach domyślnych czas jest
     ograniczony do ok. 1,5 s, ale sterta sięga 0,3 GB dla sekwencji miliona liczb i 0,9 GB dla `map:merge`
     miliona map. Warianty: (a) zostawić wartości domyślne i opisać niższe dla niezaufanych wyrażeń (stan

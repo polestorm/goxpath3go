@@ -137,3 +137,24 @@ dopowiedzieć przed wydaniem, to opis `Document.Root()`. Skoro poza goxsdgo i ew
 - Przypadków QT3 oznaczonych tylko `XP20`: runner je dziś pomija; etap 6 je uruchomi w trybie `XPath20`.
 - Listy funkcji F&O 2.0 (rekomendacja z 2010 r.): do spisania z niej w etapie 6.
 - Fasety `assertion` w części 2 własną lekturą (znana z odczytu podagenta).
+
+## Próba z walidatorem (2026-12-15, wynik sesji goxsdgo)
+
+Sesja goxsdgo wpięła commit `1defa11` w kopii roboczej poza swoim repozytorium (goxsdgo `bb91169`, zestaw W3C
+XSD `7bc3365c`, Apple M4) i przysłała wynik; liczb nie powtarzałem u siebie. Przypadki XSD 1.1 przechodzące przed
+próbą i po niej: tylko `xs:assert` 3 → 181 z 184, faseta `assertion` 0 → 80 z 83, tylko `xs:alternative` 13 → 62
+z 69, alternatywa z `xs:error` 0 → 9 z 9, połączenia 0 → 16 z 16. Żaden pozostały błąd nie wynika według nich
+z XPath. Pomiar na dokumencie syntetycznym (100 000 elementów, 8,3 MB, mediana z 7 przebiegów): walidacja bez
+konstrukcji 1.1 256 ms, z `xs:alternative` 335 ms (budowa drzewa 27 ms, ocena 25 ms), z `xs:assert` 585 ms
+(budowa 95 ms, ocena 92 ms). Wnioski dla tego pakietu:
+
+- kształt API wystarcza: unie i listy, `EvaluateBool` i `IsLimit` nie wymagały obejść;
+- `DefaultElementNamespace` jest sprawdzone słabiej: wyrażenia z `##targetNamespace`, `##local` i jawnym URI
+  kompilują się w jednym przypadku (complex002), który pada z innego powodu, więc wyniku oceny nie potwierdza;
+- tani tor dla alternatyw nie jest pilny (najwyżej ok. 27 ms na 100 000 elementów) i zostaje odłożony;
+- dwie pułapki dopisane do dokumentacji `BuildOptions.ElementRoot`: korzeń musi dostać wszystkie przestrzenie
+  nazw w zasięgu, a oceniany element zostaje nietypowany (§3.13.4.1);
+- przyszły interfejs węzła musi pozwolić, by ten sam element był raz nietypowanym korzeniem, raz typowanym
+  potomkiem;
+- moduł podbija u odbiorcy goxmlgo z v0.5.0 do v0.6.0.
+

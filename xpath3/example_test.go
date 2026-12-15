@@ -92,6 +92,8 @@ func ExampleCompile_mapsAndFunctions() {
 // being validated, with the types that validation gave to its attributes and with the variable $value.
 func ExampleBuilder_SetAttributeType() {
 	b := xpath3.NewBuilder(xpath3.BuildOptions{ElementRoot: true})
+	// the last argument takes every namespace in scope on the element, not only its own declarations;
+	// the element itself stays untyped, its attributes and descendants get their types
 	b.StartElement("", "range", "", nil)
 	b.Attribute("", "min", "", "3")
 	b.Attribute("", "max", "", "12")

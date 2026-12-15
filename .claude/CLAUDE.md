@@ -9,18 +9,15 @@ kiedy zostanie wykonany i przetestowany, przejdziemy do goxslt3go”. Wcześniej
 w goxsltgo): XSLT 2.0/3.0 **nie** rozbudowuje goxsltgo (zostaje procesorem 1.0) i **nie** powstaje osobne *xslt2;
 kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
 
-**Stan (2026-12-15):** etapy 1–4 zrobione i wypchnięte (`docs/roadmap.md`, ADR 0001–0005 przyjęte). W drzewie
-roboczym, jeszcze bez commita: etap 5 bez wydania (benchmarki, `tools/compare` z metodologią, `docs/conformance.md`,
-ADR 0008: krok obejmuje tekst, pomiar budżetu), etap 6 (ADR 0007: `CompileOptions.Language` z XPath 2.0
-i podzbiorem alternatyw typu XSD 1.1, `BuildOptions.ElementRoot`, `qt3run -xpath20`) i etap 7 (typy węzłów od
-wywołującego: `SetElementType`, `SetAttributeType`, `NodeType`). Odbiorcą etapów 6 i 7 jest goxsdgo (XSD 1.1:
-`xs:assert`, `xs:alternative`); decyzja właściciela z 2026-12-15: jeden pakiet z opcjami, bez osobnego pakietu
-XPath 2.0. Silnik wyrażeń regularnych ma dwa warianty: domyślny na `regexp` i `goregexgo` za znacznikiem budowania
-(ADR 0006, propozycja); `go.mod` wymaga goregexgo v0.1.0. Repozytorium: prywatne `github.com/polestorm/goxpath3go`,
-moduł `github.com/polestorm/goxpath3go`, pakiet `xpath3`; commit i push na prośbę właściciela. Do zrobienia przed
-v0.1.0: commit, kampania fuzzingu przez `fuzzboard submit` (wymaga commita), powtórka pomiarów na commicie, tag.
-Otwarte pytania: `docs/adr/open-questions.md` pkt 15 (encje zewnętrzne w `parse-xml`), 16 (zależność goregexgo),
-17 (budżet pamięci).
+**Stan (2026-12-15):** etapy 1–7 zrobione i wypchnięte poza wydaniem (`docs/roadmap.md`). Obsługa XSD 1.1
+(ADR 0007: `CompileOptions.Language`, `BuildOptions.ElementRoot`, `SetElementType`, `SetAttributeType`,
+`EvaluateBool`, `IsLimit`) jest sprawdzona próbą w goxsdgo, które jest jej odbiorcą; decyzja właściciela
+z 2026-12-15: jeden pakiet z opcjami, bez osobnego pakietu XPath 2.0. Silnik wyrażeń regularnych ma dwa warianty:
+domyślny na `regexp` i `goregexgo` za znacznikiem budowania (ADR 0006, przyjęta); `go.mod` wymaga goregexgo v0.1.0.
+Repozytorium: publiczne od 2026-12-15 jako praca w toku, bez tagu; moduł `github.com/polestorm/goxpath3go`, pakiet
+`xpath3`; commit i push na prośbę właściciela. Przed v0.1.0: wynik kampanii fuzzingu na `1defa11` (pgx1), powtórka
+pomiarów porównawczych na czystym commicie, dziennik testów, zgoda właściciela na podpisany tag. Otwarte pytania:
+`docs/adr/open-questions.md` pkt 15 (encje zewnętrzne w `parse-xml`), 17 (budżet pamięci), 18 (wersja Unicode).
 
 Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
 nad kodem: `go test ./xpath3` oraz

@@ -42,6 +42,10 @@ type BuildOptions struct {
 	// on such a tree, so that an expression cannot reach outside the element. Anything else at the top
 	// level (a second element, a comment, a processing instruction), or no element at all, is an error
 	// (CodeBuild) when the document is finished. In such a tree the expression "/" is an error (XPDY0050).
+	// The root element has no ancestors to inherit namespaces from: give StartElement every namespace
+	// that is in scope on the element in its document, not only those it declares itself, or
+	// fn:in-scope-prefixes and fn:resolve-QName will not see them. For an assertion, XML Schema 1.1 also
+	// wants the root element itself left untyped (its attributes and descendants carry their types).
 	ElementRoot bool
 }
 
