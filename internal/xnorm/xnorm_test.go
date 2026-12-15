@@ -10,10 +10,17 @@ import (
 	"unicode"
 )
 
-// TestTablesVersion: tablice powstały z tej wersji Unicode, którą ma pakiet unicode z Go.
+// goUnicode to wersja Unicode pakietu unicode w Go 1.26, wersji z go.mod: z niej są tablice.
+const goUnicode = "15.0.0"
+
+// TestTablesVersion: tablice powstały z wersji Unicode, którą ma Go z go.mod. Nowsze Go ma nowszy Unicode;
+// tablice zostają wtedy przy swojej wersji (wynik normalizacji nie zależy od wersji Go), a test to odnotowuje.
 func TestTablesVersion(t *testing.T) {
+	if tablesVersion != goUnicode {
+		t.Fatalf("tables are of Unicode %s, want %s: run gentables.go", tablesVersion, goUnicode)
+	}
 	if tablesVersion != unicode.Version {
-		t.Fatalf("tables are of Unicode %s, Go has %s: run gentables.go with the data of %s", tablesVersion, unicode.Version, unicode.Version)
+		t.Logf("tables are of Unicode %s, this Go has %s", tablesVersion, unicode.Version)
 	}
 }
 

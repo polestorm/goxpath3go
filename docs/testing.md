@@ -29,6 +29,11 @@ inna praca tej sesji, więc różnice poniżej ok. 10% nic nie znaczą.
 | asercja XSD 1.1 `@a lt @b`, tryb 2.0, atrybuty `xs:integer` | 202 ns | 464 B | 9 |
 | asercja `not(@a = 3 and @c)`, atrybuty z typami | 264 ns | 648 B | 12 |
 
+Koszt testu `xs:alternative` liczony tak, jak płaci go walidator (`BenchmarkTypeAlternative`, 5 przebiegów,
+drzewo robocze po `4640663`, ten sam sprzęt): budowa drzewa z elementu i trzech atrybutów przez `Builder` 260 ns,
+1,9 kB, 7 alokacji; budowa i ocena `@kind = 'circle' and not(@side)` razem 594 ns, 2,6 kB, 21 alokacji. Milion
+elementów z tabelą typów to więc ok. 0,6 s i 21 mln alokacji; tor bez budowy drzewa nie jest zrobiony.
+
 Wnioski: stały koszt jednej oceny to ok. 200–250 ns i ok. 10 alokacji (kontekst dynamiczny, ramka, wynik);
 wyrażenie stałe `(1 + 2) * 3 - 4 div 5` nie jest zwijane przy kompilacji i kosztuje 59 alokacji; na ścieżkach
 każdy węzeł wyniku kosztuje ok. 10 alokacji przy predykacie. Tani tor oceny i zwijanie stałych nie są zrobione.

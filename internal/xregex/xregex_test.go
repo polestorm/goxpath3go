@@ -6,9 +6,15 @@ import (
 	"unicode"
 )
 
+// TestBlocksVersion: tablica bloków jest z wersji Unicode, którą ma Go z go.mod (1.26: 15.0.0). Nowsze Go ma
+// nowszy Unicode: kategorie (\p{L}) bierze wtedy z siebie, a bloki (\p{IsX}) zostają przy wersji tablicy.
 func TestBlocksVersion(t *testing.T) {
+	const goUnicode = "15.0.0"
+	if blocksVersion != goUnicode {
+		t.Fatalf("the block table is of Unicode %s, want %s: run gentables.go", blocksVersion, goUnicode)
+	}
 	if blocksVersion != unicode.Version {
-		t.Fatalf("the block table is of Unicode %s, Go has %s: run gentables.go", blocksVersion, unicode.Version)
+		t.Logf("the block table is of Unicode %s, this Go has %s", blocksVersion, unicode.Version)
 	}
 }
 

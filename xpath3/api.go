@@ -243,3 +243,25 @@ func (e *Expr) wrap(err error) error {
 	}
 	return x
 }
+
+// EffectiveBoolean returns the effective boolean value of a sequence (XPath 3.1, section 2.4.3): false for
+// the empty sequence, true for a sequence that starts with a node, and for a single boolean, string, URI,
+// untyped or numeric value what fn:boolean gives (zero and NaN are false, the empty string is false). Any
+// other sequence has no effective boolean value: the error is FORG0006.
+func EffectiveBoolean(s Sequence) (bool, error) {
+	v, err := ebv(s)
+	if err != nil {
+		return false, err
+	}
+	return v, nil
+}
+
+// EvaluateBool evaluates the expression as Evaluate does and returns the effective boolean value of the
+// result. This is how XML Schema 1.1 reads an assertion and the test of a type alternative.
+func (e *Expr) EvaluateBool(ctx context.Context, item Item, opts EvalOptions) (bool, error) {
+	v, err := e.Evaluate(ctx, item, opts)
+	if err != nil {
+		return false, err
+	}
+	return EffectiveBoolean(v)
+}

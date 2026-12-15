@@ -37,7 +37,11 @@
 // (LanguageXSDTypeAlternative). BuildOptions.ElementRoot makes the tree that those expressions are evaluated
 // on, with the validated element as its root, and Builder.SetElementType and Builder.SetAttributeType give
 // nodes the types and typed values that validation determined. The variable $value of an assertion is an
-// ordinary variable (CompileOptions.Variables).
+// ordinary variable (CompileOptions.Variables), the xpathDefaultNamespace goes to
+// CompileOptions.DefaultElementNamespace, and Expr.EvaluateBool gives the truth value of the result.
+// The Builder adds exactly what it is given: whether comments, processing instructions and xsi: attributes
+// belong in the tree is the validator's decision (XML Schema 1.1 leaves comments and processing instructions
+// out unless the user asks for them). IsLimit tells an exceeded limit from an error of the expression.
 //
 // # What is not there
 //

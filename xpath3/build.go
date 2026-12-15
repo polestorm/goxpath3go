@@ -33,6 +33,10 @@ type BuildOptions struct {
 	// MaxDepth limits the nesting of elements; zero or a negative value means DefaultMaxTreeDepth. Exceeding
 	// it is CodeLimitTreeDepth.
 	MaxDepth int
+	// MaxText limits the total length, in bytes, of the text nodes and attribute values given to the
+	// Builder; zero or a negative value means no limit. Exceeding it is CodeLimitText. A caller that copies
+	// a part of an untrusted document into a tree sets it together with MaxNodes.
+	MaxText int
 	// ElementRoot makes a tree without a document node: its root is the one element added at the top
 	// level, which has no parent. XML Schema 1.1 evaluates assertions and the tests of type alternatives
 	// on such a tree, so that an expression cannot reach outside the element. Anything else at the top
@@ -52,6 +56,8 @@ type Builder struct {
 	depth    int
 	maxNodes int
 	maxDepth int
+	// maxText, textBytes: limit i licznik bajtów tekstu i wartości atrybutów (0: bez limitu)
+	maxText, textUsed int
 	// tekst oczekujący na dopisanie do cur: sąsiednie kawałki łączą się w jeden węzeł (XDM 6.7). Jeden
 	// kawałek leży w text, kolejne w buf, żeby łączenie wielu kawałków nie było kwadratowe.
 	text        string
@@ -70,7 +76,7 @@ type Builder struct {
 // NewBuilder returns a Builder of a new document that holds only its root node.
 func NewBuilder(opts BuildOptions) *Builder {
 	b := &Builder{doc: newDocument(opts.URI, opts.Sequence), maxNodes: opts.MaxNodes, maxDepth: opts.MaxDepth,
-		elementRoot: opts.ElementRoot}
+		elementRoot: opts.ElementRoot, maxText: max(opts.MaxText, 0)}
 	if b.maxNodes <= 0 {
 		b.maxNodes = DefaultMaxNodes
 	}
@@ -114,6 +120,18 @@ func (b *Builder) newNode(kind Kind, line, column int) (*Node, error) {
 	n.line, n.column = int32(min(line, math.MaxInt32)), int32(min(column, math.MaxInt32))
 	d.count++
 	return n, nil
+}
+
+// chargeText dolicza n bajtów tekstu albo wartości atrybutu do limitu MaxText.
+func (b *Builder) chargeText(n int) error {
+	if b.maxText == 0 {
+		return nil
+	}
+	b.textUsed += n
+	if b.textUsed > b.maxText {
+		return b.fail(buildErr(CodeLimitText, "the text of the document is longer than "+strconv.Itoa(b.maxText)+" bytes"))
+	}
+	return nil
 }
 
 func (b *Builder) appendChild(n *Node) {
@@ -258,7 +276,8 @@ func (b *Builder) Attribute(space, local, prefix, value string) error {
 // SetElementType gives the current element (the one opened last and not yet ended) its type annotation and
 // typed value, as schema validation determined them. Without it an element is untyped. A NodeType that is
 // not consistent is an error with the code CodeBuild that leaves the Builder usable. Builder.Copy does not
-// copy the types of the nodes it copies.
+// copy the types of the nodes it copies. An element that is nilled has Nilled, the kind ValueTyped and an
+// empty Value; any other combination with Nilled is refused.
 func (b *Builder) SetElementType(t NodeType) error {
 	if err := b.usable(); err != nil {
 		return err
@@ -270,7 +289,9 @@ func (b *Builder) SetElementType(t NodeType) error {
 }
 
 // SetAttributeType gives the attribute of the current element with the given namespace name and local name
-// its type annotation and typed value. The attribute must have been added already.
+// its type annotation and typed value. The attribute must have been added already. An attribute of type xs:ID
+// becomes the identifier of its element (IsID, ElementByID, fn:id), and one of type xs:IDREF or xs:IDREFS
+// has the is-idrefs property (fn:idref); an element of type xs:ID does not make an identifier.
 func (b *Builder) SetAttributeType(space, local string, t NodeType) error {
 	if err := b.usable(); err != nil {
 		return err
@@ -296,8 +317,8 @@ func (b *Builder) setType(n *Node, t NodeType) error {
 		return bad("unknown ValueKind")
 	case t.Kind != ValueTyped && len(t.Value) != 0:
 		return bad("a Value needs the kind ValueTyped")
-	case t.Nilled && (attr || len(t.Value) != 0):
-		return bad("only an element can be nilled, and its typed value is empty")
+	case t.Nilled && (attr || t.Kind != ValueTyped || len(t.Value) != 0):
+		return bad("only an element can be nilled, and it has the kind ValueTyped with an empty Value")
 	case attr && (t.Kind == ValueAbsent || t.Type == TypeUntyped || t.Type == TypeAnyType):
 		return bad("an attribute has a simple type and a typed value")
 	}
@@ -313,11 +334,25 @@ func (b *Builder) setType(n *Node, t NodeType) error {
 	}
 	b.doc.types[n] = &nodeType{typ: t.Type, kind: t.Kind, value: value, nilled: t.Nilled}
 	n.flags |= flagTyped
+	if attr {
+		// is-id i is-idrefs wynikają z typu (XDM 6.3.1); ostatnie wywołanie wygrywa
+		n.flags &^= flagID | flagIDREF
+		switch {
+		case t.Type.DerivesFrom(TypeID):
+			n.flags |= flagID
+			b.doc.setID(collapse(n.value), n.parent)
+		case t.Type.DerivesFrom(TypeIDREF) || t.Type == TypeIDREFS:
+			n.flags |= flagIDREF
+		}
+	}
 	return nil
 }
 
 // addAttribute dopisuje atrybut bez szukania powtórzeń (czytnik XML gwarantuje ich brak).
 func (b *Builder) addAttribute(space, local, prefix, value string, line, column int) (*Node, error) {
+	if err := b.chargeText(len(value)); err != nil {
+		return nil, err
+	}
 	a, err := b.newNode(KindAttribute, line, column)
 	if err != nil {
 		return nil, err
@@ -347,6 +382,9 @@ func (b *Builder) Text(s string) error {
 	}
 	if s == "" {
 		return nil
+	}
+	if err := b.chargeText(len(s)); err != nil {
+		return err
 	}
 	b.reopen()
 	switch {
@@ -414,7 +452,8 @@ func (b *Builder) leaf(kind Kind, local, value string, line, column int) (*Node,
 // Copy adds a deep copy of n, a node of any document, at the end of the current node: an element with its
 // attributes, its content and the namespaces in scope on it (declared on the copy, without the prefix xml);
 // the root as its children; a text node as Text does; an attribute as Attribute does; a namespace node as
-// Namespace does. Identifiers (ElementByID) are not copied.
+// Namespace does. Identifiers (ElementByID) and the types given by SetElementType and SetAttributeType are
+// not copied: the copy is untyped.
 func (b *Builder) Copy(n *Node) error {
 	switch n.kind {
 	case KindDocument:

@@ -42,7 +42,9 @@ type CompileOptions struct {
 	// Namespaces binds the prefixes used in the expression. The prefixes xml, xs, xsi, fn, math, map and
 	// array are bound to their usual namespaces unless Namespaces binds them.
 	Namespaces NamespaceResolver
-	// DefaultElementNamespace is the namespace of element and type names written without a prefix.
+	// DefaultElementNamespace is the namespace of element and type names written without a prefix; the
+	// empty string means that such names are in no namespace. It is where the xpathDefaultNamespace of XML
+	// Schema 1.1 goes, once the caller has resolved ##defaultNamespace, ##targetNamespace and ##local.
 	DefaultElementNamespace string
 	// Variables are the names of the variables that EvalOptions.Variables gives values to. A reference to
 	// any other variable is an error when the expression is compiled (XPST0008).
@@ -684,7 +686,7 @@ func (p *parser) atomicType(t *token, cast bool) (Type, *Error) {
 	if cast && p.peek(1).is("(") {
 		return 0, p.fail(t.pos, "XPST0003", "expected the name of an atomic type")
 	}
-	if name.Space != NamespaceXS || !ok || (!typ.atomic() && typ != typeNumeric && typ != typeError && !(cast && typ >= typeNMTOKENS)) {
+	if name.Space != NamespaceXS || !ok || (!typ.atomic() && typ != typeNumeric && typ != typeError && !(cast && typ >= TypeNMTOKENS)) {
 		code := "XPST0051"
 		if cast {
 			code = "XQST0052"
@@ -1338,7 +1340,7 @@ func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Erro
 	if name.Space == NamespaceXS {
 		// funkcja konstruktora typu atomowego (F&O 18)
 		if typ, ok := typeByName[name.Local]; ok && arity == 1 && typ != TypeAnyAtomic && typ != TypeNOTATION &&
-			(typ.atomic() || typ >= typeNMTOKENS && typ <= typeENTITIES || typ == typeNumeric || typ == typeError) {
+			(typ.atomic() || typ >= TypeNMTOKENS && typ <= TypeENTITIES || typ == typeNumeric || typ == typeError) {
 			return constructorFunction(typ, p.nsSnapshot()), nil
 		}
 	}

@@ -42,6 +42,10 @@ use them:
   `Node.TypeAnnotation`, `Node.TypedValue`, `Node.Nilled`; the types `TypeAnyType`, `TypeAnySimpleType` and
   `TypeUntyped` are exported. Atomization, `fn:data`, `fn:nilled` and the tests `element(*, T)` and
   `attribute(*, T)` use what the caller gives.
+- For a validator (asked for by goxsdgo): `EffectiveBoolean`, `Expr.EvaluateBool`, `IsLimit`,
+  `BuildOptions.MaxText` with the new code `xpath3-limit-text`; an attribute given the type `xs:ID`, `xs:IDREF`
+  or `xs:IDREFS` gets the is-id or is-idrefs property; `TypeNMTOKENS`, `TypeIDREFS` and `TypeENTITIES` are
+  exported; a nilled element must have the kind `ValueTyped` and an empty value.
 - `tools/qt3run -xpath20` runs the test cases for XPath 2.0 in that mode.
 
 Comparison (2026-12-15): `tools/compare` measures agreement on the QT3 test suite, speed and size against

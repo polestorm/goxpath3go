@@ -145,3 +145,14 @@ z datą, decyzję przenosimy do ADR.
     przechodzi przez limit miliona, byłoby ich więcej); (c) dodać licznik sumy pamięci (`MaxMemory`), co wymaga
     doliczania przy każdej alokacji sekwencji, map i napisów; (d) zmniejszyć wartość atomową (dziś ok. 72 bajty
     plus interfejs), co obniża pamięć kilkukrotnie, ale jest dużą zmianą modelu.
+
+## 18. Wersja Unicode przy nowszym Go (2026-12-15)
+
+Po upublicznieniu CI ruszyło pierwszy raz i pokazało, że Go „stable” ma Unicode 17.0.0, a nasze tablice
+(normalizacja w `internal/xnorm`, bloki w `internal/xregex`) są z 15.0.0, jak Go 1.26. Testy wersji wymagały
+równości i padały. Zmienione (interpretacja Claude'a, do potwierdzenia): tablice są przypięte do wersji Unicode
+z Go 1.26 (wersja z `go.mod`), a test tylko odnotowuje różnicę. Skutek: normalizacja i bloki nie zależą od wersji
+Go, ale kategorie znaków (`\p{L}`, wielkość liter) pochodzą z pakietu `unicode` i przy nowszym Go są z nowszego
+Unicode. Do decyzji: (a) zostawić tak, (b) przejść w całości na własne tablice (`gounicodego`, pkt 13), żeby wynik
+nie zależał od wersji Go.
+

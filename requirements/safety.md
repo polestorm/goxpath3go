@@ -18,3 +18,4 @@ Status: przyjęte
 | SAFE-009 | Funkcje etapu 4 nie otwierają plików ani połączeń: zasoby tekstowe daje tylko `EvalOptions.Text`, a `parse-xml` nie czyta encji zewnętrznych (`FODC0006`); czytnik JSON i serializator podlegają limitom kroków, napisu i zagnieżdżenia. |
 | SAFE-010 | W wariancie ze znacznikiem budowania `goregexgo` praca dopasowania wyrażenia regularnego jest odliczana od `EvalOptions.MaxSteps`; przekroczenie daje `xpath3-limit-steps` (a limit stanów silnika `xpath3-limit-regex`), nigdy odpowiedź „nie pasuje” (ADR 0006). |
 | SAFE-011 | Krok obliczenia obejmuje tekst: każde 8 bajtów napisu, który wyrażenie czyta albo buduje (argumenty i wynik funkcji, porównania, `\|\|`, atomizacja węzłów), liczy się jako krok, więc powtarzana praca na długim napisie kończy się `xpath3-limit-steps` (ADR 0008). |
+| SAFE-012 | `BuildOptions.MaxText` ogranicza łączną długość tekstu i wartości atrybutów podanych budowniczemu (kod `xpath3-limit-text`); domyślnie bez limitu. |

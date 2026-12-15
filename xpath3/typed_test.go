@@ -153,6 +153,8 @@ func TestTypedNodeRefusals(t *testing.T) {
 		"unknown kind":         {Type: TypeInteger, Kind: ValueKind(9)},
 		"absent with a value":  {Type: TypeAnyType, Kind: ValueAbsent, Value: []Atomic{Integer(1)}},
 		"nilled with a value":  {Type: TypeInteger, Kind: ValueTyped, Value: []Atomic{Integer(1)}, Nilled: true},
+		"nilled, not typed":    {Type: TypeInteger, Nilled: true},
+		"nilled, absent":       {Type: TypeAnyType, Kind: ValueAbsent, Nilled: true},
 		"xs:numeric as a type": {Type: typeNumeric},
 	} {
 		if err := b.SetElementType(nt); code(err) != CodeBuild {
@@ -183,5 +185,47 @@ func TestTypedNodeRefusals(t *testing.T) {
 	}
 	if _, err := b.Document(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// REQ: XDM-011
+func TestTypedIdentifiers(t *testing.T) {
+	b := NewBuilder(BuildOptions{})
+	steps := []error{
+		b.StartElement("", "r", "", nil),
+		b.StartElement("", "a", "", nil),
+		b.Attribute("", "key", "", " k1 "),
+		b.SetAttributeType("", "key", NodeType{Type: TypeID, Kind: ValueTyped, Value: []Atomic{String("k1")}}),
+		b.EndElement(),
+		b.StartElement("", "b", "", nil),
+		b.Attribute("", "refs", "", "k1 k2"),
+		b.SetAttributeType("", "refs", NodeType{Type: TypeIDREFS, Kind: ValueTyped, Value: []Atomic{String("k1"), String("k2")}}),
+		b.Attribute("", "plain", "", "k1"),
+		b.EndElement(),
+		b.EndElement(),
+	}
+	for i, err := range steps {
+		if err != nil {
+			t.Fatal(i, err)
+		}
+	}
+	d, err := b.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for src, want := range map[string]string{
+		`name(id('k1'))`:     `"a"`,
+		`count(id('k2'))`:    `0`,
+		`idref('k1')/name()`: `"refs"`,
+		`r/b/@refs instance of attribute(*, xs:IDREFS)`: `true`,
+	} {
+		e, err := Compile(src, CompileOptions{})
+		if err != nil {
+			t.Fatal(src, err)
+		}
+		v, err := e.Evaluate(context.Background(), d.Root(), EvalOptions{})
+		if err != nil || show(v) != want {
+			t.Errorf("%s: %s %v, want %s", src, show(v), err, want)
+		}
 	}
 }

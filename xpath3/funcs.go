@@ -95,8 +95,8 @@ func constructorFunction(t Type, ns nsLookup) *builtin {
 
 func constructorResult(t Type) seqType {
 	switch {
-	case t >= typeNMTOKENS && t <= typeENTITIES:
-		return seqType{kind: ikAtomic, atomic: map[Type]Type{typeNMTOKENS: TypeNMTOKEN, typeIDREFS: TypeIDREF, typeENTITIES: TypeENTITY}[t], occ: '*'}
+	case t >= TypeNMTOKENS && t <= TypeENTITIES:
+		return seqType{kind: ikAtomic, atomic: map[Type]Type{TypeNMTOKENS: TypeNMTOKEN, TypeIDREFS: TypeIDREF, TypeENTITIES: TypeENTITY}[t], occ: '*'}
 	case t == typeNumeric:
 		return seqType{kind: ikAtomic, atomic: TypeAnyAtomic, occ: '?'}
 	}

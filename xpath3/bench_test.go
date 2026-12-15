@@ -131,3 +131,41 @@ func BenchmarkAssertion(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkTypeAlternative: pełny koszt jednej oceny testu xs:alternative, tak jak płaci go walidator dla
+// każdego elementu: budowa drzewa z elementu i trzech atrybutów przez Builder, potem ocena.
+func BenchmarkTypeAlternative(b *testing.B) {
+	e, err := Compile(`@kind = 'circle' and not(@side)`, CompileOptions{Language: LanguageXSDTypeAlternative})
+	if err != nil {
+		b.Fatal(err)
+	}
+	build := func() *Node {
+		bld := NewBuilder(BuildOptions{ElementRoot: true})
+		bld.StartElement("urn:x", "shape", "", nil)
+		bld.Attribute("", "kind", "", "circle")
+		bld.Attribute("", "radius", "", "3")
+		bld.Attribute("", "unit", "", "mm")
+		bld.EndElement()
+		d, err := bld.Document()
+		if err != nil {
+			b.Fatal(err)
+		}
+		return d.Root()
+	}
+	ctx := context.Background()
+	opts := EvalOptions{MaxSteps: 1_000_000, MaxSequence: 10_000, MaxStringLength: 1 << 20}
+	b.Run("build", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			build()
+		}
+	})
+	b.Run("build+evaluate", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			if v, err := e.EvaluateBool(ctx, build(), opts); err != nil || !v {
+				b.Fatal(v, err)
+			}
+		}
+	})
+}

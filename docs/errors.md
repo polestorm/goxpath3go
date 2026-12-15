@@ -41,6 +41,7 @@ Conditions that the recommendations leave to the implementation have these codes
 | `xpath3-limit-regex` | `CodeLimitRegex` | a regular expression is too large for the engine after its quantifiers are expanded (a counted repetition above 1000 that holds a capturing group, or a program above about a million instructions); with the build tag `goregexgo`: matching the expression against the input needs more work than the engine allows |
 | `xpath3-regex-back-reference` | `CodeRegexBackReference` | a valid regular expression uses a back-reference (`\1`), which the linear-time engine does not support |
 | `xpath3-limit-call-depth` | `CodeLimitCallDepth` | function calls are nested deeper than `EvalOptions.MaxCallDepth` (default 512) |
+| `xpath3-limit-text` | `CodeLimitText` | the text and attribute values given to a `Builder` are longer than `BuildOptions.MaxText` (no limit by default) |
 | `xpath3-limit-nodes` | `CodeLimitNodes` | a document has more nodes than `MaxNodes` (default 2 000 000) |
 | `xpath3-limit-tree-depth` | `CodeLimitTreeDepth` | the elements of a document are nested deeper than `MaxDepth` (default 512, the same as the reader used by `Parse`), or JSON read by `parse-json` or a value written by `serialize` is nested deeper than 512 |
 

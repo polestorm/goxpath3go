@@ -1,6 +1,9 @@
 package xpath3
 
-import "strconv"
+import (
+	"errors"
+	"strconv"
+)
 
 // NamespaceErrors is the namespace of the error codes that the W3C recommendations define (err:XPTY0004).
 const NamespaceErrors = "http://www.w3.org/2005/xqt-errors"
@@ -45,6 +48,9 @@ const (
 	CodeLimitCallDepth = "xpath3-limit-call-depth"
 	// CodeLimitNodes: a document has more nodes than MaxNodes.
 	CodeLimitNodes = "xpath3-limit-nodes"
+	// CodeLimitText: the text nodes and attribute values of a document built by a Builder are together
+	// longer than BuildOptions.MaxText.
+	CodeLimitText = "xpath3-limit-text"
 	// CodeLimitTreeDepth: the elements of a document are nested deeper than MaxDepth, or JSON read by
 	// fn:parse-json or a value written by fn:serialize is nested deeper than DefaultMaxTreeDepth.
 	CodeLimitTreeDepth = "xpath3-limit-tree-depth"
@@ -96,3 +102,19 @@ func ownErr(code, msg string) *Error {
 }
 
 func buildErr(code, msg string) *Error { return ownErr(code, msg) }
+
+// IsLimit reports whether err is, or wraps, an Error for a limit of this package (one of the CodeLimit
+// constants): the expression, the evaluation or the document was too large, which says nothing about whether
+// the expression is right or what its result would be. A canceled context is not a limit (CodeCanceled).
+func IsLimit(err error) bool {
+	var e *Error
+	if !errors.As(err, &e) || e.Space != "" {
+		return false
+	}
+	switch e.Code {
+	case CodeLimitExprDepth, CodeLimitSteps, CodeLimitSequence, CodeLimitRegex, CodeLimitString,
+		CodeLimitCallDepth, CodeLimitNodes, CodeLimitText, CodeLimitTreeDepth:
+		return true
+	}
+	return false
+}

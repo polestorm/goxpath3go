@@ -61,7 +61,7 @@ func init() {
 		f := findBuiltin(name, int(ar.i))
 		if f == nil && name.Space == NamespaceXS && ar.i == 1 {
 			if typ, ok := typeByName[name.Local]; ok && typ != TypeAnyAtomic && typ != TypeNOTATION &&
-				(typ.atomic() || typ >= typeNMTOKENS && typ <= typeENTITIES || typ == typeNumeric || typ == typeError) {
+				(typ.atomic() || typ >= TypeNMTOKENS && typ <= TypeENTITIES || typ == typeNumeric || typ == typeError) {
 				f = constructorFunction(typ, s.ns)
 			}
 		}

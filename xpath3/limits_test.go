@@ -3,6 +3,7 @@ package xpath3
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -223,7 +224,8 @@ func TestTextCountsAsSteps(t *testing.T) {
 		if got := code(err); got != CodeLimitSteps {
 			t.Errorf("%s: got %q, want %s", src, got, CodeLimitSteps)
 		}
-		if took := time.Since(start); took > 10*time.Second {
+		// pod detektorem wyścigów czas nic nie mówi (kilkanaście razy wolniej)
+		if took := time.Since(start); took > 10*time.Second && !raceEnabled {
 			t.Errorf("%s: stopped only after %v", src, took)
 		}
 	}
@@ -234,5 +236,64 @@ func TestTextCountsAsSteps(t *testing.T) {
 	}
 	if _, steps, err := e.evaluate(context.Background(), nil, EvalOptions{}); err != nil || steps > 1_000_000 {
 		t.Errorf("short strings: %d steps, %v", steps, err)
+	}
+}
+
+// REQ: SAFE-012
+func TestBuilderTextLimit(t *testing.T) {
+	b := NewBuilder(BuildOptions{MaxText: 10})
+	if err := b.StartElement("", "r", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Attribute("", "a", "", "12345"); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Text("12345"); err != nil {
+		t.Fatal(err)
+	}
+	err := b.Text("6")
+	if code(err) != CodeLimitText || !IsLimit(err) {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := b.Document(); code(err) != CodeLimitText {
+		t.Fatalf("Document: %v", err)
+	}
+}
+
+// REQ: API-010
+func TestIsLimitAndEffectiveBoolean(t *testing.T) {
+	e, err := Compile(`count(1 to 1000000)`, CompileOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.EvaluateBool(context.Background(), nil, EvalOptions{MaxSteps: 10})
+	if !IsLimit(err) || !IsLimit(fmt.Errorf("wrapped: %w", err)) {
+		t.Errorf("limit not recognized: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err = e.EvaluateBool(ctx, nil, EvalOptions{}); IsLimit(err) || err == nil {
+		t.Errorf("canceled: %v", err)
+	}
+	if IsLimit(nil) || IsLimit(xerr("FORG0006", "x")) || IsLimit(errors.New("xpath3-limit-steps")) {
+		t.Error("IsLimit accepts what is not a limit")
+	}
+	for src, want := range map[string]string{
+		`()`: "false", `0`: "false", `'a'`: "true", `''`: "false", `xs:double('NaN')`: "false",
+		`(1, 2)`: "FORG0006", `1 = 1`: "true", `xs:date('2026-01-01')`: "FORG0006",
+	} {
+		e, err := Compile(src, CompileOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		if v, err := e.EvaluateBool(context.Background(), nil, EvalOptions{}); err != nil {
+			got = code(err)
+		} else {
+			got = fmt.Sprint(v)
+		}
+		if got != want {
+			t.Errorf("%s: %s, want %s", src, got, want)
+		}
 	}
 }

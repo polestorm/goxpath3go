@@ -63,9 +63,11 @@ const (
 	TypeAnyType
 	TypeAnySimpleType
 	TypeUntyped
-	typeNMTOKENS
-	typeIDREFS
-	typeENTITIES
+	// TypeNMTOKENS, TypeIDREFS and TypeENTITIES are the built-in list types; like the three above they
+	// are only type annotations of nodes.
+	TypeNMTOKENS
+	TypeIDREFS
+	TypeENTITIES
 	typeError
 	numTypes
 )
@@ -126,9 +128,9 @@ var typeTable = [numTypes]typeInfo{
 	TypeAnyType:            {"anyType", TypeInvalid},
 	TypeAnySimpleType:      {"anySimpleType", TypeAnyType},
 	TypeUntyped:            {"untyped", TypeAnyType},
-	typeNMTOKENS:           {"NMTOKENS", TypeAnySimpleType},
-	typeIDREFS:             {"IDREFS", TypeAnySimpleType},
-	typeENTITIES:           {"ENTITIES", TypeAnySimpleType},
+	TypeNMTOKENS:           {"NMTOKENS", TypeAnySimpleType},
+	TypeIDREFS:             {"IDREFS", TypeAnySimpleType},
+	TypeENTITIES:           {"ENTITIES", TypeAnySimpleType},
 	typeError:              {"error", TypeAnySimpleType},
 }
 

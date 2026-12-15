@@ -779,11 +779,11 @@ func castSequence(v Sequence, t Type, optional bool, ns nsLookup) (Sequence, *Er
 			return nil, err
 		}
 		return Sequence{r}, nil
-	case typeNMTOKENS, typeIDREFS, typeENTITIES:
+	case TypeNMTOKENS, TypeIDREFS, TypeENTITIES:
 		if !a.typ.isStringLike() {
 			return nil, castNotAllowed(a.typ, t)
 		}
-		item := map[Type]Type{typeNMTOKENS: TypeNMTOKEN, typeIDREFS: TypeIDREF, typeENTITIES: TypeENTITY}[t]
+		item := map[Type]Type{TypeNMTOKENS: TypeNMTOKEN, TypeIDREFS: TypeIDREF, TypeENTITIES: TypeENTITY}[t]
 		fields := xmlFields(a.s)
 		if len(fields) == 0 {
 			return nil, castErr(a, t)

@@ -2,7 +2,7 @@
 
 XPath 3.1 in pure Go: the data model (XDM 3.1), a parser of the whole XPath 3.1 grammar, an interpreter and the
 function library (Functions and Operators 3.1), written from the W3C recommendations on top of the XML reader of
-[goxmlgo](https://github.com/polestorm/goxmlgo). No cgo; the dependencies are goxmlgo and, for the optional regular expression engine behind the build tag `goregexgo`, [goregexgo](https://github.com/polestorm/goregexgo).
+[goxmlgo](https://github.com/polestorm/goxmlgo). No cgo; the dependencies are goxmlgo and, for the optional regular expression engine behind the build tag `goregexgo`, [goregexgo](https://github.com/polestorm/goregexgo). Without that tag no code of goregexgo is compiled into a program: it is listed in `go.mod` only (`go list -deps ./xpath3` does not name it).
 
 | XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
 |---|---:|---:|---:|---:|---:|
@@ -27,7 +27,8 @@ knroy/go-xml evaluates `//name` and `count(//item)` about ten times faster than 
 noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
-**Not released yet**: there is no tagged version. The release waits for the fuzzing campaign.
+**Work in progress, not released yet**: there is no tagged version and the API may still change. The release
+waits for the fuzzing campaign.
 
 ## Why goxpath3go
 
