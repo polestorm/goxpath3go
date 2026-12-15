@@ -28,7 +28,7 @@ z datą, decyzję przenosimy do ADR.
    Licenses described at: http://www.w3.org/Consortium/Legal/2008/04-testsuite-copyright”. Zapisane w `NOTICE`;
    zestawu nie trzymamy w repozytorium, tylko manifest. Zamknięte.)*
 7. **Kody błędów**: kody W3C (`XPTY0004` itd.) jako stałe kody biblioteki — propozycja w `docs/brief.md`.
-   *(2026-12-14: propozycja w ADR 0001 pkt 10, czeka na przegląd ADR.)*
+   *(2026-12-14: propozycja w ADR 0001 pkt 10; ADR 0001 przyjęty. Zamknięte.)*
 8. **Wyrażenia regularne: własny silnik tutaj, wspólna biblioteka rodziny (`goregexgo`), czy tłumaczenie na
    `regexp`?** Właściciel, 2026-12-14: „do tego jeszcze wrócimy, bo należy sprawdzić, czy już jakiegoś nie mamy
    swojego w innych projektach go*go, [i] zastanowić się, czy nie jest to biblioteka, która mogłaby być
@@ -74,7 +74,10 @@ z datą, decyzję przenosimy do ADR.
    pozostałych; szybkość na poziomie `regexp` realna, poziom RE2 wymaga leniwego automatu deterministycznego
    i filtrów literałów; odmiany XSD i XPath na start, Perl/ECMAScript to osobny zakres; walidacja: testy różnicowe
    i fuzzing względem `regexp`, testy QT3, zestaw testów XSD. Rekomendacja sesji: wariant (a), osobne repozytorium
-   od początku. **Decyzja właściciela otwarta.**)*
+   od początku.)*
+   *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: rozstrzyga pkt 13
+   i ADR 0006. Silnikiem domyślnym zostaje `regexp` co najmniej do v0.1.0; zmiana domyślnego dopiero po kampanii
+   fuzzingu goregexgo. Zamknięte.)*
 9. **Kolacja UCA bez UCA**: F&O 5.3.3 wymaga rozpoznania URI rodziny `http://www.w3.org/2013/collation/UCA`;
    przy `fallback=yes` (domyślnie) wolno użyć innej kolacji. Czym zastępujemy na start: kolacją punktów kodowych?
    W QT3: 17 przypadków `simple-uca-fallback`, 31 `advanced-uca-fallback`.
@@ -98,6 +101,8 @@ z datą, decyzję przenosimy do ADR.
     arytmetyka na `xs:double`, porównania), a wyrażenie dalej używa funkcji i sekwencji 3.1, więc goxpathgo go nie
     zastąpi; szacunek kilkaset wierszy, bez pomiaru. Decyzja odłożona do goxslt3go; arkusze w całości 1.0 obsługuje
     goxsltgo.)*
+    *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: odłożone do goxslt3go,
+    jedynego odbiorcy tego trybu; przed v0.1.0 nie ma tu nic do zrobienia. Zamknięte w tym projekcie.)*
 12. **Wersja Unicode i XSD**: tablice Unicode z biblioteki standardowej Go (wersja zależy od wersji Go) czy
     własne, przypięte (determinizm między wersjami Go)? Typy według XSD 1.0 czy 1.1 (F&O: zależne od
     implementacji; propozycja 1.1)?
@@ -109,8 +114,10 @@ z datą, decyzję przenosimy do ADR.
     przy każdym wydaniu Unicode, powielenie kategorii z biblioteki standardowej. Konsumenci: goxsdgo (ma własne
     wygenerowane tablice w `internal/regex`), goxpath3go, goxslt3go, ewentualne goregexgo, prawdopodobnie gomdgo
     (niesprawdzone). Skłonność sesji: osobne `gounicodego`, bez blokowania etapu 1, który używa pakietu `unicode`
-    z Go za warstwą wewnętrzną. **Decyzja właściciela otwarta.** Typy XSD 1.0 czy 1.1: bez odpowiedzi, etap 1
-    przyjmuje 1.1.)*
+    z Go za warstwą wewnętrzną. Typy XSD 1.0 czy 1.1: etap 1 przyjmuje 1.1.)*
+    *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: osobne `gounicodego`,
+    wybierane przy kompilacji (opt-in), po v0.1.0, bez blokowania wydania; typy według XSD 1.1. ADR 0009.
+    Zamknięte.)*
 13. **Własne `goregexgo` i `gounicodego` obok wersji z Go** (decyzja właściciela z 2026-12-14, do pkt 8 i 12):
     „Możemy dla uproszczenia początkowego rozwoju zastosować wbudowane w Go wersje i jednocześnie rozwijać własne
     *unicode i *regex (na razie jako opt-in, później jako opt-out); i dać możliwość podczas kompilacji zdecydowania,
@@ -132,6 +139,8 @@ z datą, decyzję przenosimy do ADR.
     czytające [encje] zewnętrzne można by wprowadzić jako opt-in”). Domyślnie zostaje błąd `FODC0006`. Do
     ustalenia kształt: funkcja wywołującego, która daje oktety encji o danym URI (jak `EvalOptions.Text`), co
     wymaga też takiej możliwości w czytniku goxmlgo (prośba do jego sesji).
+    *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: po v0.1.0, w kształcie
+    opisanym wyżej; domyślnie zostaje `FODC0006`. ADR 0005, dopisek na końcu. Zamknięte.)*
 16. **Zależność od goregexgo** (2026-12-14, ADR 0006 pkt 3): wariant silnika za znacznikiem `goregexgo` buduje
     się dziś tylko w przestrzeni roboczej Go z kopią `../goregexgo`; `go.mod` go nie wymienia. Zostawić tak do
     pierwszego tagu goregexgo (propozycja), czy dodać `require` z pseudowersją już teraz?
@@ -145,14 +154,15 @@ z datą, decyzję przenosimy do ADR.
     przechodzi przez limit miliona, byłoby ich więcej); (c) dodać licznik sumy pamięci (`MaxMemory`), co wymaga
     doliczania przy każdej alokacji sekwencji, map i napisów; (d) zmniejszyć wartość atomową (dziś ok. 72 bajty
     plus interfejs), co obniża pamięć kilkukrotnie, ale jest dużą zmianą modelu.
-
-## 18. Wersja Unicode przy nowszym Go (2026-12-15)
-
-Po upublicznieniu CI ruszyło pierwszy raz i pokazało, że Go „stable” ma Unicode 17.0.0, a nasze tablice
-(normalizacja w `internal/xnorm`, bloki w `internal/xregex`) są z 15.0.0, jak Go 1.26. Testy wersji wymagały
-równości i padały. Zmienione (interpretacja Claude'a, do potwierdzenia): tablice są przypięte do wersji Unicode
-z Go 1.26 (wersja z `go.mod`), a test tylko odnotowuje różnicę. Skutek: normalizacja i bloki nie zależą od wersji
-Go, ale kategorie znaków (`\p{L}`, wielkość liter) pochodzą z pakietu `unicode` i przy nowszym Go są z nowszego
-Unicode. Do decyzji: (a) zostawić tak, (b) przejść w całości na własne tablice (`gounicodego`, pkt 13), żeby wynik
-nie zależał od wersji Go.
-
+    *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: wariant (a) na v0.1.0;
+    wariant (c) `MaxMemory` do rozważenia po v0.1.0, bo bezpieczeństwo to pierwszy priorytet rodziny. ADR 0008
+    pkt 4. Zamknięte.)*
+18. **Wersja Unicode przy nowszym Go** (2026-12-15): po upublicznieniu CI ruszyło pierwszy raz i pokazało, że Go
+    „stable” ma Unicode 17.0.0, a nasze tablice (normalizacja w `internal/xnorm`, bloki w `internal/xregex`) są
+    z 15.0.0, jak Go 1.26. Testy wersji wymagały równości i padały. Zmienione przez Claude'a: tablice przypięte do
+    wersji Unicode z Go 1.26 (wersja z `go.mod`), a test tylko odnotowuje różnicę. Skutek: normalizacja i bloki nie
+    zależą od wersji Go, ale kategorie znaków (`\p{L}`, wielkość liter) pochodzą z pakietu `unicode` i przy nowszym
+    Go są z nowszego Unicode. Do decyzji: (a) zostawić tak, (b) przejść w całości na własne tablice (`gounicodego`,
+    pkt 13), żeby wynik nie zależał od wersji Go.
+    *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: wariant (a); pełny
+    determinizm przyjdzie z `gounicodego` (pkt 12). ADR 0009. Zamknięte.)*

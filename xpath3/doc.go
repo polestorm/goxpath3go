@@ -28,7 +28,8 @@
 // expression, the work of an evaluation, the length of a sequence and of a string, the depth of function
 // calls and the size of a document are limited, and the context given to Evaluate cancels an evaluation.
 // The default limits bound the time of an evaluation, not its memory: a caller that evaluates expressions
-// from an untrusted source should lower EvalOptions.MaxSteps, MaxSequence and MaxStringLength.
+// from an untrusted source should lower EvalOptions.MaxSteps, MaxSequence and MaxStringLength, for example to
+// 1,000,000 steps, 10,000 items and 1 MiB for assertions of a schema.
 //
 // # XPath 2.0 and XML Schema 1.1
 //

@@ -16,8 +16,9 @@ z 2026-12-15: jeden pakiet z opcjami, bez osobnego pakietu XPath 2.0. Silnik wyr
 domyślny na `regexp` i `goregexgo` za znacznikiem budowania (ADR 0006, przyjęta); `go.mod` wymaga goregexgo v0.1.0.
 Repozytorium: publiczne od 2026-12-15 jako praca w toku, bez tagu; moduł `github.com/polestorm/goxpath3go`, pakiet
 `xpath3`; commit i push na prośbę właściciela. Przed v0.1.0: wynik kampanii fuzzingu na `1defa11` (pgx1), powtórka
-pomiarów porównawczych na czystym commicie, dziennik testów, zgoda właściciela na podpisany tag. Otwarte pytania:
-`docs/adr/open-questions.md` pkt 15 (encje zewnętrzne w `parse-xml`), 17 (budżet pamięci), 18 (wersja Unicode).
+pomiarów porównawczych na czystym commicie, dziennik testów, zgoda właściciela na podpisany tag. Wszystkie
+pytania z `docs/adr/open-questions.md` są zamknięte; na po v0.1.0 odłożone: encje zewnętrzne w `parse-xml` (pkt 15),
+`MaxMemory` (pkt 17), `gounicodego` (pkt 12, ADR 0009).
 
 Zestaw QT3 leży poza gitem: `go -C tools/qt3fetch run . fetch -root ../../testdata/qt3`. Przed zakończeniem pracy
 nad kodem: `go test ./xpath3` oraz

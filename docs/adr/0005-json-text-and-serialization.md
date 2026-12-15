@@ -102,3 +102,9 @@ zostawiają wybór implementacji, w kilku tekst normatywny i zestaw QT3 się roz
 `internal/xnorm`), plik zgodności normalizacji Unicode 15.0.0 w całości, QT3 (`docs/test-log.md`). Nie mierzono
 czasu ani pamięci czytnika JSON i serializatora; nie sprawdzano metody `xml` z wersją 1.1 poza odwołaniami
 znakowymi i odwiązywaniem prefiksów.
+
+## Dopisek 2026-12-15: encje zewnętrzne w `parse-xml`
+
+Decyzja właściciela (`open-questions.md` pkt 15, przekazana przez sesję XSLT): opcja powstaje po v0.1.0. Domyślnie
+zostaje `FODC0006`. Kształt: funkcja wywołującego dająca oktety encji o danym URI, jak `EvalOptions.Text`; wymaga
+to takiej możliwości w czytniku goxmlgo (prośba do jego sesji, gdy przyjdzie czas).

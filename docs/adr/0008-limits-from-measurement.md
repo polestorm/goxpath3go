@@ -1,8 +1,8 @@
 # ADR 0008: limity po pomiarze, krok obejmuje tekst
 
 Status: **przyjęta w części o czasie** (etap 5 zlecony przez właściciela 2026-12-15, wybór szczegółów zostawiony
-wykonawcy, tak jak w goxpathgo ADR 0004); **część o pamięci (pkt 4) to propozycja** i pytanie do właściciela
-(`open-questions.md` pkt 17). Uzupełnia ADR 0002 pkt 6, którego wartości były tymczasowe.
+wykonawcy, tak jak w goxpathgo ADR 0004); **część o pamięci (pkt 4) przyjęta** 2026-12-15 (wariant (a)
+z `open-questions.md` pkt 17, odpowiedź właściciela przekazana przez sesję XSLT). Uzupełnia ADR 0002 pkt 6, którego wartości były tymczasowe.
 
 ## Decyzja
 
@@ -21,8 +21,8 @@ wykonawcy, tak jak w goxpathgo ADR 0004); **część o pamięci (pkt 4) to propo
    na sprzęcie odniesienia, ale **pamięć do ok. 0,9 GB**, bo element sekwencji to wartość atomowa w interfejsie
    (ok. 100 bajtów), a limit dotyczy jednej sekwencji, nie sumy. To więcej niż budżet 64 MB z goxpathgo, gdzie
    elementem zbioru jest wskaźnik. Wywołujący, który ocenia niezaufane wyrażenia (walidator XSD 1.1), powinien
-   ustawić limity niżej; propozycja dla asercji: `MaxSteps` 1 000 000, `MaxSequence` 10 000, `MaxStringLength`
-   1 MiB. Czy zmienić wartości domyślne albo dodać limit sumy pamięci, rozstrzyga właściciel.
+   ustawić limity niżej; zalecenie dla asercji: `MaxSteps` 1 000 000, `MaxSequence` 10 000, `MaxStringLength`
+   1 MiB. Limit sumy pamięci (`MaxMemory`) jest do rozważenia po v0.1.0.
 
 ## Pomiar
 

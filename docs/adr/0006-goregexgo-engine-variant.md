@@ -2,7 +2,9 @@
 
 Status: **przyjęta** 2026-12-15 (propozycja z 2026-12-14): właściciel zgodził się, żeby goregexgo zostało
 w `go.mod`, choć odbiorcy (goxsdgo) zobaczą je na liście modułów. Kod wariantu jest za znacznikiem budowania
-i bez niego nie trafia do binarki (pkt 3). Wariant wymaga goregexgo z wywołaniami `*Steps`
+i bez niego nie trafia do binarki (pkt 3). Silnikiem domyślnym zostaje `regexp` co najmniej do v0.1.0;
+zmiana domyślnego dopiero po kampanii fuzzingu goregexgo (decyzja właściciela z 2026-12-15 przekazana przez sesję
+XSLT, `open-questions.md` pkt 8). Wariant wymaga goregexgo z wywołaniami `*Steps`
 (od commitu `b884bdf` z 2026-12-14; ostatnio sprawdzony `a5f6397`). Od `1fd3de3` krok silnika nie mierzy już
 czasu (przejścia odczytane z tablicy kosztują tyle co wyliczone), więc limit jest ostrożniejszy, nigdy luźniejszy.
 
