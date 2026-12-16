@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
+
+## v0.1.0 (2026-12-16)
+
+The first release. Library code as of commit `1defa11`; the entries below record how it was built, stage by
+stage. Before the release (2026-12-16): fuzzing of the release code, 24 core hours for each of the six fuzzers on
+linux/arm64, no failure (docs/test-log.md); the comparison with the other libraries repeated on the release
+commit (docs/results/compare.md).
 
 Stage 1 (2026-12-14): the data model (`Parse`, `ReadDocument`, `FromTree`, `Builder`), atomic values and casts
 except dates and durations, the parser of the XPath 3.1 grammar, the interpreter (paths, sequences, comparisons,

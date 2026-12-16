@@ -64,6 +64,10 @@ What the selection means for the numbers:
   few selected cases that need one fail for every candidate.
 - speedata/goxpath cannot be given an absent context item; for cases without a source it gets the document node
   of `<empty/>`.
+- The outcome of a few cases of speedata/goxpath changes from one run to the next: they compare maps with
+  `deep-equal` (for example `fn-parse-json-008` and `fn-parse-json-009`), and which of them pass differs between
+  runs of the same versions. Its count therefore moves by about one (17 167 on 2026-12-15, 17 168 on
+  2026-12-16). The other candidates gave the same outcome for every case in both runs.
 - goxpath3go was developed against this suite, so its score is in part by construction. The other libraries
   publish their own QT3 results, measured with their own runners.
 

@@ -120,3 +120,59 @@ normalization and serialization" (the next commit after `c325490`).
 | 2026-12-15 | working tree on `2e9d20c` with the XPath 2.0 mode (ADR 0007) | QT3 at `201a6e4`, the test cases for XPath 2.0 run with `LanguageXPath20` | 15 172 pass, 26 fail, 16 623 skipped, as `testdata/qt3/known-xpath20.tsv` (`docs/results/qt3-run-2026-12-15-xpath20.tsv`); the default mode unchanged at 21 636 / 72 / 10 113 | `go -C tools/qt3run run . -root ../../testdata/qt3 -xpath20 -known ../../testdata/qt3/known-xpath20.tsv -check` |
 | 2026-12-15 | working tree on `2e9d20c` (before typed nodes) | comparison with speedata/goxpath v1.0.23, knroy/go-xml v1.8.1 and lestrrat-go/helium v0.12.0: agreement on 19 872 selected QT3 cases, speed (20 runs), size; owner's Mac (Apple M4) on AC power, short tests of this session ran during the measurement | goxpath3go 19 815 passed, no panic, timeout or crash in any library; all numbers in `docs/results/compare.md` | `go -C tools/compare run . -root ../../testdata/qt3 -out ../../docs/results -runs 20 all` (docs/methodology.md) |
 | 2026-12-15 | working tree on `2e9d20c` | benchmarks of compilation and evaluation, 5 runs; `BenchmarkAssertion` measured separately after typed nodes were added | medians in docs/testing.md, raw output `docs/results/bench-2026-12-15.txt` | `go test ./xpath3 -run '^$' -bench . -count 5` |
+
+## Release candidate v0.1.0
+
+The library code of `9533ff7` (the candidate) is that of `1defa11`: the two commits after it change only
+comments, documentation and one example. `4640663` is older: `1defa11` added the API for schema validators
+(`EffectiveBoolean`, `EvaluateBool`, `IsLimit`, `BuildOptions.MaxText`, changes to `SetAttributeType`) to the library code.
+
+### Fuzzing
+
+Two campaigns on the fuzzing stations, built with coverage instrumentation (`go test -c -fuzz=Fuzz`; every log
+starts with `gathering baseline coverage`), Go 1.26.6, all six fuzzers at once. Core hours count every
+fuzzer separately; on pgx1 only its 10 fast cores count, so 18 processes give wall clock × processes × 10/18.
+New inputs are the entries the fuzzer added to its cache; no failure was found, so no input went to
+`testdata/fuzz`, and the caches were deleted after the campaign.
+
+`4640663` on M5 Pro (darwin/arm64, Apple M5 Pro), 2026-12-15 19:11 to 2026-12-16 07:11, 12 h wall clock,
+2 processes per fuzzer (12 in all):
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 12 h | 2 | 24 | 1 905 562 010 | 1 219 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 12 h | 2 | 24 | 1 724 018 876 | 10 016 | 0 |
+| `FuzzJSON` (`./xpath3`) | 12 h | 2 | 24 | 1 966 657 546 | 500 | 0 |
+| `FuzzParseDocument` (`./xpath3`) | 12 h | 2 | 24 | 1 922 161 066 | 1 066 | 0 |
+| `FuzzString` (`./internal/xnorm`) | 12 h | 2 | 24 | 2 678 389 372 | 145 | 0 |
+| `FuzzTranslate` (`./internal/xregex`) | 12 h | 2 | 24 | 4 608 341 121 | 2 412 | 0 |
+
+`1defa11` on pgx1 (linux/arm64, GB10), 2026-12-15 21:45 to 2026-12-16 12:09, 14.4 h wall clock, 3 processes per
+fuzzer (18 in all):
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 14.4 h | 3 | 24 | 3 263 338 124 | 1 315 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 14.4 h | 3 | 24 | 3 067 009 540 | 10 864 | 0 |
+| `FuzzJSON` (`./xpath3`) | 14.4 h | 3 | 24 | 3 419 204 299 | 505 | 0 |
+| `FuzzParseDocument` (`./xpath3`) | 14.4 h | 3 | 24 | 1 978 033 734 | 1 021 | 0 |
+| `FuzzString` (`./internal/xnorm`) | 14.4 h | 3 | 24 | 4 378 751 709 | 151 | 0 |
+| `FuzzTranslate` (`./internal/xregex`) | 14.4 h | 3 | 24 | 6 211 940 304 | 2 605 | 0 |
+
+On the library code of the candidate (`1defa11`): 24 core hours per fuzzer (144 for the six), 22.3 billion
+executions, no failure, 14.4 h of wall clock. With the campaign on `4640663`: 48 core hours per fuzzer, 37.1
+billion executions.
+
+### Test runs
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-16 | `9533ff7`, clean tree | comparison with speedata/goxpath v1.0.23, knroy/go-xml v1.8.1 and lestrrat-go/helium v0.12.0: agreement on 19 872 selected QT3 cases, speed (20 runs), size; owner's Mac (Apple M4) on AC power, other sessions open but none running tests during the comparison | goxpath3go 19 815 passed, no panic, timeout or crash in any library; speedata/goxpath 17 168 (one more than on 2026-12-15, see docs/methodology.md); all numbers in `docs/results/compare.md` | `go -C tools/compare run . -root ../../testdata/qt3 -out ../../docs/results -runs 20 all` (docs/methodology.md) |
+| 2026-12-16 | `9533ff7`, clean tree | benchmarks of compilation and evaluation, 5 runs, owner's Mac (Apple M4) on AC power, 15:42 to 15:46, other sessions open but no tests running; an earlier attempt at 14:49 ran during tests of another session and was discarded | medians within noise of 2026-12-15 (docs/testing.md); raw output `docs/results/bench-2026-12-16.txt` | `go test ./xpath3 -run '^$' -bench . -count 5` |
+
+## v0.1.0 (2026-12-16)
+
+Released from the commit that follows `9533ff7` (documentation only); tag `v0.1.0`, signed. The library code is that
+of `1defa11`, fuzzed as recorded above. Checked on the release tree on 2026-12-16: `gofmt`, `go vet ./...`,
+`go test ./...` pass; QT3 `-check` 21 636 pass, 72 fail, 10 113 skipped, as `known.tsv`; QT3 `-xpath20 -check`
+15 172 pass, 26 fail, 16 623 skipped, as `known-xpath20.tsv` (docs/conformance.md).

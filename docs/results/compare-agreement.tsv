@@ -1,5 +1,5 @@
-# goxpath3go tools/compare; date 2026-12-15; commit 2e9d20c+dirty; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at 2e9d20c+dirty
+# goxpath3go tools/compare; date 2026-12-16; commit 9533ff7; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at 9533ff7
 # module github.com/polestorm/goxmlgo v0.6.0
 # module github.com/speedata/goxpath v1.0.23
 # module github.com/speedata/goxml v1.0.12
@@ -36,7 +36,7 @@
 # panic (recovered); timeout (no result of one evaluation in 10s); crash (the process did not survive the
 # case: fatal error of the Go runtime such as stack overflow, or heap above 4096 MiB)
 # total goxpath3go: pass 19815 fail 17 error 40 panic 0 timeout 0 crash 0
-# total speedata/goxpath: pass 17167 fail 2129 error 576 panic 0 timeout 0 crash 0
+# total speedata/goxpath: pass 17168 fail 2128 error 576 panic 0 timeout 0 crash 0
 # total knroy/go-xml: pass 19843 fail 13 error 16 panic 0 timeout 0 crash 0
 # total lestrrat-go/helium: pass 19835 fail 30 error 7 panic 0 timeout 0 crash 0
 test_set	case	goxpath3go	speedata/goxpath	knroy/go-xml	lestrrat-go/helium
@@ -6207,8 +6207,8 @@ fn/parse-json.xml	fn-parse-json-004	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-005	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-006	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-007	pass	pass	pass	pass
-fn/parse-json.xml	fn-parse-json-008	pass	pass	pass	pass
-fn/parse-json.xml	fn-parse-json-009	pass	fail	pass	pass
+fn/parse-json.xml	fn-parse-json-008	pass	fail	pass	pass
+fn/parse-json.xml	fn-parse-json-009	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-010	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-038	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-039	pass	pass	pass	pass
@@ -6231,7 +6231,7 @@ fn/parse-json.xml	fn-parse-json-062	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-063	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-064	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-065	pass	pass	pass	pass
-fn/parse-json.xml	fn-parse-json-066	pass	fail	pass	pass
+fn/parse-json.xml	fn-parse-json-066	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-101	error	error	error	error
 fn/parse-json.xml	fn-parse-json-102	error	error	error	error
 fn/parse-json.xml	fn-parse-json-103	error	error	error	error

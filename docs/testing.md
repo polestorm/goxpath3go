@@ -47,6 +47,27 @@ pomiar trzeba powtórzyć na commicie wydania). W skrócie: zgodność na 19 872
 wyrażeń: goxpath3go 848 µs, speedata 961 µs, knroy 1,01 ms, helium 1,72 ms; `//name` i `count(//item)` liczymy
 ok. 10 razy wolniej niż knroy/go-xml (1,9 ms wobec 0,18 ms), a dokument czytamy 2 razy wolniej niż helium.
 
+## Benchmarki biblioteki, powtórka na commicie `9533ff7` (2026-12-16)
+
+To samo polecenie, czyste drzewo na `9533ff7`, Apple M4 na zasilaczu, 5 przebiegów, 15:42–15:46, obciążenie
+1-minutowe ok. 3,7 (inne sesje otwarte, bez testów); surowy wynik: `docs/results/bench-2026-12-16.txt`. Mediany
+różnią się od tabeli z 2026-12-15 o −15% do +14%, w większości o mniej niż 5%; kierunek nie jest stały, więc
+to szum, a tabela wyżej zostaje aktualna. Przykłady: ocena `@a lt @b` 254 ns, asercja XSD 1.1 na atrybutach
+`xs:integer` 207 ns, budowa i ocena alternatywy typu 597 ns, czytanie dokumentu 1000 pozycji 408 µs. Pierwsza
+próba tego dnia (14:49–14:53) trafiła na testy innej sesji (obciążenie do 10) i dała czasy 1,5–3 razy dłuższe;
+odrzucona, nie jest zapisana.
+
+## Porównanie z innymi bibliotekami, powtórka na commicie `9533ff7` (2026-12-16)
+
+To samo narzędzie i ta sama metoda, czyste drzewo na `9533ff7` (kod biblioteki taki jak przy wydaniu), Apple M4 na
+zasilaczu, 20 przebiegów; przed startem skończyła się kopia zapasowa, w czasie pomiaru biegły inne sesje, ale
+nie ich testy (obciążenie ok. 4 przy 10 rdzeniach). Wynik: `docs/results/compare.md`. Zgodność: knroy/go-xml
+19 843, lestrrat-go/helium 19 835, goxpath3go 19 815 (jak 2026-12-15), speedata/goxpath 17 168 (o jeden więcej:
+kilka jej przypadków z `deep-equal` na mapach daje w różnych przebiegach różny wynik, `docs/methodology.md`).
+Średnia geometryczna oceny 17 wyrażeń: goxpath3go 893 µs, speedata 949 µs, knroy 1,03 ms, helium 1,73 ms;
+czytanie dokumentu: helium 4,02 ms, knroy 5,66 ms, goxpath3go 7,90 ms, speedata 16,0 ms; rozmiar bez zmian.
+Różnice wobec 2026-12-15 mieszczą się w szumie (do ok. 5%), medale w README się nie zmieniły.
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`.

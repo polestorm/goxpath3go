@@ -6,12 +6,12 @@ function library (Functions and Operators 3.1), written from the W3C recommendat
 
 | XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
 |---|---:|---:|---:|---:|---:|
-| **goxpath3go** | 🥉 19 815 of 19 872 | 🥇 0 | 🥇 848 µs | 🥉 7.88 ms | 🥇 2010 kB |
-| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 1.01 ms | 🥈 5.78 ms | 🥉 4475 kB |
-| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥈 19 835 | 🥇 0 | 1.72 ms | 🥇 3.90 ms | 10 830 kB |
-| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 167 | 🥇 0 | 🥈 961 µs | 16.0 ms | 🥈 3364 kB |
+| **goxpath3go** | 🥉 19 815 of 19 872 | 🥇 0 | 🥇 893 µs | 🥉 7.90 ms | 🥇 2010 kB |
+| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 1.03 ms | 🥈 5.66 ms | 🥉 4475 kB |
+| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥈 19 835 | 🥇 0 | 1.73 ms | 🥇 4.02 ms | 10 830 kB |
+| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 168 | 🥇 0 | 🥈 949 µs | 16.0 ms | 🥈 3364 kB |
 
-Measured 2026-12-15 on an Apple M4, goxpath3go at the working tree after commit `2e9d20c`, not yet released;
+Measured 2026-12-16 on an Apple M4, goxpath3go at commit `9533ff7`;
 versions, settings and commands are in [docs/methodology.md](docs/methodology.md), all results in
 [docs/results/compare.md](docs/results/compare.md).
 
@@ -27,8 +27,8 @@ knroy/go-xml evaluates `//name` and `count(//item)` about ten times faster than 
 noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
-**Work in progress, not released yet**: there is no tagged version and the API may still change. The release
-waits for the fuzzing campaign.
+**v0.1.0, the first release** (2026-12-16). The API may still change before v1.0.0; changes are listed in
+[docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Why goxpath3go
 
@@ -77,7 +77,7 @@ A compiled expression never changes and can be evaluated from any number of goro
 
 ## Status
 
-All five planned stages are done except the release itself (2026-12-15, no tagged version):
+All planned stages are done (2026-12-16, v0.1.0):
 
 | Part | State |
 |---|---|
@@ -89,9 +89,10 @@ All five planned stages are done except the release itself (2026-12-15, no tagge
 | Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`), matched in linear time | done, without back-references; with them under the build tag `goregexgo` |
 | JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`), `unparsed-text`, `parse-xml`, `normalize-unicode`, `collation-key` | done |
 | `fn:serialize` | done: the methods `xml`, `xhtml`, `html`, `text`, `json` and `adaptive` |
-| XPath 2.0 mode, the subset for type alternatives, element as the root of a tree, typed nodes given by the caller | done; not yet tried with a schema validator |
+| XPath 2.0 mode, the subset for type alternatives, element as the root of a tree, typed nodes given by the caller | done; tried with the XML Schema 1.1 validator of goxsdgo (docs/adr/0007) |
 | Comparison with other libraries, benchmarks, measured limits | done |
-| Fuzzing campaign, release | not yet |
+| Fuzzing campaign | done: 24 core hours per fuzzer on the code of the release, no failure |
+| Release | v0.1.0, 2026-12-16 |
 
 What the package does **not** do, and will not in the first release:
 
@@ -120,8 +121,10 @@ What the package does **not** do, and will not in the first release:
 - in the XPath 2.0 mode a few results follow XPath 3.1 where the two differ in detail (docs/adr/0007 has the
   list).
 
-Fuzzing so far: six fuzzers, short local runs only (a few minutes in total, no failures); the campaign on the
-fuzzing stations comes before the release. Details: docs/test-log.md.
+Fuzzing (2026-12-16): six fuzzers, 24 core hours each (144 in all) on the library code of `9533ff7`, on
+linux/arm64, 22.3 billion executions, no failure; the run took 14.4 h of wall clock. A campaign of the same
+length on darwin/arm64 ran on the commit before (`4640663`, which lacks the API added for schema validators):
+14.8 billion executions, no failure. Details: [docs/test-log.md](docs/test-log.md).
 
 ## The test corpus
 
