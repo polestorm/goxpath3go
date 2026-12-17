@@ -201,3 +201,11 @@ of `1defa11`, fuzzed as recorded above. Checked on the release tree on 2026-12-1
 | 2026-12-17 | working tree on `3114505` | `a.*b\|a` on a string of `a` in `tokenize`, `replace`, `analyze-string` (temporary test, removed) | `regexp`: 10 000 chars 0.43–0.45 s, 100 000 chars 78 s with no limit stopping it; goregexgo v0.2.0: `xpath3-limit-steps` after 0.46 s; goregexgo `dd5ee30`: 3–5 ms and 16–27 ms, results | `go test -run` on Apple M4, docs/adr/0010 |
 | 2026-12-17 | the same | unit tests of both variants after the switch; `go list -deps ./xpath3` names goregexgo, with `-tags stdregexp` it does not | pass | `go test ./xpath3`, `go test -tags stdregexp ./xpath3` |
 | 2026-12-17 | the same | QT3 at `201a6e4`, default (goregexgo v0.2.0) `-update`, XPath 2.0 mode `-update`; variant `stdregexp` in both modes | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623 (known files rewritten); `stdregexp` 21 636 / 72 / 10 113 and 15 172 / 26 / 16 623 | `qt3run [-xpath20] -update -summary`; `docs/results/qt3-run-2026-12-17*.tsv` |
+
+### goregexgo v0.3.0 (working tree on `ca5c1fc`)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-17 | working tree on `ca5c1fc` | new test `TestRegexFindAllLinear` (`a.*b\|a` on 100 000 characters) on goregexgo v0.2.0, then v0.3.0 | fails on v0.2.0 (`xpath3-limit-steps`), passes on v0.3.0 | `go test ./xpath3 -run TestRegexFindAllLinear` |
+| 2026-12-17 | the same | `go vet ./...`, unit tests of both variants, `-race -short`, `tools/compare` vet and tests | pass | `go test ./...`, `go test -tags stdregexp ./...` |
+| 2026-12-17 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, as `known.tsv` and `known-xpath20.tsv` (`docs/results/qt3-run-2026-12-17-goregexgo-v0.3.0.tsv`) | `qt3run [-xpath20] -check` |

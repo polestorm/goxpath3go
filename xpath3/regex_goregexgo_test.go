@@ -2,7 +2,10 @@
 
 package xpath3
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // Wariant na goregexgo: odwołania wsteczne działają, wielkie liczniki się kompilują (ADR 0006).
 var engineRegexRows = []row{
@@ -41,5 +44,29 @@ func TestRegexStateLimit(t *testing.T) {
 	const src = `count(tokenize(string-join((1 to 10000) ! "a") || "c", "(a{1,300}){1,300}c"))`
 	if got := evalCode(src, EvalOptions{}); got != CodeLimitRegex {
 		t.Errorf("%s: got %q, want %s", src, got, CodeLimitRegex)
+	}
+}
+
+// REQ: SAFE-010
+func TestRegexFindAllLinear(t *testing.T) {
+	// a.*b|a: w regexp z Go FindAll jest tu kwadratowe (78 s na 100 000 znaków, ADR 0010); goregexgo od v0.3.0
+	// znajduje wszystkie dopasowania w czasie liniowym, więc wynik mieści się w domyślnym limicie kroków.
+	for src, want := range map[string]string{
+		`count(tokenize(string-join((1 to 100000) ! "a"), "a.*b|a"))`:                "100001",
+		`string-length(replace(string-join((1 to 100000) ! "a"), "a.*b|a", "x"))`:    "100000",
+		`count(analyze-string(string-join((1 to 100000) ! "a"), "a.*b|a")/fn:match)`: "100000",
+	} {
+		if got := evalCode(src, EvalOptions{}); got != "" {
+			t.Errorf("%s: error %s", src, got)
+			continue
+		}
+		e, err := Compile(src, CompileOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := e.Evaluate(context.Background(), nil, EvalOptions{})
+		if err != nil || seqString(v) != want {
+			t.Errorf("%s: %s %v, want %s", src, seqString(v), err, want)
+		}
 	}
 }

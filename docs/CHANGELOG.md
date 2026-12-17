@@ -9,7 +9,9 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
   is selected by the build tag `stdregexp`; the tag `goregexgo` no longer changes anything. QT3: 21 662 pass
   (was 21 636), in the XPath 2.0 mode 15 187 (was 15 172). With `regexp`, `fn:tokenize`, `fn:replace` and
   `fn:analyze-string` can take time quadratic in the length of the string, and no limit stops them.
-- `go.mod` requires goregexgo v0.2.0.
+- `go.mod` requires goregexgo v0.3.0: `fn:tokenize`, `fn:replace` and `fn:analyze-string` find all matches in
+  linear time on strings up to 1 MiB, also for patterns such as `a.*b|a` (100 000 characters: 16–27 ms; with
+  v0.2.0 the limit of steps, with Go's `regexp` 78 s). Longer strings can still end with `xpath3-limit-steps`.
 - `BenchmarkRegex` compares the two regular expression engines (docs/testing.md).
 - `EvalOptions.EmptyDefaultCollection`: `fn:collection()` and `fn:uri-collection()` without a URI return the
   empty sequence, as XML Schema 1.1 requires for assertions and type alternatives (part 1, 3.13.4.1).

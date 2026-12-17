@@ -14,7 +14,7 @@ require (
 
 require (
 	github.com/dlclark/regexp2 v1.12.0 // indirect
-	github.com/polestorm/goregexgo v0.2.0 // indirect
+	github.com/polestorm/goregexgo v0.3.0 // indirect
 	github.com/polestorm/goxmlgo v0.6.0 // indirect
 	golang.org/x/net v0.57.0 // indirect
 	golang.org/x/text v0.44.0 // indirect

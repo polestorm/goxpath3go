@@ -53,3 +53,12 @@ dopasowania nie umie przerwać. To wyrażenie z niezaufanego źródła może wi�
   2026-12-16); rozmiar programu o 17 kB mniejszy. Liczby w tabeli porównania README powtarzamy przy wydaniu.
 - Wariant `stdregexp` zachowuje lukę opisaną wyżej; nie naprawiamy jej (nie da się przerwać `regexp`), tylko ją
   opisujemy.
+
+## Zmiana 2026-12-17: goregexgo v0.3.0
+
+goregexgo wydało v0.3.0 (podpisany tag na `6979134`, kod biblioteki z `dd5ee30`, 4 × 24 h rdzenia fuzzingu
+w jego repozytorium). `go.mod` modułu oraz `tools/qt3run` i `tools/compare` wymagają v0.3.0. Test
+`TestRegexFindAllLinear` (wzorzec `a.*b|a` na 100 000 znaków w `tokenize`, `replace` i `analyze-string`)
+przechodzi w domyślnym limicie; na v0.2.0 kończył się `xpath3-limit-steps`. Liniowe `FindAll` obejmuje napisy do
+1 MiB; dłuższe idą starą drogą i taki wzorzec może na nich skończyć się `xpath3-limit-steps` (bezpiecznie, ale bez
+wyniku). QT3 bez zmian: 21 662 / 46 / 10 113, tryb XPath 2.0 15 187 / 11 / 16 623.
