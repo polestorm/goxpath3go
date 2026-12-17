@@ -169,3 +169,34 @@ func BenchmarkTypeAlternative(b *testing.B) {
 		}
 	})
 }
+
+// BenchmarkRegex: funkcje wyrażeń regularnych na dokumencie 1000 pozycji, wzorce bez odwołań wstecznych, więc
+// ten sam wynik w obu wariantach silnika (ADR 0006): `go test -bench Regex` i `go test -tags goregexgo -bench
+// Regex`. Wzorce stałe kompilują się raz na ocenę; „dynamic” buduje wzorzec dla każdej pozycji.
+func BenchmarkRegex(b *testing.B) {
+	root := benchDoc(b, 1000)
+	cases := []struct{ name, src string }{
+		{"matches-anchored", `count(item[matches(@n, '^[0-9]*7$')])`},
+		{"matches-flag-i", `count(item[matches(., 'TEXT', 'i')])`},
+		{"matches-class", `count(item[matches(., '^\p{L}+$')])`},
+		{"matches-dynamic", `count(item[matches(@n, concat('^', @n mod 10, '[0-9]*$'))])`},
+		{"replace", `string-length(replace(string-join(item/@n, ','), '([0-9])([0-9])', '$2$1'))`},
+		{"tokenize", `count(tokenize(string-join(item/@n, ' '), '\s+'))`},
+		{"analyze-string", `count(analyze-string(string-join(item/@n, ' '), '[0-9]+7')/fn:match)`},
+	}
+	for _, x := range cases {
+		e, err := Compile(x.src, CompileOptions{})
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Run(x.name, func(b *testing.B) {
+			ctx := context.Background()
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := e.Evaluate(ctx, root, EvalOptions{}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

@@ -2,6 +2,14 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
+## Unreleased
+
+- `go.mod` requires goregexgo v0.2.0 (faster; the same answers and API). The default build is unchanged and still
+  compiles no code of goregexgo.
+- `BenchmarkRegex` compares the two regular expression engines (docs/testing.md).
+- `EvalOptions.EmptyDefaultCollection`: `fn:collection()` and `fn:uri-collection()` without a URI return the
+  empty sequence, as XML Schema 1.1 requires for assertions and type alternatives (part 1, 3.13.4.1).
+
 ## v0.1.0 (2026-12-16)
 
 The first release. Library code as of commit `1defa11`; the entries below record how it was built, stage by

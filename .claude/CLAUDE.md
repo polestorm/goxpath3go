@@ -14,7 +14,7 @@ push i tag), etapy 1–7 zrobione (`docs/roadmap.md`). Obsługa XSD 1.1 (ADR 000
 `BuildOptions.ElementRoot`, `SetElementType`, `SetAttributeType`, `EvaluateBool`, `IsLimit`) jest sprawdzona próbą
 w goxsdgo, które jest jej odbiorcą; decyzja właściciela z 2026-12-15: jeden pakiet z opcjami, bez osobnego pakietu
 XPath 2.0. Silnik wyrażeń regularnych ma dwa warianty: domyślny na `regexp` i `goregexgo` za znacznikiem budowania
-(ADR 0006, przyjęta); `go.mod` wymaga goregexgo v0.1.0. Repozytorium publiczne; moduł
+(ADR 0006, przyjęta); `go.mod` wymaga goregexgo v0.2.0 (od 2026-12-16; wydanie v0.1.0 miało v0.1.0). Repozytorium publiczne; moduł
 `github.com/polestorm/goxpath3go`, pakiet `xpath3`; commit i push na prośbę właściciela. Kampanie fuzzingu wydania
 i pomiary: `docs/test-log.md`. Wszystkie pytania z `docs/adr/open-questions.md` są zamknięte; na po v0.1.0 odłożone:
 encje zewnętrzne w `parse-xml` (pkt 15), `MaxMemory` (pkt 17), `gounicodego` (pkt 12, ADR 0009). Niezałatwione:

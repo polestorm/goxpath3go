@@ -57,6 +57,29 @@ to szum, a tabela wyżej zostaje aktualna. Przykłady: ocena `@a lt @b` 254 ns, 
 próba tego dnia (14:49–14:53) trafiła na testy innej sesji (obciążenie do 10) i dała czasy 1,5–3 razy dłuższe;
 odrzucona, nie jest zapisana.
 
+## Silniki wyrażeń regularnych: `regexp` i goregexgo (2026-12-16)
+
+`BenchmarkRegex` (7 wyrażeń na dokumencie 1000 pozycji, wzorce bez odwołań wstecznych, więc ten sam wynik w obu
+wariantach), drzewo robocze na `255b986` z goregexgo v0.2.0 w `go.mod`, Apple M4 na zasilaczu, 10 przebiegów na
+wariant, obciążenie 1-minutowe 2,5–3,4 (inne sesje otwarte); mediany, surowy wynik
+`docs/results/regex-engines-2026-12-16.txt`. Wariant goregexgo v0.1.0 przez `-modfile` z `go.mod` commitu `255b986`.
+
+| Wyrażenie | `regexp` | goregexgo v0.2.0 | goregexgo v0.1.0 |
+|---|---:|---:|---:|
+| `matches(@n, '^[0-9]*7$')` | 357 µs | 335 µs | 309 µs |
+| `matches(., 'TEXT', 'i')` | 354 µs | 330 µs | 331 µs |
+| `matches(., '^\p{L}+$')` | 504 µs | 329 µs | 333 µs |
+| `matches` ze wzorcem budowanym dla każdej pozycji | 720 µs | 748 µs | 760 µs |
+| `replace(…, '([0-9])([0-9])', '$2$1')` | 277 µs | 216 µs | 365 µs |
+| `tokenize(…, '\s+')` | 252 µs | 194 µs | 229 µs |
+| `analyze-string(…, '[0-9]+7')` | 251 µs | 278 µs | 277 µs |
+
+goregexgo v0.2.0 wobec `regexp`: od −35% (klasa Unicode) do +11% (`analyze-string`), w większości szybciej;
+wobec v0.1.0 szybciej w `replace` (−41%) i `tokenize` (−15%), reszta w szumie. Czas oceny zdominowany przez
+XPath (ok. 11 alokacji na pozycję), nie przez silnik. Rozmiar programu z `tools/compare/size/goxpath3go`
+(`-trimpath -ldflags="-s -w"`): `regexp` 3 668 066 B, goregexgo 3 650 930 B (o 17 kB mniej, bo bez pakietu
+`regexp`). Wniosek dla ADR 0006: szybkość i rozmiar nie przemawiają przeciw zmianie silnika domyślnego.
+
 ## Porównanie z innymi bibliotekami, powtórka na commicie `9533ff7` (2026-12-16)
 
 To samo narzędzie i ta sama metoda, czyste drzewo na `9533ff7` (kod biblioteki taki jak przy wydaniu), Apple M4 na

@@ -59,9 +59,9 @@ All 72 cases, by cause (`testdata/qt3/known.tsv` has the list):
 ## The goregexgo variant
 
 Built with `-tags goregexgo`, the regular expressions run on
-[goregexgo](https://github.com/polestorm/goregexgo), which has back-references. Run of 2026-12-15 on goregexgo v0.1.0
-([results/qt3-run-2026-12-15-goregexgo.tsv](results/qt3-run-2026-12-15-goregexgo.tsv)): 21 662 pass, 46 fail,
-10 113 skipped. The 26 cases that differ are the regular expression cases above; no case passes only in the
+[goregexgo](https://github.com/polestorm/goregexgo), which has back-references. Run of 2026-12-16 on goregexgo v0.2.0
+([results/qt3-run-2026-12-16-goregexgo.tsv](results/qt3-run-2026-12-16-goregexgo.tsv)): 21 662 pass, 46 fail,
+10 113 skipped, as on v0.1.0 the day before. The 26 cases that differ are the regular expression cases above; no case passes only in the
 default build.
 
 ## History

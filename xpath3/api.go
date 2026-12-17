@@ -116,6 +116,12 @@ type EvalOptions struct {
 	// fn:unparsed-text-available and fn:json-doc; nil, or a nil result, means that no resource is available.
 	// The package itself never opens a file or a connection.
 	Text func(uri string) (*TextResource, error)
+	// EmptyDefaultCollection makes the default collection the empty sequence: fn:collection and
+	// fn:uri-collection without an argument, or with the empty sequence, return the empty sequence. False
+	// means that there is no default collection (FODC0002). Collections with a URI are never available
+	// (FODC0002) either way. XML Schema 1.1 requires this for assertions and type alternatives
+	// (part 1, 3.13.4.1).
+	EmptyDefaultCollection bool
 	// MaxSteps limits the work of the evaluation; zero or negative means DefaultMaxSteps. A step is roughly
 	// one operation on one item; text counts too, one step for every 8 bytes of a string that the
 	// evaluation reads or builds, so that work on long strings is limited as well.

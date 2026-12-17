@@ -297,3 +297,44 @@ func TestIsLimitAndEffectiveBoolean(t *testing.T) {
 		}
 	}
 }
+
+// REQ: API-011
+func TestEmptyDefaultCollection(t *testing.T) {
+	for _, tc := range []struct {
+		src   string
+		empty bool
+		want  string
+	}{
+		{`collection()`, false, "FODC0002"},
+		{`collection()`, true, ""},
+		{`collection(())`, true, ""},
+		{`uri-collection()`, true, ""},
+		{`uri-collection(())`, true, ""},
+		{`empty(collection())`, true, "true"},
+		{`collection("urn:c")`, true, "FODC0002"},
+		{`uri-collection("urn:c")`, true, "FODC0002"},
+		{`collection("%zz")`, true, "FODC0004"},
+	} {
+		e, err := Compile(tc.src, CompileOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		if v, err := e.Evaluate(context.Background(), nil, EvalOptions{EmptyDefaultCollection: tc.empty}); err != nil {
+			got = code(err)
+		} else {
+			got = seqString(v)
+		}
+		if got != tc.want {
+			t.Errorf("%s (empty %v): %q, want %q", tc.src, tc.empty, got, tc.want)
+		}
+	}
+	// W trybie XPath 2.0 (asercje XSD 1.1) tak samo.
+	e, err := Compile(`empty(collection())`, CompileOptions{Language: LanguageXPath20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, err := e.EvaluateBool(context.Background(), nil, EvalOptions{EmptyDefaultCollection: true}); err != nil || !v {
+		t.Errorf("XPath 2.0: %v %v", v, err)
+	}
+}

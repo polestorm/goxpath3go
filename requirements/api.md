@@ -15,3 +15,4 @@ Status: przyjęte
 | API-008 | `CompileOptions.DecimalFormats` podaje formaty dziesiętne dla `format-number`; format bez nazwy jest zawsze; błędny format to `xpath3-usage` przy `Compile`. |
 | API-009 | `EvalOptions.Text` daje zasoby tekstowe (`TextResource`: oktety, kodowanie i typ znane z zewnątrz); bez niej żaden zasób nie jest dostępny. |
 | API-010 | `IsLimit(err)` rozpoznaje błędy limitów pakietu (nie anulowanie kontekstu); `EffectiveBoolean` i `Expr.EvaluateBool` dają efektywną wartość logiczną wyniku (FORG0006, gdy jej nie ma). |
+| API-011 | `EvalOptions.EmptyDefaultCollection` daje pustą sekwencję z `collection()` i `uri-collection()` bez argumentu albo z `()`, jak wymaga XSD 1.1 (cz. 1, 3.13.4.1, pkt 9–10); kolekcja z URI zostaje `FODC0002`. Prośba sesji goxsdgo z 2026-12-16 (przypadek CTA/cta0022). |

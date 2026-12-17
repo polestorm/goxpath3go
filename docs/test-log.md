@@ -176,3 +176,13 @@ Released from the commit that follows `9533ff7` (documentation only); tag `v0.1.
 of `1defa11`, fuzzed as recorded above. Checked on the release tree on 2026-12-16: `gofmt`, `go vet ./...`,
 `go test ./...` pass; QT3 `-check` 21 636 pass, 72 fail, 10 113 skipped, as `known.tsv`; QT3 `-xpath20 -check`
 15 172 pass, 26 fail, 16 623 skipped, as `known-xpath20.tsv` (docs/conformance.md).
+
+## After v0.1.0
+
+### goregexgo v0.2.0 (working tree on `255b986`, `go.mod` of the module and of `tools/qt3run` and `tools/compare` moved from v0.1.0 to v0.2.0)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-16 | working tree on `255b986` | `gofmt`, `go vet ./...`, unit tests of both variants; `tools/compare` vet and tests; `go list -deps ./xpath3` names no goregexgo package in the default build | pass | `go test ./...`, `go test -tags goregexgo ./...` |
+| 2026-12-16 | the same | QT3 at `201a6e4`: default variant `-check`, XPath 2.0 mode `-check`, variant `goregexgo` | 21 636 / 72 / 10 113, 15 172 / 26 / 16 623, 21 662 / 46 / 10 113 (the five test sets with regular expressions 1 343 / 0 / 24); all as with v0.1.0, no case reaches a limit (`docs/results/qt3-run-2026-12-16-goregexgo.tsv`) | as in the release entries |
+| 2026-12-16 | the same | `BenchmarkRegex` (new), 10 runs in each of three variants: `regexp`, goregexgo v0.2.0, goregexgo v0.1.0; size of the program of `tools/compare/size/goxpath3go` in both variants | medians in docs/testing.md; raw output `docs/results/regex-engines-2026-12-16.txt` | `go test [-tags goregexgo] ./xpath3 -run '^$' -bench Regex -count 10` |

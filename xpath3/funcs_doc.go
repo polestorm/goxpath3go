@@ -134,9 +134,13 @@ func init() {
 		_, err := loadDoc(c, s, str(a[0]))
 		return seqBool(err == nil), nil
 	})
-	// Kolekcji nie ma: nie ma domyślnej, a każdy URI jest nieznany (ADR 0001).
+	// Kolekcji nie ma: każdy URI jest nieznany (ADR 0001); domyślnej też nie ma, chyba że
+	// EvalOptions.EmptyDefaultCollection robi z niej pustą sekwencję (XSD 1.1, cz. 1, 3.13.4.1).
 	noCollection := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		if len(a) == 0 || len(a[0]) == 0 {
+			if c.d.opts.EmptyDefaultCollection {
+				return nil, nil
+			}
 			return nil, xerr("FODC0002", "there is no default collection")
 		}
 		if !validURIRef(str(a[0])) {

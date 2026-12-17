@@ -1,0 +1,234 @@
+# BenchmarkRegex, 2026-12-16, working tree on 255b986 with goregexgo v0.2.0 in go.mod; Apple M4 on AC power; go test ./xpath3 -run '^$' -bench Regex -count 10
+## variant regexp (default build)
+goos: darwin
+goarch: arm64
+pkg: github.com/polestorm/goxpath3go/xpath3
+cpu: Apple M4
+BenchmarkRegex/matches-anchored-10         	    3393	    353033 ns/op	  508113 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3381	    358828 ns/op	  508172 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3333	    356527 ns/op	  507860 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3380	    360910 ns/op	  508310 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3380	    356950 ns/op	  507475 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3358	    356495 ns/op	  507852 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3381	    357664 ns/op	  507840 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3352	    357108 ns/op	  507979 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3312	    358123 ns/op	  507443 B/op	   11091 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3376	    357784 ns/op	  508624 B/op	   11091 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3508	    343280 ns/op	  563995 B/op	   11092 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3464	    431931 ns/op	  563809 B/op	   11093 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3514	    401415 ns/op	  564001 B/op	   11093 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3500	    353659 ns/op	  563783 B/op	   11092 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3458	    352826 ns/op	  564563 B/op	   11093 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3472	    357282 ns/op	  563653 B/op	   11092 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3454	    350035 ns/op	  564600 B/op	   11093 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3488	    349538 ns/op	  563667 B/op	   11092 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3342	    389435 ns/op	  564145 B/op	   11093 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3294	    365931 ns/op	  565168 B/op	   11093 allocs/op
+BenchmarkRegex/matches-class-10            	    2292	    524803 ns/op	  658081 B/op	   12307 allocs/op
+BenchmarkRegex/matches-class-10            	    2386	    506656 ns/op	  657695 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2380	    504201 ns/op	  657696 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2326	    507221 ns/op	  657696 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2367	    503839 ns/op	  657676 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2392	    502708 ns/op	  657679 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2397	    503436 ns/op	  657680 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2389	    505664 ns/op	  657684 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2424	    502262 ns/op	  657680 B/op	   12306 allocs/op
+BenchmarkRegex/matches-class-10            	    2392	    504117 ns/op	  657674 B/op	   12306 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1672	    716475 ns/op	  954562 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1671	    717375 ns/op	  954548 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1674	    716702 ns/op	  954557 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1683	    724083 ns/op	  954579 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1658	    719961 ns/op	  954564 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1669	    719779 ns/op	  954553 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1672	    718301 ns/op	  954552 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1672	    720668 ns/op	  954570 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1653	    720007 ns/op	  954574 B/op	   22711 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1658	    720031 ns/op	  954570 B/op	   22711 allocs/op
+BenchmarkRegex/replace-10                  	    4365	    278665 ns/op	  428779 B/op	    5123 allocs/op
+BenchmarkRegex/replace-10                  	    4346	    275541 ns/op	  428238 B/op	    5122 allocs/op
+BenchmarkRegex/replace-10                  	    4026	    277881 ns/op	  428882 B/op	    5123 allocs/op
+BenchmarkRegex/replace-10                  	    4328	    275191 ns/op	  428446 B/op	    5122 allocs/op
+BenchmarkRegex/replace-10                  	    4156	    278321 ns/op	  428874 B/op	    5123 allocs/op
+BenchmarkRegex/replace-10                  	    4291	    277430 ns/op	  428545 B/op	    5122 allocs/op
+BenchmarkRegex/replace-10                  	    4324	    277539 ns/op	  428456 B/op	    5122 allocs/op
+BenchmarkRegex/replace-10                  	    4291	    277159 ns/op	  428573 B/op	    5122 allocs/op
+BenchmarkRegex/replace-10                  	    4386	    279854 ns/op	  428730 B/op	    5123 allocs/op
+BenchmarkRegex/replace-10                  	    4371	    276086 ns/op	  428366 B/op	    5122 allocs/op
+BenchmarkRegex/tokenize-10                 	    4770	    250722 ns/op	  501341 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4780	    253053 ns/op	  501527 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4807	    251079 ns/op	  501224 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4798	    250384 ns/op	  501381 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4827	    251502 ns/op	  501336 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4761	    252025 ns/op	  501265 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4838	    304119 ns/op	  501869 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4267	    284886 ns/op	  502409 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4480	    306549 ns/op	  502277 B/op	    6099 allocs/op
+BenchmarkRegex/tokenize-10                 	    4370	    295332 ns/op	  502330 B/op	    6099 allocs/op
+BenchmarkRegex/analyze-string-10           	    4027	    286744 ns/op	  675937 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4436	    287149 ns/op	  675982 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4606	    259226 ns/op	  675248 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4729	    254557 ns/op	  675362 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4771	    245420 ns/op	  675130 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    5034	    269256 ns/op	  676689 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4993	    247707 ns/op	  675450 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    5079	    249420 ns/op	  675107 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4910	    250506 ns/op	  674996 B/op	    4670 allocs/op
+BenchmarkRegex/analyze-string-10           	    4766	    248142 ns/op	  675184 B/op	    4670 allocs/op
+PASS
+ok  	github.com/polestorm/goxpath3go/xpath3	85.691s
+## variant goregexgo v0.2.0 (-tags goregexgo)
+goos: darwin
+goarch: arm64
+pkg: github.com/polestorm/goxpath3go/xpath3
+cpu: Apple M4
+BenchmarkRegex/matches-anchored-10         	    3672	    326666 ns/op	  494655 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3721	    325449 ns/op	  494680 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3712	    325806 ns/op	  494676 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3680	    336041 ns/op	  494712 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3463	    328575 ns/op	  494695 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3686	    340245 ns/op	  494711 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3480	    349042 ns/op	  494728 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3453	    346606 ns/op	  494719 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3600	    335269 ns/op	  494700 B/op	   11071 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3658	    335137 ns/op	  494717 B/op	   11071 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3454	    334514 ns/op	  549766 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3507	    331945 ns/op	  549794 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3675	    330092 ns/op	  549788 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3676	    330061 ns/op	  549759 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3649	    331451 ns/op	  549797 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3598	    329573 ns/op	  549800 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3651	    329903 ns/op	  549773 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3661	    333070 ns/op	  549766 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3488	    331043 ns/op	  549772 B/op	   11080 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3674	    329150 ns/op	  549765 B/op	   11080 allocs/op
+BenchmarkRegex/matches-class-10            	    3614	    329177 ns/op	  552405 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3655	    329445 ns/op	  552235 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3649	    324805 ns/op	  552226 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3704	    327454 ns/op	  552241 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3715	    331920 ns/op	  552244 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3658	    335104 ns/op	  552229 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3594	    329889 ns/op	  552283 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3759	    336148 ns/op	  552241 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3668	    326525 ns/op	  552253 B/op	   11068 allocs/op
+BenchmarkRegex/matches-class-10            	    3708	    324904 ns/op	  552229 B/op	   11068 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1629	    748308 ns/op	  976298 B/op	   22461 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1552	    771284 ns/op	  976241 B/op	   22461 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1537	   1166390 ns/op	  976202 B/op	   22460 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1588	    757584 ns/op	  977531 B/op	   22466 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1615	    743543 ns/op	  976553 B/op	   22461 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1616	    755335 ns/op	  976727 B/op	   22462 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1582	    744338 ns/op	  976767 B/op	   22462 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1634	    742284 ns/op	  976586 B/op	   22462 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1627	    767163 ns/op	  976041 B/op	   22459 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1620	    743921 ns/op	  975949 B/op	   22459 allocs/op
+BenchmarkRegex/replace-10                  	    5479	    215749 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5448	    217628 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5707	    214602 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5853	    209322 ns/op	  569540 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5785	    209585 ns/op	  569540 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5821	    212359 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5464	    223263 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5518	    216941 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5565	    216772 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/replace-10                  	    5622	    216037 ns/op	  569541 B/op	    4137 allocs/op
+BenchmarkRegex/tokenize-10                 	    6224	    192782 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6258	    193474 ns/op	  520403 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6336	    194186 ns/op	  520403 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6133	    195221 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6229	    194439 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6211	    194296 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6225	    195840 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6216	    194431 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6196	    194333 ns/op	  520403 B/op	    5115 allocs/op
+BenchmarkRegex/tokenize-10                 	    6324	    194877 ns/op	  520402 B/op	    5115 allocs/op
+BenchmarkRegex/analyze-string-10           	    4323	    278388 ns/op	  661876 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4281	    278431 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4347	    277717 ns/op	  661876 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4315	    278016 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4290	    277631 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4359	    277482 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4344	    279587 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4088	    279805 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4353	    285963 ns/op	  661875 B/op	    4511 allocs/op
+BenchmarkRegex/analyze-string-10           	    4161	    279030 ns/op	  661875 B/op	    4511 allocs/op
+PASS
+ok  	github.com/polestorm/goxpath3go/xpath3	85.290s
+## variant goregexgo v0.1.0 (-tags goregexgo, go.mod of 255b986 via -modfile)
+goos: darwin
+goarch: arm64
+pkg: github.com/polestorm/goxpath3go/xpath3
+cpu: Apple M4
+BenchmarkRegex/matches-anchored-10         	    3750	    315397 ns/op	  495055 B/op	   11108 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3853	    308530 ns/op	  495073 B/op	   11109 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3864	    311493 ns/op	  495086 B/op	   11109 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3841	    308829 ns/op	  495054 B/op	   11108 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3888	    309438 ns/op	  495097 B/op	   11109 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3870	    310286 ns/op	  495107 B/op	   11109 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3922	    309729 ns/op	  495065 B/op	   11108 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3882	    309589 ns/op	  495108 B/op	   11109 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3901	    309221 ns/op	  495069 B/op	   11108 allocs/op
+BenchmarkRegex/matches-anchored-10         	    3877	    309071 ns/op	  495081 B/op	   11109 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3657	    330122 ns/op	  550806 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3668	    330622 ns/op	  550807 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3648	    330040 ns/op	  550810 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3590	    333468 ns/op	  550817 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3583	    333977 ns/op	  550799 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3584	    333119 ns/op	  550819 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3657	    330749 ns/op	  550796 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3654	    331084 ns/op	  550822 B/op	   11133 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3670	    330703 ns/op	  550840 B/op	   11134 allocs/op
+BenchmarkRegex/matches-flag-i-10           	    3651	    331024 ns/op	  550783 B/op	   11133 allocs/op
+BenchmarkRegex/matches-class-10            	    3507	    335666 ns/op	  585237 B/op	   11135 allocs/op
+BenchmarkRegex/matches-class-10            	    3624	    332703 ns/op	  585054 B/op	   11134 allocs/op
+BenchmarkRegex/matches-class-10            	    3633	    333458 ns/op	  585066 B/op	   11134 allocs/op
+BenchmarkRegex/matches-class-10            	    3603	    336692 ns/op	  585073 B/op	   11134 allocs/op
+BenchmarkRegex/matches-class-10            	    3632	    332093 ns/op	  585085 B/op	   11135 allocs/op
+BenchmarkRegex/matches-class-10            	    3590	    338827 ns/op	  585056 B/op	   11134 allocs/op
+BenchmarkRegex/matches-class-10            	    3561	    333592 ns/op	  585094 B/op	   11135 allocs/op
+BenchmarkRegex/matches-class-10            	    3579	    332253 ns/op	  585073 B/op	   11134 allocs/op
+BenchmarkRegex/matches-class-10            	    3578	    333136 ns/op	  585079 B/op	   11134 allocs/op
+BenchmarkRegex/matches-class-10            	    3574	    331427 ns/op	  585099 B/op	   11135 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1575	    754879 ns/op	  988454 B/op	   22883 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1587	    813645 ns/op	  988513 B/op	   22886 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1449	    830941 ns/op	  989010 B/op	   22890 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1520	    767315 ns/op	  988803 B/op	   22889 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1574	    759680 ns/op	  988240 B/op	   22882 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1566	    774993 ns/op	  988856 B/op	   22890 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1550	    760220 ns/op	  988901 B/op	   22889 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1596	    757770 ns/op	  989058 B/op	   22891 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1581	    762999 ns/op	  988956 B/op	   22891 allocs/op
+BenchmarkRegex/matches-dynamic-10          	    1588	    757949 ns/op	  988543 B/op	   22885 allocs/op
+BenchmarkRegex/replace-10                  	    3338	    362697 ns/op	  572063 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3304	    363622 ns/op	  572078 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3264	    366931 ns/op	  572076 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3277	    365346 ns/op	  572056 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3338	    362600 ns/op	  572071 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3328	    365769 ns/op	  572058 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3222	    367374 ns/op	  572064 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3343	    364799 ns/op	  572057 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3176	    365592 ns/op	  572063 B/op	    4149 allocs/op
+BenchmarkRegex/replace-10                  	    3360	    364400 ns/op	  572063 B/op	    4149 allocs/op
+BenchmarkRegex/tokenize-10                 	    5320	    229054 ns/op	  521266 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5214	    230173 ns/op	  521267 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5244	    229054 ns/op	  521272 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    4962	    229943 ns/op	  521270 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5248	    232271 ns/op	  521282 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5282	    230489 ns/op	  521278 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5252	    227675 ns/op	  521267 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5337	    229505 ns/op	  521271 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5314	    229181 ns/op	  521275 B/op	    5114 allocs/op
+BenchmarkRegex/tokenize-10                 	    5403	    228726 ns/op	  521269 B/op	    5114 allocs/op
+BenchmarkRegex/analyze-string-10           	    4383	    277181 ns/op	  662849 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4443	    278499 ns/op	  662845 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4360	    277332 ns/op	  662850 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4360	    276635 ns/op	  662850 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4344	    277946 ns/op	  662850 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4330	    278186 ns/op	  662851 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    3876	    279354 ns/op	  662849 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4347	    277037 ns/op	  662847 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4339	    277709 ns/op	  662851 B/op	    4513 allocs/op
+BenchmarkRegex/analyze-string-10           	    4472	    277276 ns/op	  662851 B/op	    4513 allocs/op
+PASS
+ok  	github.com/polestorm/goxpath3go/xpath3	84.871s
+## size: tools/compare/size/goxpath3go built with -trimpath -ldflags='-s -w'
+regexp 3668066 bytes; goregexgo v0.2.0 3650930 bytes; baseline 1657938 bytes

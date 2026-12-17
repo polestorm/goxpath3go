@@ -15,7 +15,7 @@ i serializacja (`FO-017`…`FO-021`) w etapie 4.
 | FO-004 | URI, wartości logiczne i nazwy (6, 7, 10): `resolve-uri`, `encode-for-uri`, `iri-to-uri`, `escape-html-uri`, `true`, `false`, `boolean`, `not`, `QName`, `resolve-QName`, funkcje składników `xs:QName`, `namespace-uri-for-prefix`, `in-scope-prefixes`. |
 | FO-005 | Węzły (13): `name`, `local-name`, `namespace-uri`, `lang`, `root`, `path`, `has-children`, `innermost`, `outermost`. |
 | FO-006 | Sekwencje (14.1–14.4): `empty`, `exists`, `head`, `tail`, `insert-before`, `remove`, `reverse`, `subsequence`, `unordered`, `distinct-values`, `index-of`, `deep-equal`, `zero-or-one`, `one-or-more`, `exactly-one`, `count`, `avg`, `max`, `min`, `sum`. |
-| FO-007 | Identyfikatory i dokumenty (14.5–14.6): `id`, `element-with-id`, `idref`, `generate-id`, `doc`, `doc-available` (przez `EvalOptions.Doc`), `collection` i `uri-collection` (bez kolekcji: `FODC0002`), `environment-variable` (bez zmiennych), `random-number-generator` (powtarzalny). |
+| FO-007 | Identyfikatory i dokumenty (14.5–14.6): `id`, `element-with-id`, `idref`, `generate-id`, `doc`, `doc-available` (przez `EvalOptions.Doc`), `collection` i `uri-collection` (bez kolekcji: `FODC0002`; domyślna pusta na żądanie, API-011), `environment-variable` (bez zmiennych), `random-number-generator` (powtarzalny). |
 | FO-008 | Kontekst (15): `position`, `last`, `static-base-uri`, `default-collation`, `default-language`. |
 | FO-009 | Funkcje wyższego rzędu (16): `function-lookup`, `function-name`, `function-arity`, `for-each`, `filter`, `fold-left`, `fold-right`, `for-each-pair`, `sort`, `apply`. |
 | FO-010 | Mapy i tablice (17.1, 17.3): wszystkie funkcje `map:*` i `array:*`; mapa zachowuje kolejność dodania kluczy, więc wynik jest powtarzalny. |
