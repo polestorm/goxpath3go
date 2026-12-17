@@ -1,4 +1,4 @@
-//go:build goregexgo
+//go:build !stdregexp
 
 package xpath3
 

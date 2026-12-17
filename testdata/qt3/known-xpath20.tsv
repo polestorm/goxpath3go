@@ -5,21 +5,6 @@ fn/count.xml	cbcl-count-001	limit
 fn/generate-id.xml	generate-id-007	wrong result
 fn/generate-id.xml	generate-id-011	wrong result
 fn/local-name-from-QName.xml	LocalNameFromQNameFunc015	wrong result
-fn/matches.xml	fn-matches-26	wrong result
-fn/matches.xml	fn-matches-29	wrong result
-fn/matches.xml	fn-matches-30	wrong result
-fn/matches.xml	fn-matches-36	wrong result
-fn/matches.xml	fn-matches-51	wrong result
-fn/matches.xml	fn-matches-53	wrong result
-fn/matches.xml	K2-MatchesFunc-17	wrong result
-fn/matches.xml	cbcl-matches-003	wrong result
-fn/matches.xml	cbcl-matches-004	limit
-fn/matches.xml	cbcl-matches-038	limit
-fn/matches.xml	cbcl-matches-039	wrong result
-fn/matches.xml	cbcl-matches-050	wrong result
-fn/matches.xml	cbcl-matches-051	wrong result
-fn/matches.xml	cbcl-matches-052	wrong result
-fn/matches.xml	cbcl-matches-053	wrong result
 fn/namespace-uri-from-QName.xml	NamespaceURIFromQNameFunc015	wrong result
 fn/upper-case.xml	fn-upper-case-22	wrong result
 op/to.xml	RangeExpr-408c	limit

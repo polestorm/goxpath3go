@@ -1,5 +1,8 @@
 # ADR 0006: goregexgo jako wariant silnika wyrażeń regularnych
 
+**Zmieniona przez ADR 0010** (2026-12-17): goregexgo jest silnikiem domyślnym, `regexp` z Go wybiera znacznik
+`stdregexp`. Niżej stan z 2026-12-15.
+
 Status: **przyjęta** 2026-12-15 (propozycja z 2026-12-14): właściciel zgodził się, żeby goregexgo zostało
 w `go.mod`, choć odbiorcy (goxsdgo) zobaczą je na liście modułów. Kod wariantu jest za znacznikiem budowania
 i bez niego nie trafia do binarki (pkt 3). Silnikiem domyślnym zostaje `regexp` co najmniej do v0.1.0;

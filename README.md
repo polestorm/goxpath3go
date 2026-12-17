@@ -2,7 +2,7 @@
 
 XPath 3.1 in pure Go: the data model (XDM 3.1), a parser of the whole XPath 3.1 grammar, an interpreter and the
 function library (Functions and Operators 3.1), written from the W3C recommendations on top of the XML reader of
-[goxmlgo](https://github.com/polestorm/goxmlgo). No cgo; the dependencies are goxmlgo and, for the optional regular expression engine behind the build tag `goregexgo`, [goregexgo](https://github.com/polestorm/goregexgo). Without that tag no code of goregexgo is compiled into a program: it is listed in `go.mod` only (`go list -deps ./xpath3` does not name it).
+[goxmlgo](https://github.com/polestorm/goxmlgo). No cgo; the dependencies are goxmlgo and [goregexgo](https://github.com/polestorm/goregexgo), the regular expression engine of the same family. The build tag `stdregexp` uses Go's `regexp` instead, without back-references and without a limit on the work of matching.
 
 | XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
 |---|---:|---:|---:|---:|---:|
@@ -18,7 +18,7 @@ versions, settings and commands are in [docs/methodology.md](docs/methodology.md
 ¹ The cases of the [QT3 test suite](https://github.com/w3c/qt3tests) of the W3C that every library can be given
 the same way (19 872 of 31 821), each checked by the same rules. goxpath3go was developed against this suite and
 is still third: 23 of its 57 failures are regular expressions with back-references, which the default build
-does not have (the build tag `goregexgo` adds them), 9 are its own limits, and 14 fail for every library
+did not have in the measured build (since docs/adr/0010 the default build has them), 9 are its own limits, and 14 fail for every library
 because the comparison gives no library a base URI.
 ² Median of 20 runs on a generated document of 5000 items (0.9 MB). Evaluation is the geometric mean over 17
 XPath 2.0 expressions; every library gave the same result for each. The mean hides large differences:
@@ -86,7 +86,7 @@ All planned stages are done (2026-12-16, v0.1.0):
 | Paths, sequences, comparisons, `for`/`let`/`some`/`every`/`if`, types, maps, arrays, functions as values | done |
 | String, numeric, boolean, sequence, node, context, higher-order, `map:`, `array:` and `math:` functions | done |
 | Dates, times, durations and their arithmetic; `format-number`, `format-integer`, `format-date`, `format-dateTime`, `format-time` (English and Polish), `parse-ietf-date` | done |
-| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`), matched in linear time | done, without back-references; with them under the build tag `goregexgo` |
+| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) on goregexgo, with back-references; the work of matching counts against the limit of steps | done (the default engine since docs/adr/0010, not yet released); Go's `regexp` under the build tag `stdregexp` |
 | JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`), `unparsed-text`, `parse-xml`, `normalize-unicode`, `collation-key` | done |
 | `fn:serialize` | done: the methods `xml`, `xhtml`, `html`, `text`, `json` and `adaptive` |
 | XPath 2.0 mode, the subset for type alternatives, element as the root of a tree, typed nodes given by the caller | done; tried with the XML Schema 1.1 validator of goxsdgo (docs/adr/0007) |
@@ -136,11 +136,11 @@ go -C tools/qt3fetch run . fetch -root ../../testdata/qt3
 go -C tools/qt3run run . -root ../../testdata/qt3 -known ../../testdata/qt3/known.tsv -check
 ```
 
-Result of 2026-12-15: of the 21 708 test cases that apply to XPath 3.1 without schemas, **21 636 pass (99.67%)**
-and 72 fail; 10 113 are skipped (XQuery only, or a feature out of scope). Every failing case is in
+Result of 2026-12-17: of the 21 708 test cases that apply to XPath 3.1 without schemas, **21 662 pass (99.79%)**
+and 46 fail; 10 113 are skipped (XQuery only, or a feature out of scope). Every failing case is in
 `testdata/qt3/known.tsv` with a reason, and `-check` fails when a case changes sides, in either direction. With
-the build tag `goregexgo` 21 662 pass. In the XPath 2.0 mode (`-xpath20`) 15 172 of the 15 198 cases for
-XPath 2.0 pass. The causes of every failure, by group: [docs/conformance.md](docs/conformance.md).
+the build tag `stdregexp` 21 636 pass (Go's `regexp` has no back-references). In the XPath 2.0 mode (`-xpath20`)
+15 187 of the 15 198 cases for XPath 2.0 pass. The causes of every failure, by group: [docs/conformance.md](docs/conformance.md).
 
 The comparison at the top uses a part of the same suite, chosen and checked as docs/methodology.md describes;
 that is why its number for goxpath3go differs from this one.

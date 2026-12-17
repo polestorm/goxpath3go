@@ -17,32 +17,6 @@ fn/function-lookup.xml	fn-function-lookup-762	wrong result
 fn/function-lookup.xml	fn-function-lookup-764	wrong result
 fn/function-lookup.xml	fn-function-lookup-765	wrong result
 fn/function-lookup.xml	fn-function-lookup-766b	wrong result
-fn/matches.xml	fn-matches-26	wrong result
-fn/matches.xml	fn-matches-29	wrong result
-fn/matches.xml	fn-matches-30	wrong result
-fn/matches.xml	fn-matches-36	wrong result
-fn/matches.xml	fn-matches-51	wrong result
-fn/matches.xml	fn-matches-53	wrong result
-fn/matches.xml	K2-MatchesFunc-17	wrong result
-fn/matches.xml	cbcl-matches-003	wrong result
-fn/matches.xml	cbcl-matches-004	limit
-fn/matches.xml	cbcl-matches-038	limit
-fn/matches.xml	cbcl-matches-039	wrong result
-fn/matches.xml	cbcl-matches-050	wrong result
-fn/matches.xml	cbcl-matches-051	wrong result
-fn/matches.xml	cbcl-matches-052	wrong result
-fn/matches.xml	cbcl-matches-053	wrong result
-fn/matches.re.xml	re00957	wrong result
-fn/matches.re.xml	re00972	wrong result
-fn/matches.re.xml	re00973	wrong result
-fn/matches.re.xml	re00974	wrong result
-fn/matches.re.xml	re00975	wrong result
-fn/matches.re.xml	re00976	wrong result
-fn/matches.re.xml	re00976a	wrong result
-fn/matches.re.xml	re00976b	wrong result
-fn/matches.re.xml	re00992	wrong result
-fn/matches.re.xml	re00993	wrong result
-fn/matches.re.xml	re00994	wrong result
 fn/parse-xml.xml	parse-xml-010	wrong result
 fn/transform.xml	fn-transform-901	no function transform
 fn/transform.xml	fn-transform-902	no function transform

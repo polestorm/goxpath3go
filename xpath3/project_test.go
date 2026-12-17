@@ -148,7 +148,7 @@ func TestErrorCatalog(t *testing.T) {
 	}
 }
 
-// TestModule: zależności modułu to goxmlgo i goregexgo (silnik wariantu ze znacznikiem budowania, ADR 0006),
+// TestModule: zależności modułu to goxmlgo i goregexgo (domyślny silnik wyrażeń regularnych, ADR 0010),
 // każdy go.mod ma go 1.26 (bez cgo sprawdza CI:
 // CGO_ENABLED=0 go build).
 // REQ: API-003
@@ -183,7 +183,7 @@ func TestModule(t *testing.T) {
 }
 
 // TestImports: biblioteka nie importuje pakietów wejścia i wyjścia, sieci, procesów ani cgo; poza biblioteką
-// standardową tylko goxmlgo.
+// standardową tylko goxmlgo (i goregexgo w regex_goregexgo.go).
 // REQ: SAFE-005, API-003
 func TestImports(t *testing.T) {
 	forbidden := []string{"os", "net", "syscall", "unsafe", "C", "plugin", "io/ioutil", "embed", "runtime/cgo", "reflect"}
@@ -207,7 +207,7 @@ func TestImports(t *testing.T) {
 				}
 			}
 			if name == "regex_goregexgo.go" && path == "github.com/polestorm/goregexgo/regex" {
-				// wariant silnika wyrażeń regularnych za znacznikiem budowania goregexgo (ADR 0006)
+				// domyślny silnik wyrażeń regularnych (ADR 0006, ADR 0010)
 				continue
 			}
 			if strings.Contains(path, ".") && !strings.HasPrefix(path, "github.com/polestorm/goxmlgo/") && !strings.HasPrefix(path, "github.com/polestorm/goxpath3go/internal/") {

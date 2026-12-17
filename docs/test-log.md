@@ -186,3 +186,18 @@ of `1defa11`, fuzzed as recorded above. Checked on the release tree on 2026-12-1
 | 2026-12-16 | working tree on `255b986` | `gofmt`, `go vet ./...`, unit tests of both variants; `tools/compare` vet and tests; `go list -deps ./xpath3` names no goregexgo package in the default build | pass | `go test ./...`, `go test -tags goregexgo ./...` |
 | 2026-12-16 | the same | QT3 at `201a6e4`: default variant `-check`, XPath 2.0 mode `-check`, variant `goregexgo` | 21 636 / 72 / 10 113, 15 172 / 26 / 16 623, 21 662 / 46 / 10 113 (the five test sets with regular expressions 1 343 / 0 / 24); all as with v0.1.0, no case reaches a limit (`docs/results/qt3-run-2026-12-16-goregexgo.tsv`) | as in the release entries |
 | 2026-12-16 | the same | `BenchmarkRegex` (new), 10 runs in each of three variants: `regexp`, goregexgo v0.2.0, goregexgo v0.1.0; size of the program of `tools/compare/size/goxpath3go` in both variants | medians in docs/testing.md; raw output `docs/results/regex-engines-2026-12-16.txt` | `go test [-tags goregexgo] ./xpath3 -run '^$' -bench Regex -count 10` |
+
+### `EvalOptions.EmptyDefaultCollection` (commit `3114505`, 2026-12-17)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-16 | working tree on `255b986` | new test `TestEmptyDefaultCollection` (API-011), unit tests of both variants, QT3 `-check` in both modes | pass; QT3 21 636 / 72 / 10 113 and 15 172 / 26 / 16 623, unchanged | `go test ./...`, `go test -tags goregexgo ./xpath3`, `qt3run -check` |
+| 2026-12-17 | `3114505` | CI | pass on all 6 jobs | GitHub Actions |
+
+### goregexgo as the default engine (docs/adr/0010; working tree on `3114505`)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-17 | working tree on `3114505` | `a.*b\|a` on a string of `a` in `tokenize`, `replace`, `analyze-string` (temporary test, removed) | `regexp`: 10 000 chars 0.43–0.45 s, 100 000 chars 78 s with no limit stopping it; goregexgo v0.2.0: `xpath3-limit-steps` after 0.46 s; goregexgo `dd5ee30`: 3–5 ms and 16–27 ms, results | `go test -run` on Apple M4, docs/adr/0010 |
+| 2026-12-17 | the same | unit tests of both variants after the switch; `go list -deps ./xpath3` names goregexgo, with `-tags stdregexp` it does not | pass | `go test ./xpath3`, `go test -tags stdregexp ./xpath3` |
+| 2026-12-17 | the same | QT3 at `201a6e4`, default (goregexgo v0.2.0) `-update`, XPath 2.0 mode `-update`; variant `stdregexp` in both modes | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623 (known files rewritten); `stdregexp` 21 636 / 72 / 10 113 and 15 172 / 26 / 16 623 | `qt3run [-xpath20] -update -summary`; `docs/results/qt3-run-2026-12-17*.tsv` |

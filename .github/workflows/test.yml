@@ -30,8 +30,8 @@ jobs:
         run: CGO_ENABLED=0 go build ./...
       - name: test
         run: go test ./...
-      - name: test with the goregexgo engine
-        run: go test -short -tags goregexgo ./xpath3
+      - name: test with the regexp engine of Go
+        run: go test -short -tags stdregexp ./xpath3
       - name: race
         if: matrix.os != 'windows-latest'
         run: go test -race ./...

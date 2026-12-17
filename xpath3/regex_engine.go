@@ -4,9 +4,10 @@ import "strconv"
 
 // Silnik wyrażeń regularnych jest wybierany przy kompilacji (ADR 0004, ADR 0006):
 //
-//   - domyślnie regexp z Go za warstwą internal/xregex (regex_re2.go): czas liniowy, bez odwołań wstecznych;
-//   - ze znacznikiem budowania goregexgo własny silnik github.com/polestorm/goregexgo (regex_goregexgo.go):
-//     z odwołaniami wstecznymi, z limitem pracy na jedno dopasowanie.
+//   - domyślnie (od ADR 0010) własny silnik github.com/polestorm/goregexgo (regex_goregexgo.go): z odwołaniami
+//     wstecznymi, a jego praca idzie na konto limitu kroków obliczenia;
+//   - ze znacznikiem budowania stdregexp regexp z Go za warstwą internal/xregex (regex_re2.go): bez odwołań
+//     wstecznych i bez limitu pracy dopasowania (FindAll bywa kwadratowe względem napisu, ADR 0010).
 //
 // Każdy wariant daje compileRegex i stałą regexEngine; binarka linkuje tylko wybrany.
 

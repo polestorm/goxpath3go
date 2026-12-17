@@ -4,8 +4,12 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
 
 ## Unreleased
 
-- `go.mod` requires goregexgo v0.2.0 (faster; the same answers and API). The default build is unchanged and still
-  compiles no code of goregexgo.
+- goregexgo is the default regular expression engine (docs/adr/0010): back-references work without a build
+  tag, and the work of matching counts against `EvalOptions.MaxSteps`. Go's `regexp`, the default up to v0.1.0,
+  is selected by the build tag `stdregexp`; the tag `goregexgo` no longer changes anything. QT3: 21 662 pass
+  (was 21 636), in the XPath 2.0 mode 15 187 (was 15 172). With `regexp`, `fn:tokenize`, `fn:replace` and
+  `fn:analyze-string` can take time quadratic in the length of the string, and no limit stops them.
+- `go.mod` requires goregexgo v0.2.0.
 - `BenchmarkRegex` compares the two regular expression engines (docs/testing.md).
 - `EvalOptions.EmptyDefaultCollection`: `fn:collection()` and `fn:uri-collection()` without a URI return the
   empty sequence, as XML Schema 1.1 requires for assertions and type alternatives (part 1, 3.13.4.1).

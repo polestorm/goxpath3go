@@ -171,8 +171,8 @@ func BenchmarkTypeAlternative(b *testing.B) {
 }
 
 // BenchmarkRegex: funkcje wyrażeń regularnych na dokumencie 1000 pozycji, wzorce bez odwołań wstecznych, więc
-// ten sam wynik w obu wariantach silnika (ADR 0006): `go test -bench Regex` i `go test -tags goregexgo -bench
-// Regex`. Wzorce stałe kompilują się raz na ocenę; „dynamic” buduje wzorzec dla każdej pozycji.
+// ten sam wynik w obu wariantach silnika (ADR 0006, ADR 0010): `go test -bench Regex` (goregexgo) i
+// `go test -tags stdregexp -bench Regex` (regexp z Go). Wzorce stałe kompilują się raz na ocenę; „dynamic” buduje wzorzec dla każdej pozycji.
 func BenchmarkRegex(b *testing.B) {
 	root := benchDoc(b, 1000)
 	cases := []struct{ name, src string }{
