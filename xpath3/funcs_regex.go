@@ -199,13 +199,13 @@ func init() {
 	fn("tokenize", "xs:string?, xs:string", "xs:string*", tokenize)
 	fn("tokenize", "xs:string?, xs:string, xs:string", "xs:string*", tokenize)
 
-	analyze := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+	analyzeTree := func(c *evalCtx, s *staticCtx, a []Sequence, maxNodes int) (Sequence, error) {
 		input := str(a[0])
 		re, err := regexArgs(c, a, 2, input, true)
 		if err != nil {
 			return nil, err
 		}
-		b := NewBuilder(BuildOptions{})
+		b := NewBuilder(BuildOptions{MaxNodes: maxNodes})
 		element := func(local string) error { return b.StartElement(NamespaceFn, local, "", nil) }
 		if err := b.StartElement(NamespaceFn, "analyze-string-result", "", []Binding{{Prefix: "", URI: NamespaceFn}}); err != nil {
 			return nil, err
@@ -308,7 +308,12 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		return Sequence{d.Root().Child(0)}, nil
+		return Sequence{d.Root().Child(0)}, c.chargeDocument(d)
+	}
+	analyze := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		n, byMemory := c.nodeLimit()
+		out, err := analyzeTree(c, s, a, n)
+		return out, c.nodesByMemory(err, byMemory)
 	}
 	fn("analyze-string", "xs:string?, xs:string", "element()", analyze)
 	fn("analyze-string", "xs:string?, xs:string, xs:string", "element()", analyze)

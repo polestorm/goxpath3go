@@ -2,7 +2,8 @@
 
 Status: **przyjęta w części o czasie** (etap 5 zlecony przez właściciela 2026-12-15, wybór szczegółów zostawiony
 wykonawcy, tak jak w goxpathgo ADR 0004); **część o pamięci (pkt 4) przyjęta** 2026-12-15 (wariant (a)
-z `open-questions.md` pkt 17, odpowiedź właściciela przekazana przez sesję XSLT). Uzupełnia ADR 0002 pkt 6, którego wartości były tymczasowe.
+z `open-questions.md` pkt 17, odpowiedź właściciela przekazana przez sesję XSLT). Uzupełnia ADR 0002 pkt 6, którego wartości były tymczasowe. Limit sumy pamięci (`MaxMemory`) dodała ADR 0011
+(2026-12-18).
 
 ## Decyzja
 

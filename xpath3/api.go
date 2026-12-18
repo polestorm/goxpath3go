@@ -2,6 +2,7 @@ package xpath3
 
 import (
 	"context"
+	"math"
 	"strconv"
 	"time"
 )
@@ -133,6 +134,16 @@ type EvalOptions struct {
 	MaxStringLength int
 	// MaxCallDepth limits the nesting of function calls; zero or negative means DefaultMaxCallDepth.
 	MaxCallDepth int
+	// MaxMemory limits the memory, in bytes, of the values that the evaluation creates: sequences, strings,
+	// maps, arrays and the documents built by fn:parse-xml, fn:json-to-xml and fn:analyze-string. Zero or
+	// negative means no limit beyond the others. The package estimates the memory from the sizes of the
+	// values, not from the heap, so that the limit gives the same result on every run. The estimate adds up
+	// every value created, including values no longer in use, so it is not below the memory that the values
+	// hold at any one time; the heap can still grow to about twice the estimate before the garbage collector
+	// runs. An expression that copies a large map or array many times reaches the limit sooner than its
+	// memory would suggest. For expressions from an untrusted source, 64 MiB is a reasonable value.
+	// Exceeding it is CodeLimitMemory.
+	MaxMemory int64
 }
 
 // TextResource is a resource that EvalOptions.Text returns: its octets and what is known about them from
@@ -163,12 +174,23 @@ func (e *Expr) Evaluate(ctx context.Context, item Item, opts EvalOptions) (Seque
 	return v, err
 }
 
-// evaluate to Evaluate, które zwraca też liczbę wykonanych kroków (pomiar budżetu, budget_test.go).
-func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, int, error) {
+// usage: zużycie obliczenia (pomiar budżetu, budget_test.go).
+type usage struct {
+	steps int
+	mem   int64
+}
+
+// evaluate to Evaluate, które zwraca też zużycie: kroki i oszacowanie pamięci.
+func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, usage, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	maxMemory := opts.MaxMemory
+	if maxMemory <= 0 {
+		maxMemory = math.MaxInt64
+	}
 	d := &dynamic{
+		maxMemory:    maxMemory,
 		ctx:          ctx,
 		nextCheck:    min(4096, orDefault(opts.MaxSteps, DefaultMaxSteps)+1),
 		now:          opts.Now,
@@ -186,37 +208,37 @@ func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Seque
 	for i, name := range e.vars {
 		v, ok := opts.Variables[name]
 		if !ok {
-			return nil, 0, e.wrap(ownErr(CodeUsage, "variable $"+name.Local+" has no value"))
+			return nil, usage{}, e.wrap(ownErr(CodeUsage, "variable $"+name.Local+" has no value"))
 		}
 		for _, it := range v {
 			if !validItem(it) {
-				return nil, 0, e.wrap(ownErr(CodeUsage, "the value of variable $"+name.Local+" holds something that is not an item"))
+				return nil, usage{}, e.wrap(ownErr(CodeUsage, "the value of variable $"+name.Local+" holds something that is not an item"))
 			}
 		}
 		c.vars[i] = v
 	}
 	if item != nil {
 		if !validItem(item) {
-			return nil, 0, e.wrap(ownErr(CodeUsage, "the context item is not an item"))
+			return nil, usage{}, e.wrap(ownErr(CodeUsage, "the context item is not an item"))
 		}
 		c.item, c.pos, c.size = item, opts.Position, opts.Size
 		if c.pos == 0 && c.size == 0 {
 			c.pos, c.size = 1, 1
 		}
 		if c.pos < 1 || c.size < c.pos {
-			return nil, 0, e.wrap(ownErr(CodeUsage, "context position "+strconv.Itoa(c.pos)+" is not within context size "+strconv.Itoa(c.size)))
+			return nil, usage{}, e.wrap(ownErr(CodeUsage, "context position "+strconv.Itoa(c.pos)+" is not within context size "+strconv.Itoa(c.size)))
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		x := ownErr(CodeCanceled, "the evaluation was canceled: "+err.Error())
 		x.Err = err
-		return nil, 0, e.wrap(x)
+		return nil, usage{}, e.wrap(x)
 	}
 	v, err := e.root.eval(c)
 	if err != nil {
-		return nil, d.steps, e.wrap(err)
+		return nil, usage{d.steps, d.mem}, e.wrap(err)
 	}
-	return v, d.steps, nil
+	return v, usage{d.steps, d.mem}, nil
 }
 
 // validItem: wartość od wywołującego jest poprawnym elementem (nie zerowa wartość, nie nil w interfejsie).

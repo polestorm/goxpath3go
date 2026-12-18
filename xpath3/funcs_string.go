@@ -130,11 +130,19 @@ func init() {
 		if in == "" {
 			return nil, nil
 		}
-		out := make(Sequence, 0, len(in))
+		// długość i pamięć wyniku sprawdzamy przed budową
+		n := utf8.RuneCountInString(in)
+		if err := c.checkLen(n); err != nil {
+			return nil, err
+		}
+		if err := c.checkMem(int64(n) * memItem); err != nil {
+			return nil, err
+		}
+		out := make(Sequence, 0, n)
 		for _, r := range in {
 			out = append(out, Integer(int64(r)))
 		}
-		return out, c.checkLen(len(out))
+		return out, nil
 	})
 	compare := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		coll, err := collationArg(s, a, 2)

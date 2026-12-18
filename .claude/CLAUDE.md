@@ -14,7 +14,7 @@ kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
 w goxsdgo, które jest jej odbiorcą; decyzja właściciela z 2026-12-15: jeden pakiet z opcjami, bez osobnego pakietu
 XPath 2.0. Silnik wyrażeń regularnych ma dwa warianty: od 2026-12-17 domyślny goregexgo, a `regexp` z Go za znacznikiem
 `stdregexp` (ADR 0010 zmienia ADR 0006; w v0.1.0 było odwrotnie); `go.mod` wymaga goregexgo v0.3.0 (od 2026-12-17,
-liniowe `FindAll`). Następny jest etap 9 roadmapy (`MaxMemory`, szybsze `//`, zwijanie stałych). Repozytorium publiczne; moduł
+liniowe `FindAll`). Etap 9 roadmapy w toku: `MaxMemory` zrobione 2026-12-18 (ADR 0011, domyślnie bez limitu), dalej szybsze `//` i zwijanie stałych. Repozytorium publiczne; moduł
 `github.com/polestorm/goxpath3go`, pakiet `xpath3`; commit i push na prośbę właściciela. Kampanie fuzzingu wydania
 i pomiary: `docs/test-log.md`. Wszystkie pytania z `docs/adr/open-questions.md` są zamknięte; na po v0.1.0 odłożone:
 encje zewnętrzne w `parse-xml` (pkt 15), `MaxMemory` (pkt 17), `gounicodego` (pkt 12, ADR 0009). Niezałatwione:

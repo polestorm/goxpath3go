@@ -31,7 +31,9 @@ type dynamic struct {
 	maxString    int
 	maxCallDepth int
 	callDepth    int
-	opts         *EvalOptions
+	// mem, maxMemory: oszacowanie pamięci wartości utworzonych w obliczeniu i jego limit (ADR 0011)
+	mem, maxMemory int64
+	opts           *EvalOptions
 	// now: bieżąca chwila (fn:current-dateTime); tz: strefa domyślna w minutach
 	now time.Time
 	tz  int
@@ -107,11 +109,130 @@ func (c *evalCtx) chargeBytes(n int) error {
 	return c.step(n / textBytesPerStep)
 }
 
+// Oszacowanie pamięci (ADR 0011). Liczby to bajty na 64-bitowej architekturze, zaokrąglone w górę; licznik
+// jest sumą, nie stanem sterty, więc wynik nie zależy od odśmiecania i jest ten sam przy każdym przebiegu.
+const (
+	// memSlot: miejsce w sekwencji (interfejs)
+	memSlot = 16
+	// memItem: miejsce w sekwencji z wartością atomową (Atomic w interfejsie zajmuje 80 bajtów)
+	memItem = 96
+	// memValue: mapa albo tablica bez wpisów
+	memValue = 64
+	// memEntry: wpis mapy (klucz, wartość, wpis indeksu)
+	memEntry = 160
+	// memMember: element tablicy (nagłówek sekwencji)
+	memMember = 24
+	// memNode: węzeł dokumentu zbudowanego w obliczeniu, z krótkim tekstem
+	memNode = 256
+)
+
+// chargeMem dolicza n bajtów do oszacowania pamięci obliczenia.
+func (c *evalCtx) chargeMem(n int64) error {
+	d := c.d
+	if d.maxMemory == math.MaxInt64 {
+		// bez limitu pamięci nie liczymy (koszt liczenia: ok. 3% czasu oceny)
+		return nil
+	}
+	d.mem += n
+	if d.mem > d.maxMemory {
+		return memoryError(d.maxMemory)
+	}
+	return nil
+}
+
+func memoryError(max int64) error {
+	return ownErr(CodeLimitMemory, "the values of the evaluation take more than "+strconv.FormatInt(max, 10)+" bytes")
+}
+
+// checkMem sprawdza, czy n bajtów zmieści się w reszcie limitu pamięci, nie doliczając ich: wartość
+// budowana w funkcji biblioteki dolicza się potem jako jej wynik.
+func (c *evalCtx) checkMem(n int64) error {
+	if c.d.mem+n > c.d.maxMemory {
+		return memoryError(c.d.maxMemory)
+	}
+	return nil
+}
+
+// chargeItems dolicza miejsca sekwencji: wartość atomowa liczy się z miejscem, węzeł, funkcja, mapa
+// i tablica tylko miejscem (mapy, tablice i dokumenty dolicza miejsce, które je buduje).
+func (c *evalCtx) chargeItems(s Sequence) error {
+	if c.d.maxMemory == math.MaxInt64 {
+		return nil
+	}
+	var n int64
+	for _, it := range s {
+		if _, ok := it.(Atomic); ok {
+			n += memItem
+		} else {
+			n += memSlot
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	return c.chargeMem(n)
+}
+
+// chargeResult dolicza wynik funkcji biblioteki: miejsca i tekst wartości atomowych.
+func (c *evalCtx) chargeResult(s Sequence) error {
+	if c.d.maxMemory == math.MaxInt64 {
+		return nil
+	}
+	var n int64
+	for _, it := range s {
+		if a, ok := it.(Atomic); ok {
+			n += int64(len(a.s))
+		}
+	}
+	if n > 0 {
+		if err := c.chargeMem(n); err != nil {
+			return err
+		}
+	}
+	return c.chargeItems(s)
+}
+
+// chargeMap dolicza mapę z n wpisami, chargeArray tablicę z n elementami.
+func (c *evalCtx) chargeMap(n int) error   { return c.chargeMem(memValue + int64(n)*memEntry) }
+func (c *evalCtx) chargeArray(n int) error { return c.chargeMem(memValue + int64(n)*memMember) }
+
+// add dopisuje v do out, sprawdza długość i dolicza pamięć dopisanych elementów.
+func (c *evalCtx) add(out, v Sequence) (Sequence, error) {
+	out = append(out, v...)
+	if err := c.checkLen(len(out)); err != nil {
+		return nil, err
+	}
+	return out, c.chargeItems(v)
+}
+
+// nodeLimit to limit węzłów dokumentu, który buduje obliczenie (parse-xml, json-to-xml, analyze-string):
+// domyślny limit węzłów albo mniej, jeśli tyle węzłów nie zmieściłoby się w reszcie limitu pamięci; byMemory
+// mówi, że decyduje pamięć.
+func (c *evalCtx) nodeLimit() (n int, byMemory bool) {
+	left := (c.d.maxMemory - c.d.mem) / memNode
+	if left < DefaultMaxNodes {
+		return int(max(left, 1)), true
+	}
+	return DefaultMaxNodes, false
+}
+
+// nodesByMemory zamienia błąd limitu węzłów w błąd limitu pamięci, gdy limit węzłów wyznaczyła pamięć.
+func (c *evalCtx) nodesByMemory(err error, byMemory bool) error {
+	if e, ok := err.(*Error); ok && byMemory && e.Code == CodeLimitNodes && e.Space == "" {
+		return memoryError(c.d.maxMemory)
+	}
+	return err
+}
+
+// chargeDocument dolicza dokument zbudowany w obliczeniu.
+func (c *evalCtx) chargeDocument(d *Document) error { return c.chargeMem(int64(d.count) * memNode) }
+
 func (c *evalCtx) checkLen(n int) error {
 	if n > c.d.maxSequence {
 		return ownErr(CodeLimitSequence, "a sequence is longer than "+strconv.Itoa(c.d.maxSequence)+" items")
 	}
-	return nil
+	// sekwencja w budowie: jej miejsca muszą zmieścić się w reszcie limitu pamięci
+	return c.checkMem(int64(n) * memSlot)
 }
 
 func (c *evalCtx) checkString(n int) error {
@@ -155,8 +276,7 @@ func (e *seqExpr) eval(c *evalCtx) (Sequence, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, v...)
-		if err := c.checkLen(len(out)); err != nil {
+		if out, err = c.add(out, v); err != nil {
 			return nil, err
 		}
 	}
@@ -221,8 +341,7 @@ func (e *forExpr) eval(c *evalCtx) (Sequence, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, v...)
-		if err := c.checkLen(len(out)); err != nil {
+		if out, err = c.add(out, v); err != nil {
 			return nil, err
 		}
 	}
@@ -332,6 +451,9 @@ func evalAtomized(c *evalCtx, e expr) (Sequence, error) {
 	if len(a) > 0 && &a[0] != &v[0] {
 		// atomizacja węzłów (albo tablic) zbudowała nowe napisy
 		if err := c.chargeText(a); err != nil {
+			return nil, err
+		}
+		if err := c.chargeResult(a); err != nil {
 			return nil, err
 		}
 	}
@@ -480,6 +602,9 @@ func (e *concatExpr) eval(c *evalCtx) (Sequence, error) {
 	if err := c.chargeBytes(len(s)); err != nil {
 		return nil, err
 	}
+	if err := c.chargeMem(int64(len(s)) + memItem); err != nil {
+		return nil, err
+	}
 	return Sequence{String(s)}, nil
 }
 
@@ -524,6 +649,9 @@ func (e *rangeExpr) eval(c *evalCtx) (Sequence, error) {
 		if err := c.step(n); err != nil {
 			return nil, err
 		}
+		if err := c.chargeMem(int64(n) * memItem); err != nil {
+			return nil, err
+		}
 		out := make(Sequence, n)
 		for i := range out {
 			out[i] = bigInteger(new(big.Int).Add(lo.bigInt(), big.NewInt(int64(i))))
@@ -535,6 +663,9 @@ func (e *rangeExpr) eval(c *evalCtx) (Sequence, error) {
 	}
 	n := int(hi.i-lo.i) + 1
 	if err := c.step(n); err != nil {
+		return nil, err
+	}
+	if err := c.chargeMem(int64(n) * memItem); err != nil {
 		return nil, err
 	}
 	out := make(Sequence, n)
@@ -824,8 +955,7 @@ func (e *mapExpr) eval(c *evalCtx) (Sequence, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, v...)
-		if err := c.checkLen(len(out)); err != nil {
+		if out, err = c.add(out, v); err != nil {
 			return nil, err
 		}
 	}
@@ -863,8 +993,7 @@ func (e *pathExpr) eval(c *evalCtx) (Sequence, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, v...)
-		if err := c.checkLen(len(out)); err != nil {
+		if out, err = c.add(out, v); err != nil {
 			return nil, err
 		}
 	}
@@ -995,6 +1124,9 @@ func (e *stepExpr) eval(c *evalCtx) (Sequence, error) {
 		return nil, err
 	}
 	if err := c.checkLen(len(w.out)); err != nil {
+		return nil, err
+	}
+	if err := c.chargeMem(int64(len(w.out)) * memSlot); err != nil {
 		return nil, err
 	}
 	out := w.out

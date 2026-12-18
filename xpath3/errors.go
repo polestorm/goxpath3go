@@ -42,6 +42,9 @@ const (
 	// CodeRegexBackReference: a valid regular expression uses a back-reference, which the linear-time engine
 	// does not support.
 	CodeRegexBackReference = "xpath3-regex-back-reference"
+	// CodeLimitMemory: the values that an evaluation created take more memory than EvalOptions.MaxMemory,
+	// as the package estimates it.
+	CodeLimitMemory = "xpath3-limit-memory"
 	// CodeLimitString: a string built by the expression is longer than EvalOptions.MaxStringLength.
 	CodeLimitString = "xpath3-limit-string"
 	// CodeLimitCallDepth: function calls are nested deeper than EvalOptions.MaxCallDepth.
@@ -112,7 +115,7 @@ func IsLimit(err error) bool {
 		return false
 	}
 	switch e.Code {
-	case CodeLimitExprDepth, CodeLimitSteps, CodeLimitSequence, CodeLimitRegex, CodeLimitString,
+	case CodeLimitExprDepth, CodeLimitSteps, CodeLimitSequence, CodeLimitRegex, CodeLimitString, CodeLimitMemory,
 		CodeLimitCallDepth, CodeLimitNodes, CodeLimitText, CodeLimitTreeDepth:
 		return true
 	}

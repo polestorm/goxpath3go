@@ -507,6 +507,9 @@ type jsonFrame struct {
 }
 
 func (v *jsonValues) put(val Sequence) error {
+	if err := v.c.chargeResult(val); err != nil {
+		return err
+	}
 	if len(v.stack) == 0 {
 		v.result = val
 		return nil
@@ -514,13 +517,19 @@ func (v *jsonValues) put(val Sequence) error {
 	f := &v.stack[len(v.stack)-1]
 	if f.m != nil {
 		f.m.set(String(f.key), val)
-		return nil
+		return v.c.chargeMem(memEntry + int64(len(f.key)))
+	}
+	if err := v.c.chargeMem(memMember); err != nil {
+		return err
 	}
 	f.members = append(f.members, val)
 	return v.c.checkLen(len(f.members))
 }
 
 func (v *jsonValues) begin(object bool) error {
+	if err := v.c.chargeMem(memValue); err != nil {
+		return err
+	}
 	f := jsonFrame{}
 	if object {
 		f.m = newMap(4)
@@ -902,16 +911,17 @@ func init() {
 		if err != nil || len(a[0]) == 0 {
 			return nil, err
 		}
-		t := &jsonTree{b: NewBuilder(BuildOptions{URI: s.baseURI}), escape: o.escape}
+		n, byMemory := c.nodeLimit()
+		t := &jsonTree{b: NewBuilder(BuildOptions{URI: s.baseURI, MaxNodes: n}), escape: o.escape}
 		if err := readJSON(c, str(a[0]), o, t); err != nil {
-			return nil, err
+			return nil, c.nodesByMemory(err, byMemory)
 		}
 		d, err := t.b.Document()
 		if err != nil {
-			return nil, err
+			return nil, c.nodesByMemory(err, byMemory)
 		}
 		d.noURI = true
-		return Sequence{d.Root()}, nil
+		return Sequence{d.Root()}, c.chargeDocument(d)
 	}
 	fn("json-to-xml", "xs:string?", "document-node()?", jsonToXML)
 	fn("json-to-xml", "xs:string?, map(*)", "document-node()?", jsonToXML)

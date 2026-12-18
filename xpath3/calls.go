@@ -277,6 +277,9 @@ func callBuiltin(c *evalCtx, f *builtin, s *staticCtx, args []Sequence) (Sequenc
 	if err != nil {
 		return nil, err
 	}
+	if err := c.chargeResult(out); err != nil {
+		return nil, err
+	}
 	return out, c.chargeText(out)
 }
 
@@ -298,10 +301,20 @@ func builtinItem(c *evalCtx, f *builtin, s *staticCtx) *Function {
 		saved := *c
 		fn.call = func(c *evalCtx, args []Sequence) (Sequence, error) {
 			fc := evalCtx{d: c.d, vars: c.vars, item: saved.item, pos: saved.pos, size: saved.size}
-			return f.impl(&fc, s, args)
+			out, err := f.impl(&fc, s, args)
+			if err != nil {
+				return nil, err
+			}
+			return out, c.chargeResult(out)
 		}
 	} else {
-		fn.call = func(c *evalCtx, args []Sequence) (Sequence, error) { return f.impl(c, s, args) }
+		fn.call = func(c *evalCtx, args []Sequence) (Sequence, error) {
+			out, err := f.impl(c, s, args)
+			if err != nil {
+				return nil, err
+			}
+			return out, c.chargeResult(out)
+		}
 	}
 	return fn
 }
@@ -433,6 +446,9 @@ func (e *inlineExpr) eval(c *evalCtx) (Sequence, error) {
 type mapConsExpr struct{ keys, vals []expr }
 
 func (e *mapConsExpr) eval(c *evalCtx) (Sequence, error) {
+	if err := c.chargeMap(len(e.keys)); err != nil {
+		return nil, err
+	}
 	m := newMap(len(e.keys))
 	for i := range e.keys {
 		k, ok, err := evalOptional(c, e.keys[i], "a key of a map")
@@ -461,6 +477,9 @@ type arrayExpr struct {
 
 func (e *arrayExpr) eval(c *evalCtx) (Sequence, error) {
 	if e.square {
+		if err := c.chargeArray(len(e.members)); err != nil {
+			return nil, err
+		}
 		members := make([]Sequence, len(e.members))
 		for i, m := range e.members {
 			v, err := m.eval(c)
@@ -476,6 +495,9 @@ func (e *arrayExpr) eval(c *evalCtx) (Sequence, error) {
 	}
 	v, err := e.members[0].eval(c)
 	if err != nil {
+		return nil, err
+	}
+	if err := c.chargeArray(len(v)); err != nil {
 		return nil, err
 	}
 	members := make([]Sequence, len(v))

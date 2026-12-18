@@ -104,7 +104,9 @@ speedata 3364 kB, knroy 4475 kB, helium 10 830 kB. Kroki `//name` nadal ok. dzie
 
 ## Limity
 
-ADR 0008 i `docs/results/budget-2026-12-15.txt`.
+ADR 0008 i `docs/results/budget-2026-12-15.txt`. Limit pamięci (`MaxMemory`, 2026-12-18): ADR 0011,
+`docs/results/budget-2026-12-18-nomem.txt` (oszacowanie bez limitu) i `docs/results/budget-2026-12-18-mem64.txt`
+(limit 64 MiB: największy szczyt sterty 124 MB zamiast 876 MB).
 
 ## Stan wcześniejszy
 

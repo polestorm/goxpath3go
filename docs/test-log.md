@@ -265,3 +265,15 @@ The library code is that of `8c275d5`, fuzzed as recorded above. Modules of the 
 v0.6.0, goregexgo v0.3.0. Checked on the release tree on 2026-12-18: `gofmt`, `go vet ./...`, `go test ./...` and
 `go test -tags stdregexp ./...` pass; QT3 `-check` 21 662 pass, 46 fail, 10 113 skipped, as `known.tsv`; QT3
 `-xpath20 -check` 15 187 pass, 11 fail, 16 623 skipped, as `known-xpath20.tsv` (docs/conformance.md).
+
+## After v0.2.0
+
+### `EvalOptions.MaxMemory` (docs/adr/0011; working tree on `eae7017`)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-18 | working tree on `eae7017` | new tests `TestMaxMemory` and `TestMaxMemoryDeterministic` (SAFE-013) | pass: 16 expressions that hold many values end with `xpath3-limit-memory` at 8 MiB and finish without the limit; the threshold found by bisection gives the same result on 10 runs | `go test ./xpath3 -run MaxMemory` |
+| 2026-12-18 | the same | `gofmt`, `go vet ./...`, unit tests of both variants, `-race -short` | pass | `go test ./...`, `go test -tags stdregexp ./...`, `go test -race -short ./xpath3` |
+| 2026-12-18 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged (no limit by default) | `qt3run [-xpath20] -check` |
+| 2026-12-18 | the same | `TestLimitBudget` with the estimate and without a limit, and with `MaxMemory` 64 MiB; Apple M4 on AC power, the second run alongside other tests of this session | largest sampled heap 876 MB without a limit, 124 MB with 64 MiB (35 of 61 expressions stop at the limit); `docs/results/budget-2026-12-18-nomem.txt`, `docs/results/budget-2026-12-18-mem64.txt` | `GOXPATH3GO_BUDGET=nomem` / `mem64 go test -v -run TestLimitBudget ./xpath3` |
+| 2026-12-18 | the same | `BenchmarkEvaluate`, `BenchmarkPath`, `BenchmarkRegex`, `eae7017` and the working tree interleaved, 3 × 2 runs | geometric mean of the medians +1% with the counter skipped when there is no limit (+3% before the shortcut) | `go test ./xpath3 -run '^$' -bench 'Evaluate\|Path\|Regex' -count 2` |

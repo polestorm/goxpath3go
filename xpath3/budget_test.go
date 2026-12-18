@@ -91,6 +91,18 @@ var budgetExprs = []string{
 }
 
 // REQ: SAFE-002
+// budgetMaxMemory: limit pamięci pomiaru. Domyślnie żaden (wtedy oszacowanie nie jest liczone, kolumna estMB
+// ma zera); GOXPATH3GO_BUDGET=nomem liczy oszacowanie bez limitu, GOXPATH3GO_BUDGET=mem64 mierzy z limitem 64 MiB.
+func budgetMaxMemory() int64 {
+	switch os.Getenv("GOXPATH3GO_BUDGET") {
+	case "nomem":
+		return 1 << 62
+	case "mem64":
+		return 64 << 20
+	}
+	return 0
+}
+
 func TestLimitBudget(t *testing.T) {
 	if os.Getenv("GOXPATH3GO_BUDGET") == "" {
 		t.Skip("set GOXPATH3GO_BUDGET=1 to measure")
@@ -103,7 +115,7 @@ func TestLimitBudget(t *testing.T) {
 	b.WriteString(`</r>`)
 	root := doc(t, b.String()).Root()
 	long := String(strings.Repeat("abcabcab", 1<<17)) // 1 MiB
-	fmt.Printf("%-10s %10s %9s %8s %9s %9s  %s\n", "outcome", "steps", "ms", "ns/step", "allocMB", "peakMB", "expression")
+	fmt.Printf("%-10s %10s %9s %8s %9s %9s %9s  %s\n", "outcome", "steps", "ms", "ns/step", "allocMB", "peakMB", "estMB", "expression")
 	var worst time.Duration
 	var worstPeak uint64
 	for _, src := range budgetExprs {
@@ -135,7 +147,8 @@ func TestLimitBudget(t *testing.T) {
 			}
 		}()
 		start := time.Now()
-		_, steps, err := e.evaluate(context.Background(), root, EvalOptions{Variables: map[Name]Sequence{{Local: "long"}: {long}}})
+		_, u, err := e.evaluate(context.Background(), root, EvalOptions{Variables: map[Name]Sequence{{Local: "long"}: {long}}, MaxMemory: budgetMaxMemory()})
+		steps := u.steps
 		d := time.Since(start)
 		close(stop)
 		<-done
@@ -150,8 +163,9 @@ func TestLimitBudget(t *testing.T) {
 		}
 		worst = max(worst, d)
 		worstPeak = max(worstPeak, pk)
-		fmt.Printf("%-10s %10d %9.1f %8.1f %9.1f %9.1f  %s\n", outcome, steps, float64(d.Microseconds())/1000,
-			float64(d.Nanoseconds())/float64(max(steps, 1)), float64(ms.TotalAlloc-total)/(1<<20), float64(pk)/(1<<20), src)
+		fmt.Printf("%-10s %10d %9.1f %8.1f %9.1f %9.1f %9.1f  %s\n", outcome, steps, float64(d.Microseconds())/1000,
+			float64(d.Nanoseconds())/float64(max(steps, 1)), float64(ms.TotalAlloc-total)/(1<<20), float64(pk)/(1<<20),
+			float64(u.mem)/(1<<20), src)
 	}
 	fmt.Printf("longest %v, largest sampled heap %.1f MB\n", worst, float64(worstPeak)/(1<<20))
 }

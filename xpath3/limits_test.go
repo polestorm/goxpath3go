@@ -234,8 +234,8 @@ func TestTextCountsAsSteps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, steps, err := e.evaluate(context.Background(), nil, EvalOptions{}); err != nil || steps > 1_000_000 {
-		t.Errorf("short strings: %d steps, %v", steps, err)
+	if _, u, err := e.evaluate(context.Background(), nil, EvalOptions{}); err != nil || u.steps > 1_000_000 {
+		t.Errorf("short strings: %d steps, %v", u.steps, err)
 	}
 }
 

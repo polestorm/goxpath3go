@@ -2,6 +2,14 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
+## Unreleased
+
+- `EvalOptions.MaxMemory` limits an estimate of the memory of the values an evaluation creates (sequences,
+  strings, maps, arrays, documents built by `parse-xml`, `json-to-xml` and `analyze-string`); exceeding it is
+  `CodeLimitMemory` (`xpath3-limit-memory`). The estimate comes from the sizes of the values, not from the heap,
+  so the same limit gives the same result on every run; it adds up every value created. No limit by default;
+  64 MiB is the suggestion for expressions from an untrusted source (docs/adr/0011-memory-limit.md).
+
 ## v0.2.0 (2026-12-18)
 
 Library code as of commit `8c275d5`, on goxmlgo v0.6.0 and goregexgo v0.3.0. Before the release: fuzzing of the

@@ -94,20 +94,21 @@ func init() {
 		} else {
 			text = neutralEncoding(text)
 		}
-		opts := ParseOptions{URI: s.baseURI}
+		n, byMemory := c.nodeLimit()
+		opts := ParseOptions{URI: s.baseURI, MaxNodes: n}
 		d, err := readTokens(newStringReader(text), opts, fragment)
 		if err != nil {
 			e, _ := err.(*Error)
 			if e != nil && e.Code != CodeDocument {
 				// limit drzewa
-				return nil, err
+				return nil, c.nodesByMemory(err, byMemory)
 			}
 			x := xerr("FODC0006", what+": "+err.Error())
 			x.Err = err
 			return nil, x
 		}
 		d.noURI = true
-		return Sequence{d.root}, nil
+		return Sequence{d.root}, c.chargeDocument(d)
 	}
 	fn("parse-xml", "xs:string?", "document-node(element(*))?", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		if len(a[0]) == 0 {

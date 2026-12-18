@@ -36,6 +36,7 @@ Conditions that the recommendations leave to the implementation have these codes
 | `xpath3-limit-expr-depth` | `CodeLimitExprDepth` | the expression is nested deeper than `CompileOptions.MaxDepth` (default 256) |
 | `xpath3-limit-steps` | `CodeLimitSteps` | an evaluation took more steps than `EvalOptions.MaxSteps` (default 20 000 000) |
 | `xpath3-limit-sequence` | `CodeLimitSequence` | a sequence grew beyond `EvalOptions.MaxSequence` (default 1 000 000 items) |
+| `xpath3-limit-memory` | `CodeLimitMemory` | the values the evaluation created take more than `EvalOptions.MaxMemory` (no limit by default; an estimate that adds up every value created, docs/adr/0011-memory-limit.md) |
 | `xpath3-limit-string` | `CodeLimitString` | a string built by the expression is longer than `EvalOptions.MaxStringLength` (default 16 MiB) |
 | `xpath3-internal` | `CodeInternal` | a defect of the package or of its regular expression engine; it should never be returned |
 | `xpath3-limit-regex` | `CodeLimitRegex` | a regular expression is too large for the engine after its quantifiers are expanded (a counted repetition above 1000 that holds a capturing group, or a program above about a million instructions); with the build tag `goregexgo`: matching the expression against the input needs more work than the engine allows |
@@ -45,5 +46,5 @@ Conditions that the recommendations leave to the implementation have these codes
 | `xpath3-limit-nodes` | `CodeLimitNodes` | a document has more nodes than `MaxNodes` (default 2 000 000) |
 | `xpath3-limit-tree-depth` | `CodeLimitTreeDepth` | the elements of a document are nested deeper than `MaxDepth` (default 512, the same as the reader used by `Parse`), or JSON read by `parse-json` or a value written by `serialize` is nested deeper than 512 |
 
-The default limits are provisional: they will be set from a time and memory budget measured before the first
-release (docs/adr/0002-api-and-limits.md).
+The default limits come from a measured budget of time (docs/adr/0008-limits-from-measurement.md); the memory
+limit is set by the caller (docs/adr/0011-memory-limit.md).

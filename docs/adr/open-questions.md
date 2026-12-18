@@ -157,6 +157,7 @@ z datą, decyzję przenosimy do ADR.
     *(2026-12-15, właściciel: „przyjmuję rekomendacje”, odpowiedź przekazana przez sesję XSLT: wariant (a) na v0.1.0;
     wariant (c) `MaxMemory` do rozważenia po v0.1.0, bo bezpieczeństwo to pierwszy priorytet rodziny. ADR 0008
     pkt 4. Zamknięte.)*
+    *(2026-12-18: wariant (c) zrobiony w etapie 9, ADR 0011: `EvalOptions.MaxMemory`, domyślnie bez limitu.)*
 18. **Wersja Unicode przy nowszym Go** (2026-12-15): po upublicznieniu CI ruszyło pierwszy raz i pokazało, że Go
     „stable” ma Unicode 17.0.0, a nasze tablice (normalizacja w `internal/xnorm`, bloki w `internal/xregex`) są
     z 15.0.0, jak Go 1.26. Testy wersji wymagały równości i padały. Zmienione przez Claude'a: tablice przypięte do

@@ -115,8 +115,9 @@ What the package does **not** do:
   are about nine times slower than in the fastest library measured;
 - the default limits bound the time of an evaluation (about 1.5 s at worst on the reference machine) but not
   its memory: a sequence of a million numbers takes about 0.3 GB. For expressions from an untrusted source,
-  lower `MaxSteps`, `MaxSequence` and `MaxStringLength`, for example to 1,000,000 steps, 10,000 items and 1 MiB
-  (docs/adr/0008);
+  lower `MaxSteps`, `MaxSequence` and `MaxStringLength` and set `MaxMemory`, for example to 1,000,000 steps,
+  10,000 items, 1 MiB and 64 MiB (docs/adr/0008, docs/adr/0011). `MaxMemory` limits an estimate that adds up
+  every value created, so an expression that copies a large map many times reaches it early;
 - in the XPath 2.0 mode a few results follow XPath 3.1 where the two differ in detail (docs/adr/0007 has the
   list).
 
@@ -168,7 +169,7 @@ The method, the settings of every candidate, what counts as a failure and the kn
 - docs/errors.md: error codes
 - docs/roadmap.md: stages and the state of each
 - docs/adr/: decisions; 0001 scope and acceptance criteria, 0002 API and limits, 0007 XPath 2.0 and typed nodes
-  for XML Schema 1.1, 0008 limits, 0009 the version of Unicode
+  for XML Schema 1.1, 0008 limits, 0009 the version of Unicode, 0011 the memory limit
 - docs/provenance.md: sources the code is written from, and implementations that were not read
 - docs/test-log.md: test, fuzzing and measurement runs
 - docs/CHANGELOG.md

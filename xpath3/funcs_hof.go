@@ -96,8 +96,7 @@ func init() {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, v...)
-			if err := c.checkLen(len(out)); err != nil {
+			if out, err = c.add(out, v); err != nil {
 				return nil, err
 			}
 		}
@@ -145,8 +144,7 @@ func init() {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, v...)
-			if err := c.checkLen(len(out)); err != nil {
+			if out, err = c.add(out, v); err != nil {
 				return nil, err
 			}
 		}
@@ -215,12 +213,15 @@ func init() {
 	mp("put", "map(*), xs:anyAtomicType, item()*", "map(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		m := a[0][0].(*Map).clone()
 		m.set(a[1][0].(Atomic), a[2])
+		if err := c.chargeMap(len(m.entries)); err != nil {
+			return nil, err
+		}
 		return Sequence{m}, c.step(len(m.entries))
 	})
 	mp("entry", "xs:anyAtomicType, item()*", "map(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		m := newMap(1)
 		m.set(a[0][0].(Atomic), a[1])
-		return Sequence{m}, nil
+		return Sequence{m}, c.chargeMap(1)
 	})
 	mp("remove", "map(*), xs:anyAtomicType*", "map(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		src := a[0][0].(*Map)
@@ -234,6 +235,9 @@ func init() {
 				m.set(e.key, e.value)
 			}
 		}
+		if err := c.chargeMap(len(m.entries)); err != nil {
+			return nil, err
+		}
 		return Sequence{m}, c.step(len(src.entries))
 	})
 	mp("for-each", "map(*), function(xs:anyAtomicType, item()*) as item()*", "item()*", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -243,8 +247,7 @@ func init() {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, v...)
-			if err := c.checkLen(len(out)); err != nil {
+			if out, err = c.add(out, v); err != nil {
 				return nil, err
 			}
 		}
@@ -285,7 +288,7 @@ func init() {
 				}
 			}
 		}
-		return Sequence{m}, nil
+		return Sequence{m}, c.chargeMap(len(m.entries))
 	}
 	mp("merge", "map(*)*", "map(*)", merge)
 	mp("merge", "map(*)*, map(*)", "map(*)", merge)
@@ -319,6 +322,9 @@ func init() {
 			return nil
 		}
 		if err := walk(a[0]); err != nil {
+			return nil, err
+		}
+		if err := c.chargeArray(len(found)); err != nil {
 			return nil, err
 		}
 		return Sequence{&Array{found}}, nil
@@ -358,10 +364,16 @@ func init() {
 		}
 		out := append([]Sequence(nil), m...)
 		out[i] = a[2]
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{out}}, c.step(len(m))
 	})
 	ar("append", "array(*), item()*", "array(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		m := arr(a[0])
+		if err := c.chargeArray(len(m) + 1); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{append(m[:len(m):len(m)], a[1])}}, c.step(len(m))
 	})
 	subarray := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -401,6 +413,9 @@ func init() {
 				out = append(out, v)
 			}
 		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{out}}, c.step(len(m))
 	})
 	ar("insert-before", "array(*), xs:integer, item()*", "array(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -411,6 +426,9 @@ func init() {
 		}
 		out := make([]Sequence, 0, len(m)+1)
 		out = append(append(append(out, m[:i]...), a[2]), m[i:]...)
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{out}}, c.step(len(m))
 	})
 	ar("head", "array(*)", "item()*", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -433,6 +451,9 @@ func init() {
 		for i, v := range m {
 			out[len(m)-1-i] = v
 		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{out}}, c.step(len(m))
 	})
 	ar("join", "array(*)*", "array(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -442,6 +463,9 @@ func init() {
 			if err := c.checkLen(len(out)); err != nil {
 				return nil, err
 			}
+		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
 		}
 		return Sequence{&Array{out}}, nil
 	})
@@ -455,6 +479,9 @@ func init() {
 			}
 			out[i] = r
 		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{out}}, nil
 	})
 	ar("filter", "array(*), function(item()*) as xs:boolean", "array(*)", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -467,6 +494,9 @@ func init() {
 			if r[0].(Atomic).i != 0 {
 				out = append(out, v)
 			}
+		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
 		}
 		return Sequence{&Array{out}}, nil
 	})
@@ -504,6 +534,9 @@ func init() {
 			}
 			out[i] = r
 		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
+		}
 		return Sequence{&Array{out}}, nil
 	})
 	arraySort := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -539,6 +572,9 @@ func init() {
 		out := make([]Sequence, len(m))
 		for i, it := range order {
 			out[i] = m[it.(Atomic).i]
+		}
+		if err := c.chargeArray(len(out)); err != nil {
+			return nil, err
 		}
 		return Sequence{&Array{out}}, nil
 	}
