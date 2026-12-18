@@ -7,7 +7,7 @@ or later. Everything needed to repeat it is in this repository or is downloaded 
 
 | Library | Module and version | How it is used |
 |---|---|---|
-| goxpath3go | the working tree named in the result files | `xpath3.Parse`, `Compile`, `Evaluate` |
+| goxpath3go | the working tree named in the result files, default build (regular expressions on goregexgo since 2026-12-17, docs/adr/0010; Go's `regexp` before) | `xpath3.Parse`, `Compile`, `Evaluate` |
 | [speedata/goxpath](https://github.com/speedata/goxpath) | `github.com/speedata/goxpath` v1.0.23 | `NewParser`, `Evaluate`; no separate compilation, so it has no compile time, and after the first call its cache holds the parsed expression |
 | [knroy/go-xml](https://github.com/knroy/go-xml) | `github.com/knroy/go-xml` v1.8.1, package `xpath` | `CompileVersion` for XPath 3.1, the usual prefixes bound, the current time given |
 | [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | `github.com/lestrrat-go/helium` v0.12.0, package `xpath3` | `NewCompiler().Compile`, `NewEvaluator` |

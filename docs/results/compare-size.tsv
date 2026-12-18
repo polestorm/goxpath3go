@@ -1,6 +1,7 @@
-# goxpath3go tools/compare; date 2026-12-16; commit 9533ff7; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at 9533ff7
+# goxpath3go tools/compare; date 2026-12-17; commit 8c275d5; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at 8c275d5
 # module github.com/polestorm/goxmlgo v0.6.0
+# module github.com/polestorm/goregexgo v0.3.0
 # module github.com/speedata/goxpath v1.0.23
 # module github.com/speedata/goxml v1.0.12
 # module github.com/knroy/go-xml v1.8.1
@@ -11,7 +12,7 @@
 # output: what the program prints for string(/catalog/item[2]/name) on the generated catalog with 100 items
 candidate	bytes	added_bytes	modules	module_list	output
 baseline	1657938	0	0		
-goxpath3go	3668066	2010128	1	github.com/polestorm/goxmlgo	Item 2
+goxpath3go	3651074	1993136	2	github.com/polestorm/goregexgo github.com/polestorm/goxmlgo	Item 2
 speedata/goxpath	5022018	3364080	3	github.com/speedata/goxml golang.org/x/net golang.org/x/text	Item 2
 knroy/go-xml	6132738	4474800	1	golang.org/x/text	Item 2
 lestrrat-go/helium	12487890	10829952	2	github.com/dlclark/regexp2 golang.org/x/text	Item 2

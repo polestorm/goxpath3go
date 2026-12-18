@@ -91,6 +91,17 @@ kilka jej przypadków z `deep-equal` na mapach daje w różnych przebiegach ró�
 czytanie dokumentu: helium 4,02 ms, knroy 5,66 ms, goxpath3go 7,90 ms, speedata 16,0 ms; rozmiar bez zmian.
 Różnice wobec 2026-12-15 mieszczą się w szumie (do ok. 5%), medale w README się nie zmieniły.
 
+## Porównanie z innymi bibliotekami, powtórka na commicie `8c275d5` (2026-12-17)
+
+To samo narzędzie i ta sama metoda, czyste drzewo na `8c275d5` (kod biblioteki v0.2.0: goregexgo v0.3.0 silnikiem
+domyślnym), Apple M4 na zasilaczu, 20 przebiegów. Wynik: `docs/results/compare.md`. Zgodność: knroy/go-xml 19 843,
+goxpath3go 19 840 (było 19 815; 25 przypadków to wyrażenia regularne, które obsługuje goregexgo: odwołania wstecz,
+duże powtórzenia, tryb wielowierszowy), lestrrat-go/helium 19 835, speedata/goxpath 17 168. Średnia geometryczna
+oceny 17 wyrażeń: goxpath3go 845 µs, speedata 927 µs, knroy 985 µs, helium 1,69 ms; czytanie dokumentu: helium
+3,76 ms, knroy 5,68 ms, goxpath3go 7,81 ms, speedata 15,7 ms; rozmiar programu: goxpath3go 1993 kB (z goregexgo),
+speedata 3364 kB, knroy 4475 kB, helium 10 830 kB. Kroki `//name` nadal ok. dziewięć razy wolniej niż w knroy
+(1,81 ms wobec 0,20 ms). W README zmienił się medal zgodności goxpath3go (srebro, wcześniej brąz).
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`.

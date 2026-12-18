@@ -1,6 +1,7 @@
-# goxpath3go tools/compare; date 2026-12-16; commit 9533ff7; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at 9533ff7
+# goxpath3go tools/compare; date 2026-12-17; commit 8c275d5; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at 8c275d5
 # module github.com/polestorm/goxmlgo v0.6.0
+# module github.com/polestorm/goregexgo v0.3.0
 # module github.com/speedata/goxpath v1.0.23
 # module github.com/speedata/goxml v1.0.12
 # module github.com/knroy/go-xml v1.8.1
@@ -35,7 +36,7 @@
 # status: pass; fail (a value that does not satisfy the result); error (an error where a value is expected);
 # panic (recovered); timeout (no result of one evaluation in 10s); crash (the process did not survive the
 # case: fatal error of the Go runtime such as stack overflow, or heap above 4096 MiB)
-# total goxpath3go: pass 19815 fail 17 error 40 panic 0 timeout 0 crash 0
+# total goxpath3go: pass 19840 fail 16 error 16 panic 0 timeout 0 crash 0
 # total speedata/goxpath: pass 17168 fail 2128 error 576 panic 0 timeout 0 crash 0
 # total knroy/go-xml: pass 19843 fail 13 error 16 panic 0 timeout 0 crash 0
 # total lestrrat-go/helium: pass 19835 fail 30 error 7 panic 0 timeout 0 crash 0
@@ -4280,17 +4281,17 @@ fn/matches.xml	fn-matches-22	pass	pass	pass	pass
 fn/matches.xml	fn-matches-23	pass	pass	pass	pass
 fn/matches.xml	fn-matches-24	pass	pass	pass	pass
 fn/matches.xml	fn-matches-25	pass	pass	pass	pass
-fn/matches.xml	fn-matches-26	fail	fail	pass	pass
+fn/matches.xml	fn-matches-26	pass	fail	pass	pass
 fn/matches.xml	fn-matches-27	pass	pass	pass	pass
 fn/matches.xml	fn-matches-28	pass	pass	pass	pass
-fn/matches.xml	fn-matches-29	error	fail	pass	pass
-fn/matches.xml	fn-matches-30	error	pass	pass	pass
+fn/matches.xml	fn-matches-29	pass	fail	pass	pass
+fn/matches.xml	fn-matches-30	pass	pass	pass	pass
 fn/matches.xml	fn-matches-31	pass	pass	pass	pass
 fn/matches.xml	fn-matches-32	pass	fail	pass	pass
 fn/matches.xml	fn-matches-33	pass	fail	pass	pass
 fn/matches.xml	fn-matches-34	pass	error	pass	pass
 fn/matches.xml	fn-matches-35	pass	pass	pass	pass
-fn/matches.xml	fn-matches-36	error	fail	pass	pass
+fn/matches.xml	fn-matches-36	pass	fail	pass	pass
 fn/matches.xml	fn-matches-37	pass	fail	pass	pass
 fn/matches.xml	fn-matches-38	pass	fail	pass	pass
 fn/matches.xml	fn-matches-39	pass	pass	pass	pass
@@ -4304,9 +4305,9 @@ fn/matches.xml	fn-matches-46	pass	pass	pass	pass
 fn/matches.xml	fn-matches-47	pass	pass	pass	pass
 fn/matches.xml	fn-matches-48	pass	pass	pass	pass
 fn/matches.xml	fn-matches-49	pass	pass	pass	pass
-fn/matches.xml	fn-matches-51	error	error	error	pass
+fn/matches.xml	fn-matches-51	pass	error	error	pass
 fn/matches.xml	fn-matches-52	pass	pass	pass	pass
-fn/matches.xml	fn-matches-53	error	error	pass	pass
+fn/matches.xml	fn-matches-53	pass	error	pass	pass
 fn/matches.xml	fn-matches-54	pass	pass	pass	pass
 fn/matches.xml	fn-matches-55	pass	pass	pass	pass
 fn/matches.xml	fn-matches-56	pass	pass	pass	pass
@@ -4352,10 +4353,10 @@ fn/matches.xml	K2-MatchesFunc-13	pass	fail	pass	pass
 fn/matches.xml	K2-MatchesFunc-14	pass	fail	pass	pass
 fn/matches.xml	K2-MatchesFunc-15	pass	pass	pass	pass
 fn/matches.xml	K2-MatchesFunc-16	pass	pass	pass	pass
-fn/matches.xml	K2-MatchesFunc-17	error	error	pass	pass
+fn/matches.xml	K2-MatchesFunc-17	pass	error	pass	pass
 fn/matches.xml	cbcl-matches-001	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-002	pass	pass	pass	pass
-fn/matches.xml	cbcl-matches-003	error	error	pass	pass
+fn/matches.xml	cbcl-matches-003	pass	error	pass	pass
 fn/matches.xml	cbcl-matches-004	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-005	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-006b	pass	pass	pass	pass
@@ -4390,8 +4391,8 @@ fn/matches.xml	cbcl-matches-034	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-035	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-036	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-037	pass	pass	pass	pass
-fn/matches.xml	cbcl-matches-038	error	error	pass	pass
-fn/matches.xml	cbcl-matches-039	error	error	pass	pass
+fn/matches.xml	cbcl-matches-038	pass	error	pass	pass
+fn/matches.xml	cbcl-matches-039	pass	error	pass	pass
 fn/matches.xml	cbcl-matches-040	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-041b	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-042	pass	pass	pass	pass
@@ -4402,10 +4403,10 @@ fn/matches.xml	cbcl-matches-046	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-047b	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-048	pass	pass	pass	pass
 fn/matches.xml	cbcl-matches-049	pass	pass	pass	pass
-fn/matches.xml	cbcl-matches-050	error	error	pass	pass
-fn/matches.xml	cbcl-matches-051	error	error	pass	pass
-fn/matches.xml	cbcl-matches-052	error	error	pass	pass
-fn/matches.xml	cbcl-matches-053	error	error	pass	pass
+fn/matches.xml	cbcl-matches-050	pass	error	pass	pass
+fn/matches.xml	cbcl-matches-051	pass	error	pass	pass
+fn/matches.xml	cbcl-matches-052	pass	error	pass	pass
+fn/matches.xml	cbcl-matches-053	pass	error	pass	pass
 fn/matches.re.xml	re00001	pass	pass	pass	pass
 fn/matches.re.xml	re00002	pass	pass	pass	pass
 fn/matches.re.xml	re00003	pass	pass	pass	pass
@@ -5362,7 +5363,7 @@ fn/matches.re.xml	re00953	pass	pass	pass	pass
 fn/matches.re.xml	re00954	pass	pass	pass	pass
 fn/matches.re.xml	re00955	pass	pass	pass	pass
 fn/matches.re.xml	re00956	pass	pass	pass	pass
-fn/matches.re.xml	re00957	error	error	error	pass
+fn/matches.re.xml	re00957	pass	error	error	pass
 fn/matches.re.xml	re00958	pass	pass	pass	pass
 fn/matches.re.xml	re00959	pass	pass	pass	pass
 fn/matches.re.xml	re00960	pass	pass	pass	pass
@@ -5377,13 +5378,13 @@ fn/matches.re.xml	re00968	pass	pass	pass	pass
 fn/matches.re.xml	re00969	pass	pass	pass	pass
 fn/matches.re.xml	re00970	pass	pass	pass	pass
 fn/matches.re.xml	re00971	pass	pass	pass	pass
-fn/matches.re.xml	re00972	error	error	error	pass
-fn/matches.re.xml	re00973	error	error	error	pass
-fn/matches.re.xml	re00974	error	error	error	pass
-fn/matches.re.xml	re00975	error	error	error	pass
-fn/matches.re.xml	re00976	error	error	error	pass
-fn/matches.re.xml	re00976a	error	error	error	pass
-fn/matches.re.xml	re00976b	error	error	error	pass
+fn/matches.re.xml	re00972	pass	error	error	pass
+fn/matches.re.xml	re00973	pass	error	error	pass
+fn/matches.re.xml	re00974	pass	error	error	pass
+fn/matches.re.xml	re00975	pass	error	error	pass
+fn/matches.re.xml	re00976	pass	error	error	pass
+fn/matches.re.xml	re00976a	pass	error	error	pass
+fn/matches.re.xml	re00976b	pass	error	error	pass
 fn/matches.re.xml	re00977	pass	pass	pass	pass
 fn/matches.re.xml	re00978	pass	pass	pass	pass
 fn/matches.re.xml	re00979	pass	pass	pass	pass
@@ -5396,9 +5397,9 @@ fn/matches.re.xml	re00988	pass	pass	pass	pass
 fn/matches.re.xml	re00989	pass	pass	pass	pass
 fn/matches.re.xml	re00990	pass	pass	pass	pass
 fn/matches.re.xml	re00991	pass	pass	pass	pass
-fn/matches.re.xml	re00992	error	error	pass	pass
-fn/matches.re.xml	re00993	error	error	pass	pass
-fn/matches.re.xml	re00994	error	fail	pass	pass
+fn/matches.re.xml	re00992	pass	error	pass	pass
+fn/matches.re.xml	re00993	pass	error	pass	pass
+fn/matches.re.xml	re00994	pass	fail	pass	pass
 fn/matches.re.xml	re00995	pass	pass	pass	pass
 fn/matches.re.xml	re00996	pass	pass	pass	pass
 fn/matches.re.xml	re00997	pass	fail	pass	pass
@@ -6207,7 +6208,7 @@ fn/parse-json.xml	fn-parse-json-004	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-005	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-006	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-007	pass	pass	pass	pass
-fn/parse-json.xml	fn-parse-json-008	pass	fail	pass	pass
+fn/parse-json.xml	fn-parse-json-008	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-009	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-010	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-038	pass	pass	pass	pass
@@ -6230,7 +6231,7 @@ fn/parse-json.xml	fn-parse-json-061	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-062	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-063	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-064	pass	fail	pass	pass
-fn/parse-json.xml	fn-parse-json-065	pass	pass	pass	pass
+fn/parse-json.xml	fn-parse-json-065	pass	fail	pass	pass
 fn/parse-json.xml	fn-parse-json-066	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-101	error	error	error	error
 fn/parse-json.xml	fn-parse-json-102	error	error	error	error

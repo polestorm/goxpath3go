@@ -209,3 +209,59 @@ of `1defa11`, fuzzed as recorded above. Checked on the release tree on 2026-12-1
 | 2026-12-17 | working tree on `ca5c1fc` | new test `TestRegexFindAllLinear` (`a.*b\|a` on 100 000 characters) on goregexgo v0.2.0, then v0.3.0 | fails on v0.2.0 (`xpath3-limit-steps`), passes on v0.3.0 | `go test ./xpath3 -run TestRegexFindAllLinear` |
 | 2026-12-17 | the same | `go vet ./...`, unit tests of both variants, `-race -short`, `tools/compare` vet and tests | pass | `go test ./...`, `go test -tags stdregexp ./...` |
 | 2026-12-17 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, as `known.tsv` and `known-xpath20.tsv` (`docs/results/qt3-run-2026-12-17-goregexgo-v0.3.0.tsv`) | `qt3run [-xpath20] -check` |
+
+### Fuzzing for v0.2.0
+
+Four campaigns on the fuzzing stations, built with coverage instrumentation (`go test -c -fuzz=Fuzz`; every log
+starts with `gathering baseline coverage`), Go 1.26.6. Core hours count every fuzzer separately; on pgx1 only
+its 10 fast cores count (18 processes: wall clock × processes × 10/18), on P16 only its 8 fast cores (16
+processes: × 8/16). No failure was found, so no input went to `testdata/fuzz`, and the caches were deleted after
+each campaign. The library code changed between v0.1.0 and v0.2.0 only in `xpath3` (`api.go`, `errors.go`,
+`funcs_doc.go`, `regex_engine.go`, `regex_goregexgo.go`, `regex_re2.go`); `FuzzString` (`./internal/xnorm`) and
+`FuzzTranslate` (`./internal/xregex`) fuzz code that has not changed since `1defa11`, so their campaigns for v0.1.0
+above still apply.
+
+`ca5c1fc` (goregexgo v0.2.0, default build) on pgx1 (linux/arm64, GB10), 2026-12-17 08:53 to 13:41, 4.8 h wall
+clock, 9 processes per fuzzer (18 in all):
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 4.8 h | 9 | 24 | 2 795 679 012 | 1 324 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 4.8 h | 9 | 24 | 2 663 318 181 | 11 269 | 0 |
+
+`ca5c1fc` built with `-tags stdregexp` (Go's `regexp`; `GOFLAGS=-tags=stdregexp` in the job's `run.sh`) on P16
+(linux/amd64, i9-13980HX), 2026-12-17 08:54 to 14:54, 6 h wall clock, 8 processes per fuzzer (16 in all). The
+code of this variant is the same in `8c275d5`: it compiles no goregexgo package.
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 6 h | 8 | 24 | 1 674 512 392 | 1 246 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 6 h | 8 | 24 | 1 555 095 817 | 9 909 | 0 |
+
+`8c275d5` (goregexgo v0.3.0, default build, the library code of v0.2.0) on pgx1 (linux/arm64, GB10), two jobs of
+4.8 h wall clock each, 9 processes per fuzzer (18 in all): 2026-12-17 13:57 to 18:45, then 18:49 to 23:37:
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 4.8 h | 9 | 24 | 2 840 977 812 | 1 288 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 4.8 h | 9 | 24 | 2 678 666 416 | 10 954 | 0 |
+| `FuzzJSON` (`./xpath3`) | 4.8 h | 9 | 24 | 3 501 708 030 | 536 | 0 |
+| `FuzzParseDocument` (`./xpath3`) | 4.8 h | 9 | 24 | 2 081 627 005 | 1 023 | 0 |
+
+On the library code of v0.2.0 (`8c275d5`): 24 core hours for each of the four fuzzers of `xpath3` (96 in all),
+11.1 billion executions, no failure, 9.6 h of wall clock; with the default build of `ca5c1fc` 48 core hours for
+`FuzzCompile` and `FuzzEvaluate`, and 24 core hours each on the `stdregexp` variant.
+
+### Test runs for v0.2.0
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-17 | `8c275d5`, clean tree | comparison with speedata/goxpath v1.0.23, knroy/go-xml v1.8.1 and lestrrat-go/helium v0.12.0: agreement on 19 872 selected QT3 cases, speed (20 runs), size; owner's Mac (Apple M4) on AC power | goxpath3go 19 840 passed (was 19 815: the 25 cases are regular expressions that goregexgo handles: back-references, large counted repetitions, multi-line mode), no panic, timeout or crash in any library; all numbers in `docs/results/compare.md` | `go -C tools/compare run . -root ../../testdata/qt3 -out ../../docs/results -runs 20 all` (docs/methodology.md) |
+
+## v0.2.0 (2026-12-18)
+
+Released from the commit that follows `8c275d5` (documentation and comparison results only); tag `v0.2.0`, signed.
+The library code is that of `8c275d5`, fuzzed as recorded above. Modules of the family it depends on: goxmlgo
+v0.6.0, goregexgo v0.3.0. Checked on the release tree on 2026-12-18: `gofmt`, `go vet ./...`, `go test ./...` and
+`go test -tags stdregexp ./...` pass; QT3 `-check` 21 662 pass, 46 fail, 10 113 skipped, as `known.tsv`; QT3
+`-xpath20 -check` 15 187 pass, 11 fail, 16 623 skipped, as `known-xpath20.tsv` (docs/conformance.md).

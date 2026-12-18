@@ -1,6 +1,7 @@
-# goxpath3go tools/compare; date 2026-12-16; commit 9533ff7; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at 9533ff7
+# goxpath3go tools/compare; date 2026-12-17; commit 8c275d5; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at 8c275d5
 # module github.com/polestorm/goxmlgo v0.6.0
+# module github.com/polestorm/goregexgo v0.3.0
 # module github.com/speedata/goxpath v1.0.23
 # module github.com/speedata/goxml v1.0.12
 # module github.com/knroy/go-xml v1.8.1
@@ -25,31 +26,6 @@ goxpath3go	fn/function-lookup.xml	fn-function-lookup-759	fail	assert-true: resul
 goxpath3go	fn/function-lookup.xml	fn-function-lookup-762	fail	assert-true: result "false"
 goxpath3go	fn/function-lookup.xml	fn-function-lookup-765	fail	assert-true: result "false"
 goxpath3go	fn/json-to-xml.xml	json-to-xml-041	fail	assert-true: result ()
-goxpath3go	fn/matches.xml	fn-matches-26	fail	assert-false: result "true"
-goxpath3go	fn/matches.xml	fn-matches-29	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches(\"#abc#1\", \"^(#)abc\\11$\")"
-goxpath3go	fn/matches.xml	fn-matches-30	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches(\"#abcdefghijklmnopq#1\", \"^(#)(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)(m)(n)(o)(p)(q)\\11$\")"
-goxpath3go	fn/matches.xml	fn-matches-36	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('abcdefghijj', '(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\\10')"
-goxpath3go	fn/matches.xml	fn-matches-51	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches(\"ab()cd()ef()gh\", \"^(ab)([()]*)(cd)([)(]*)ef\\4gh$\")"
-goxpath3go	fn/matches.xml	fn-matches-53	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches(\"A\", \"([A-Z])\\1*\")"
-goxpath3go	fn/matches.xml	K2-MatchesFunc-17	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "matches('aA', '(a)\\1', 'i')"
-goxpath3go	fn/matches.xml	cbcl-matches-003	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('abcdefghijkabcdefghijk', '(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)\\1\\2\\3\\4\\5\\6\\7\\8\\9\\10\\11')"
-goxpath3go	fn/matches.xml	cbcl-matches-038	error	error: xpath3-limit-regex: a quantifier of the regular expression is too large in "fn:matches('aaa', 'a{2147483647}')"
-goxpath3go	fn/matches.xml	cbcl-matches-039	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('abcdefghiabcdefghia0a1', '(a)(b)(c)(d)(e)(f)(g)(h)(i)\\1\\2\\3\\4\\5\\6\\7\\8\\9\\10\\11')"
-goxpath3go	fn/matches.xml	cbcl-matches-050	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('Mum', '([md])[aeiou]\\1', 'i')"
-goxpath3go	fn/matches.xml	cbcl-matches-051	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('&#x10000;&#x10000;', '(&#x10000;)\\1')"
-goxpath3go	fn/matches.xml	cbcl-matches-052	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('&#x10000;&#x10001;', '(&#x10000;)\\1')"
-goxpath3go	fn/matches.xml	cbcl-matches-053	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "fn:matches('Mud', '([md])[aeiou]\\1', 'i')"
-goxpath3go	fn/matches.re.xml	re00957	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "(every $s in tokenize('ab9ab', ',') satisfies matches($s, '^(?:(ab)\\d\\1)$')) and (every $s in tokenize('ab9aa', ',') satisfies not(matches($s, '^(?:(ab)\\d\\1)$')))"
-goxpath3go	fn/matches.re.xml	re00972	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "matches('33a34', '^(\\d){0,2}a\\1$')"
-goxpath3go	fn/matches.re.xml	re00973	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "matches('333a334', '^(\\d*){2,}a\\1$')"
-goxpath3go	fn/matches.re.xml	re00974	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "\n         matches('22a3', '^(\\d*){0,2}?a\\1$')\n      "
-goxpath3go	fn/matches.re.xml	re00975	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "\n        matches('22a3', '^(\\d*){2,}?a\\1$')\n      "
-goxpath3go	fn/matches.re.xml	re00976	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "\n        matches('22a22z', '^(\\d*){2,}?a\\1z$')\n      "
-goxpath3go	fn/matches.re.xml	re00976a	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "\n        matches('22a22', '^(\\d*){2,}?a\\1z$')\n      "
-goxpath3go	fn/matches.re.xml	re00976b	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "\n        matches('22a22', '^(\\d{2,})a\\1$')\n      "
-goxpath3go	fn/matches.re.xml	re00992	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "matches('$$', '(.)\\1')"
-goxpath3go	fn/matches.re.xml	re00993	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "matches('$$9', '(.)\\19')"
-goxpath3go	fn/matches.re.xml	re00994	error	error: xpath3-regex-back-reference: back-references are not supported by this regular expression engine in "matches('$$9', '(((((((((((.)))))))))))\\119')"
 goxpath3go	fn/parse-json.xml	fn-parse-json-101	error	error: FOUT1170: fn:unparsed-text: the URI "parse-json/data001.json" is relative and there is no static base URI in "parse-json(unparsed-text('parse-json/data001.json'))"
 goxpath3go	fn/parse-json.xml	fn-parse-json-102	error	error: FOUT1170: fn:unparsed-text: the URI "parse-json/data002.json" is relative and there is no static base URI in "parse-json(unparsed-text('parse-json/data002.json'))"
 goxpath3go	fn/parse-json.xml	fn-parse-json-103	error	error: FOUT1170: fn:unparsed-text: the URI "parse-json/data003.json" is relative and there is no static base URI in "parse-json(unparsed-text('parse-json/data003.json'))"
@@ -218,19 +194,19 @@ speedata/goxpath	fn/concat.xml	fn-concatdec2args-2	fail	assert-string-value "617
 speedata/goxpath	fn/concat.xml	fn-concatdec2args-3	fail	assert-string-value "999999999999999999-999999999999999999": got "1000000000000000000-1000000000000000000"
 speedata/goxpath	fn/concat.xml	fn-concatdec2args-4	fail	assert-string-value "-999999999999999999617375191608514839": got "-1000000000000000000617375191608514800"
 speedata/goxpath	fn/concat.xml	fn-concatdec2args-5	fail	assert-string-value "-999999999999999999999999999999999999": got "-10000000000000000001000000000000000000"
-speedata/goxpath	fn/concat.xml	fn-concat-18	fail	expected error FOTY0013, got "abcabc&{concat http://www.w3.org/2005/xpath-functions 3 0x1026403e0 }"
+speedata/goxpath	fn/concat.xml	fn-concat-18	fail	expected error FOTY0013, got "abcabc&{concat http://www.w3.org/2005/xpath-functions 3 0x1048943e0 }"
 speedata/goxpath	fn/concat.xml	K2-ConcatFunc-1	fail	expected error XPTY0004, got "abc"
 speedata/goxpath	fn/concat.xml	K2-ConcatFunc-2	fail	expected error XPTY0004, got "123abc"
 speedata/goxpath	fn/concat.xml	K2-ConcatFunc-3	fail	expected error XPTY0004, got "123cab"
 speedata/goxpath	fn/contains.xml	fn-contains-4	fail	assert-true: result "false"
 speedata/goxpath	fn/contains-token.xml	fn-contains-token-21	fail	assert-false: result "true"
 speedata/goxpath	fn/contains-token.xml	fn-contains-token-51	fail	assert-false: result "true"
-speedata/goxpath	fn/current-date.xml	fn-current-time-24	error	error: FORG0001: cannot cast "2026-12-16T14:48:03.075182+01:00" to xs:date
-speedata/goxpath	fn/current-dateTime.xml	fn-current-dateTime-24	fail	assert-type xs:decimal: the check gives "false"; result "3.075605"
-speedata/goxpath	fn/current-time.xml	fn-current-time-2	fail	assert-type xs:integer: the check gives "false"; result "14"
-speedata/goxpath	fn/current-time.xml	fn-current-time-3	fail	assert-type xs:integer: the check gives "false"; result "48"
-speedata/goxpath	fn/current-time.xml	fn-current-time-4	fail	assert-type xs:decimal: the check gives "false"; result "03"
-speedata/goxpath	fn/current-time.xml	fn-current-time-22	error	error: FORG0001: cannot cast "2026-12-16T14:48:03.076017+01:00" to xs:time
+speedata/goxpath	fn/current-date.xml	fn-current-time-24	error	error: FORG0001: cannot cast "2026-12-17T18:47:00.341505+01:00" to xs:date
+speedata/goxpath	fn/current-dateTime.xml	fn-current-dateTime-24	fail	assert-type xs:decimal: the check gives "false"; result "0.341996"
+speedata/goxpath	fn/current-time.xml	fn-current-time-2	fail	assert-type xs:integer: the check gives "false"; result "18"
+speedata/goxpath	fn/current-time.xml	fn-current-time-3	fail	assert-type xs:integer: the check gives "false"; result "47"
+speedata/goxpath	fn/current-time.xml	fn-current-time-4	fail	assert-type xs:decimal: the check gives "false"; result "00"
+speedata/goxpath	fn/current-time.xml	fn-current-time-22	error	error: FORG0001: cannot cast "2026-12-17T18:47:00.342456+01:00" to xs:time
 speedata/goxpath	fn/data.xml	fn-dataintg1args-2	fail	assert-eq 830993497117024304: the check gives "false"; result "830993497117024304"
 speedata/goxpath	fn/data.xml	fn-dataintg1args-3	fail	assert-eq 999999999999999999: the check gives "false"; result "999999999999999999"
 speedata/goxpath	fn/data.xml	fn-datadec1args-2	fail	assert-eq 617375191608514839: the check gives "false"; result "617375191608514800"
@@ -379,8 +355,8 @@ speedata/goxpath	fn/format-date.xml	format-date-041	fail	assert-string-value "1.
 speedata/goxpath	fn/format-date.xml	format-date-048	fail	expected error FOFD1340, got "016"
 speedata/goxpath	fn/format-date.xml	format-date-809err	fail	expected error FOFD1340, got "2012"
 speedata/goxpath	fn/format-date.xml	format-date-810err	fail	expected error FOFD1340, got "2012"
-speedata/goxpath	fn/format-date.xml	format-date-inpt-er4	fail	expected error XPST0017, got "16"
-speedata/goxpath	fn/format-dateTime.xml	format-dateTime-inpt-er4	fail	expected error XPST0017, got "16"
+speedata/goxpath	fn/format-date.xml	format-date-inpt-er4	fail	expected error XPST0017, got "17"
+speedata/goxpath	fn/format-dateTime.xml	format-dateTime-inpt-er4	fail	expected error XPST0017, got "17"
 speedata/goxpath	fn/format-integer.xml	format-integer-019	fail	expected error XPDY0002, got ""
 speedata/goxpath	fn/format-integer.xml	format-integer-020	fail	expected error FODF1310, got "1"
 speedata/goxpath	fn/format-integer.xml	format-integer-023	fail	expected error FODF1310, got "1,500,000"
@@ -433,8 +409,8 @@ speedata/goxpath	fn/format-number.xml	cbcl-fn-format-number-027	fail	assert-stri
 speedata/goxpath	fn/format-number.xml	cbcl-fn-format-number-037	fail	expected error FOCA0001, got "-9223372036854775807%"
 speedata/goxpath	fn/format-time.xml	format-time-019	fail	assert-string-value "๔๕๖": got "4"
 speedata/goxpath	fn/format-time.xml	format-time-020	fail	assert-string-value "٩:١٥:٠٦:٤٥٦": got "9:15:6:4"
-speedata/goxpath	fn/format-time.xml	format-time-818err	fail	expected error FOFD1340, got "14"
-speedata/goxpath	fn/format-time.xml	format-time-inpt-er4	fail	expected error XPST0017, got "14"
+speedata/goxpath	fn/format-time.xml	format-time-818err	fail	expected error FOFD1340, got "18"
+speedata/goxpath	fn/format-time.xml	format-time-inpt-er4	fail	expected error XPST0017, got "18"
 speedata/goxpath	fn/format-time.xml	millisecs-001	fail	assert-eq "123": the check gives "false"; result "1"
 speedata/goxpath	fn/format-time.xml	millisecs-002	fail	assert-eq "123": the check gives "false"; result "1"
 speedata/goxpath	fn/format-time.xml	millisecs-005	fail	assert-eq "123": the check gives "false"; result "1"
@@ -936,7 +912,6 @@ speedata/goxpath	fn/parse-ietf-date.xml	parse-ietf-date-errs6	fail	expected erro
 speedata/goxpath	fn/parse-ietf-date.xml	parse-ietf-date-errs12	fail	expected error FORG0010, got "2014-08-20T19:36:01Z"
 speedata/goxpath	fn/parse-ietf-date.xml	parse-ietf-date-errs15	fail	expected error FORG0010, got "2014-08-20T19:36:01Z"
 speedata/goxpath	fn/parse-ietf-date.xml	parse-ietf-date-errs28	error	error: FORG0010: cannot parse IETF date: "Aug 20 19:36:01 -5 2014"
-speedata/goxpath	fn/parse-json.xml	fn-parse-json-008	fail	assert-deep-eq map{"abc":true(),"xyz":false()}: the check gives "false"; result map/array/function
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-040	fail	assert-empty: result "<nil>"
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-042	fail	assert-eq 'abcd\n': the check gives "false"; result "abcd\n"
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-050	fail	assert-deep-eq map{"a":1, "b":2}: the check gives "false"; result map/array/function
@@ -951,6 +926,7 @@ speedata/goxpath	fn/parse-json.xml	fn-parse-json-061	fail	assert-eq "\b": the ch
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-062	fail	assert-eq "\uffff": the check gives "false"; result "\uffff"
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-063	fail	assert-eq "\udead": the check gives "false"; result "�"
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-064	fail	assert-eq "\b": the check gives "false"; result "\b"
+speedata/goxpath	fn/parse-json.xml	fn-parse-json-065	fail	assert-deep-eq map{"a":1, "b":2}: the check gives "false"; result map/array/function
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-101	error	error: FOUT1170: cannot read "parse-json/data001.json": open parse-json/data001.json: no such file or directory
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-102	error	error: FOUT1170: cannot read "parse-json/data002.json": open parse-json/data002.json: no such file or directory
 speedata/goxpath	fn/parse-json.xml	fn-parse-json-103	error	error: FOUT1170: cannot read "parse-json/data003.json": open parse-json/data003.json: no such file or directory
@@ -1199,7 +1175,7 @@ speedata/goxpath	fn/string.xml	fn-string-1	fail	expected error XPDY0002, got ""
 speedata/goxpath	fn/string.xml	fn-string-3	fail	expected error XPDY0002, got ""
 speedata/goxpath	fn/string.xml	fn-string-5	error	error: FORG0001: cannot cast "24:00:00" to xs:time
 speedata/goxpath	fn/string.xml	fn-string-6	error	error: FORG0001: cannot cast "24:00:00" to xs:time
-speedata/goxpath	fn/string.xml	fn-string-23	fail	expected error FOTY0014, got "&{string http://www.w3.org/2005/xpath-functions 1 0x102653620 }"
+speedata/goxpath	fn/string.xml	fn-string-23	fail	expected error FOTY0014, got "&{string http://www.w3.org/2005/xpath-functions 1 0x1048a7620 }"
 speedata/goxpath	fn/string.xml	fn-string-31	fail	assert-eq "2000-03-21:07:41:34-05:00": the check gives "false"; result "\ufeff"
 speedata/goxpath	fn/string.xml	fn-string-32	fail	expected error FOTY0014, got "&{[{1 ( 2 )}]}"
 speedata/goxpath	fn/string.xml	fn-string-33	fail	expected error FOTY0014, got "&{[( 1 )]}"
@@ -1383,10 +1359,10 @@ speedata/goxpath	map/merge.xml	map-merge-002	fail	assert-type map(xs:date, eleme
 speedata/goxpath	map/merge.xml	map-merge-003-hof	fail	assert-type map(xs:string, xs:integer+): the check gives "false"; result map/array/function
 speedata/goxpath	map/merge.xml	map-merge-003	fail	assert-type map(xs:string, xs:integer+): the check gives "false"; result map/array/function
 speedata/goxpath	map/merge.xml	map-merge-018	fail	assert-true: result "false"
-speedata/goxpath	map/merge.xml	map-merge-021	error	error: too many arguments in function call ("merge"), max: 1, got 2 ([]goxpath.Sequence{goxpath.Sequence{(*goxpath.XPathMap)(0x1c2bd3307710), (*goxpath.XPathMap)(0x1c2bd3307740), (*goxpath.XPathMap)(0x1c2bd3307770), (*goxpath.XPathMap)(0x1c2bd33077a0), (*goxpath.XPathMap)(0x1c2bd33077d0), (*goxpath.…
+speedata/goxpath	map/merge.xml	map-merge-021	error	error: too many arguments in function call ("merge"), max: 1, got 2 ([]goxpath.Sequence{goxpath.Sequence{(*goxpath.XPathMap)(0x2e9abce49cc8), (*goxpath.XPathMap)(0x2e9abce49cf8), (*goxpath.XPathMap)(0x2e9abce49d28), (*goxpath.XPathMap)(0x2e9abce49d58), (*goxpath.XPathMap)(0x2e9abce49d88), (*goxpath.…
 speedata/goxpath	map/merge.xml	map-merge-024-hof	fail	assert-type map(xs:string, xs:integer+): the check gives "false"; result map/array/function
 speedata/goxpath	map/merge.xml	map-merge-024	fail	assert-type map(xs:string, xs:integer+): the check gives "false"; result map/array/function
-speedata/goxpath	map/merge.xml	map-merge-025	error	error: too many arguments in function call ("merge"), max: 1, got 2 ([]goxpath.Sequence{goxpath.Sequence{(*goxpath.XPathMap)(0x1c2bd0adb410), (*goxpath.XPathMap)(0x1c2bd0adb488), (*goxpath.XPathMap)(0x1c2bd0adb518), (*goxpath.XPathMap)(0x1c2bd0adb548), (*goxpath.XPathMap)(0x1c2bd0adb5d8), (*goxpath.…
+speedata/goxpath	map/merge.xml	map-merge-025	error	error: too many arguments in function call ("merge"), max: 1, got 2 ([]goxpath.Sequence{goxpath.Sequence{(*goxpath.XPathMap)(0x2e9abd26f5a8), (*goxpath.XPathMap)(0x2e9abd26f5d8), (*goxpath.XPathMap)(0x2e9abd26f608), (*goxpath.XPathMap)(0x2e9abd26f638), (*goxpath.XPathMap)(0x2e9abd26f668), (*goxpath.…
 speedata/goxpath	map/contains.xml	map-contains-008	fail	assert-false: result "true"
 speedata/goxpath	map/contains.xml	map-contains-009	fail	assert-false: result "true"
 speedata/goxpath	map/contains.xml	map-contains-018	fail	assert-true: result "false"
@@ -1395,7 +1371,7 @@ speedata/goxpath	map/get.xml	map-get-009	fail	assert-empty: result "bar"
 speedata/goxpath	map/get.xml	map-get-018	fail	assert-string-value "Wednesday": got ""
 speedata/goxpath	map/get.xml	map-get-024	fail	assert-string-value "101": got "100"
 speedata/goxpath	map/size.xml	map-size-007	fail	expected error XQDY0137, got "2"
-speedata/goxpath	map/size.xml	map-size-015	error	error: too many arguments in function call ("merge"), max: 1, got 2 ([]goxpath.Sequence{goxpath.Sequence{(*goxpath.XPathMap)(0x1c2bd2f42e70), (*goxpath.XPathMap)(0x1c2bd2f42e88), (*goxpath.XPathMap)(0x1c2bd2f42ea0), (*goxpath.XPathMap)(0x1c2bd2f42eb8), (*goxpath.XPathMap)(0x1c2bd2f42ed0), (*goxpath.…
+speedata/goxpath	map/size.xml	map-size-015	error	error: too many arguments in function call ("merge"), max: 1, got 2 ([]goxpath.Sequence{goxpath.Sequence{(*goxpath.XPathMap)(0x2e9abae602b8), (*goxpath.XPathMap)(0x2e9abae602e8), (*goxpath.XPathMap)(0x2e9abae60318), (*goxpath.XPathMap)(0x2e9abae60348), (*goxpath.XPathMap)(0x2e9abae60378), (*goxpath.…
 speedata/goxpath	map/keys.xml	map-keys-007	fail	expected error XQDY0137, got "a", "a"
 speedata/goxpath	map/put.xml	map-put-002-hof	fail	assert-type map(xs:string, xs:integer+): the check gives "false"; result map/array/function
 speedata/goxpath	map/put.xml	map-put-002	fail	assert-type map(xs:string, xs:integer+): the check gives "false"; result map/array/function
@@ -1536,7 +1512,7 @@ speedata/goxpath	op/concat.xml	op-concatdec2args-2	fail	assert-string-value "617
 speedata/goxpath	op/concat.xml	op-concatdec2args-3	fail	assert-string-value "999999999999999999-999999999999999999": got "1000000000000000000-1000000000000000000"
 speedata/goxpath	op/concat.xml	op-concatdec2args-4	fail	assert-string-value "-999999999999999999617375191608514839": got "-1000000000000000000617375191608514800"
 speedata/goxpath	op/concat.xml	op-concatdec2args-5	fail	assert-string-value "-999999999999999999999999999999999999": got "-10000000000000000001000000000000000000"
-speedata/goxpath	op/concat.xml	op-concat-18	fail	expected error FOTY0013, got "abcabc&{concat http://www.w3.org/2005/xpath-functions 3 0x1026403e0 }"
+speedata/goxpath	op/concat.xml	op-concat-18	fail	expected error FOTY0013, got "abcabc&{concat http://www.w3.org/2005/xpath-functions 3 0x1048943e0 }"
 speedata/goxpath	op/concatenate.xml	constSeq-20	fail	assert-string-value "2004-12-25Z 2004-12-26Z": got "2004-12-25 2004-12-26"
 speedata/goxpath	op/divide-dayTimeDuration.xml	K-DayTimeDurationDivide-1	fail	assert-true: result "false"
 speedata/goxpath	op/divide-dayTimeDuration.xml	K-DayTimeDurationDivide-5	fail	expected error FOCA0005, got "PTNaNS"
@@ -2403,7 +2379,7 @@ speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-011	fail	expected error X
 speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-012a	fail	expected error XPTY0004, got "7.1"
 speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-013	fail	assert-type xs:double: the check gives "false"; result "7"
 speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-021	fail	assert-empty: result "(anonymous)"
-speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-028	fail	expected error FOTY0014, got "&{(anonymous)  2 0x102686a50 }"
+speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-028	fail	expected error FOTY0014, got "&{(anonymous)  2 0x1048daa50 }"
 speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-029	fail	expected error FOTY0015, got "true"
 speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-030	fail	expected error FOTY0013, got map/array/function
 speedata/goxpath	prod/InlineFunctionExpr.xml	inline-fn-032	fail	assert-type function(item()*, item()*) as item()*: the check gives "false"; result map/array/function

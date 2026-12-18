@@ -9,13 +9,12 @@ kiedy zostanie wykonany i przetestowany, przejdziemy do goxslt3go”. Wcześniej
 w goxsltgo): XSLT 2.0/3.0 **nie** rozbudowuje goxsltgo (zostaje procesorem 1.0) i **nie** powstaje osobne *xslt2;
 kolejność to najpierw goxpath3go, potem `../goxslt3go` (XSLT 3.0).
 
-**Stan (2026-12-16):** wydane **v0.1.0** (podpisany tag, polecenie właściciela z 2026-12-16 „TAK” na commit,
-push i tag), etapy 1–7 zrobione (`docs/roadmap.md`). Obsługa XSD 1.1 (ADR 0007: `CompileOptions.Language`,
+**Stan (2026-12-18):** wydane **v0.2.0** (podpisany tag; v0.1.0 z 2026-12-16), etapy 1–8 zrobione (`docs/roadmap.md`). Obsługa XSD 1.1 (ADR 0007: `CompileOptions.Language`,
 `BuildOptions.ElementRoot`, `SetElementType`, `SetAttributeType`, `EvaluateBool`, `IsLimit`) jest sprawdzona próbą
 w goxsdgo, które jest jej odbiorcą; decyzja właściciela z 2026-12-15: jeden pakiet z opcjami, bez osobnego pakietu
 XPath 2.0. Silnik wyrażeń regularnych ma dwa warianty: od 2026-12-17 domyślny goregexgo, a `regexp` z Go za znacznikiem
 `stdregexp` (ADR 0010 zmienia ADR 0006; w v0.1.0 było odwrotnie); `go.mod` wymaga goregexgo v0.3.0 (od 2026-12-17,
-liniowe `FindAll`). Wydanie v0.2.0 goxpath3go czeka na kampanię fuzzingu i powtórkę porównania (roadmap, etap 8). Repozytorium publiczne; moduł
+liniowe `FindAll`). Następny jest etap 9 roadmapy (`MaxMemory`, szybsze `//`, zwijanie stałych). Repozytorium publiczne; moduł
 `github.com/polestorm/goxpath3go`, pakiet `xpath3`; commit i push na prośbę właściciela. Kampanie fuzzingu wydania
 i pomiary: `docs/test-log.md`. Wszystkie pytania z `docs/adr/open-questions.md` są zamknięte; na po v0.1.0 odłożone:
 encje zewnętrzne w `parse-xml` (pkt 15), `MaxMemory` (pkt 17), `gounicodego` (pkt 12, ADR 0009). Niezałatwione:

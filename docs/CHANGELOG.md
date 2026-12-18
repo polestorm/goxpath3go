@@ -2,7 +2,12 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
-## Unreleased
+## v0.2.0 (2026-12-18)
+
+Library code as of commit `8c275d5`, on goxmlgo v0.6.0 and goregexgo v0.3.0. Before the release: fuzzing of the
+release code, 24 core hours for each of the four fuzzers of `xpath3` on linux/arm64, and of the `stdregexp` variant
+on linux/amd64, no failure (docs/test-log.md); the comparison with the other libraries repeated on `8c275d5`
+(docs/results/compare.md: 19 840 cases agree, was 19 815).
 
 - goregexgo is the default regular expression engine (docs/adr/0010): back-references work without a build
   tag, and the work of matching counts against `EvalOptions.MaxSteps`. Go's `regexp`, the default up to v0.1.0,

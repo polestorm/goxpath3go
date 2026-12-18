@@ -6,28 +6,27 @@ function library (Functions and Operators 3.1), written from the W3C recommendat
 
 | XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
 |---|---:|---:|---:|---:|---:|
-| **goxpath3go** | 🥉 19 815 of 19 872 | 🥇 0 | 🥇 893 µs | 🥉 7.90 ms | 🥇 2010 kB |
-| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 1.03 ms | 🥈 5.66 ms | 🥉 4475 kB |
-| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥈 19 835 | 🥇 0 | 1.73 ms | 🥇 4.02 ms | 10 830 kB |
-| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 168 | 🥇 0 | 🥈 949 µs | 16.0 ms | 🥈 3364 kB |
+| **goxpath3go** | 🥈 19 840 of 19 872 | 🥇 0 | 🥇 845 µs | 🥉 7.81 ms | 🥇 1993 kB |
+| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 985 µs | 🥈 5.68 ms | 🥉 4475 kB |
+| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥉 19 835 | 🥇 0 | 1.69 ms | 🥇 3.76 ms | 10 830 kB |
+| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 168 | 🥇 0 | 🥈 927 µs | 15.7 ms | 🥈 3364 kB |
 
-Measured 2026-12-16 on an Apple M4, goxpath3go at commit `9533ff7`;
+Measured 2026-12-17 on an Apple M4, goxpath3go at commit `8c275d5`;
 versions, settings and commands are in [docs/methodology.md](docs/methodology.md), all results in
 [docs/results/compare.md](docs/results/compare.md).
 
 ¹ The cases of the [QT3 test suite](https://github.com/w3c/qt3tests) of the W3C that every library can be given
 the same way (19 872 of 31 821), each checked by the same rules. goxpath3go was developed against this suite and
-is still third: 23 of its 57 failures are regular expressions with back-references, which the default build
-did not have in the measured build (since docs/adr/0010 the default build has them), 9 are its own limits, and 14 fail for every library
-because the comparison gives no library a base URI.
+is second: 15 of its 32 failures fail for every library (most because the comparison gives no library a base
+URI), and the rest are its own limits and features it does not have (`docs/results/compare-agreement-failures.tsv`).
 ² Median of 20 runs on a generated document of 5000 items (0.9 MB). Evaluation is the geometric mean over 17
 XPath 2.0 expressions; every library gave the same result for each. The mean hides large differences:
-knroy/go-xml evaluates `//name` and `count(//item)` about ten times faster than goxpath3go (0.18 ms against
-1.9 ms), and goxpath3go is the fastest on positional and `following::` steps. Differences below about 10% are
+knroy/go-xml evaluates `//name` and `count(//item)` about nine times faster than goxpath3go (0.20 ms against
+1.8 ms), and goxpath3go is the fastest on positional and `following::` steps. Differences below about 10% are
 noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
-**v0.1.0, the first release** (2026-12-16). The API may still change before v1.0.0; changes are listed in
+**v0.2.0** (2026-12-18). The API may still change before v1.0.0; changes are listed in
 [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Why goxpath3go
@@ -77,7 +76,7 @@ A compiled expression never changes and can be evaluated from any number of goro
 
 ## Status
 
-All planned stages are done (2026-12-16, v0.1.0):
+All planned stages are done (2026-12-18, v0.2.0):
 
 | Part | State |
 |---|---|
@@ -86,24 +85,24 @@ All planned stages are done (2026-12-16, v0.1.0):
 | Paths, sequences, comparisons, `for`/`let`/`some`/`every`/`if`, types, maps, arrays, functions as values | done |
 | String, numeric, boolean, sequence, node, context, higher-order, `map:`, `array:` and `math:` functions | done |
 | Dates, times, durations and their arithmetic; `format-number`, `format-integer`, `format-date`, `format-dateTime`, `format-time` (English and Polish), `parse-ietf-date` | done |
-| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) on goregexgo, with back-references; the work of matching counts against the limit of steps | done (the default engine since docs/adr/0010, not yet released); Go's `regexp` under the build tag `stdregexp` |
+| Regular expressions (`matches`, `replace`, `tokenize`, `analyze-string`) on goregexgo, with back-references; the work of matching counts against the limit of steps | done (the default engine since v0.2.0, docs/adr/0010); Go's `regexp` under the build tag `stdregexp` |
 | JSON (`parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`), `unparsed-text`, `parse-xml`, `normalize-unicode`, `collation-key` | done |
 | `fn:serialize` | done: the methods `xml`, `xhtml`, `html`, `text`, `json` and `adaptive` |
 | XPath 2.0 mode, the subset for type alternatives, element as the root of a tree, typed nodes given by the caller | done; tried with the XML Schema 1.1 validator of goxsdgo (docs/adr/0007) |
 | Comparison with other libraries, benchmarks, measured limits | done |
 | Fuzzing campaign | done: 24 core hours per fuzzer on the code of the release, no failure |
-| Release | v0.1.0, 2026-12-16 |
+| Release | v0.2.0, 2026-12-18 |
 
-What the package does **not** do, and will not in the first release:
+What the package does **not** do:
 
 - no schema awareness of its own: the package reads no schema and validates nothing. A node is untyped unless
   the caller gives it a type, an expression can name only built-in types, and there is no `schema-element()`;
 - no static typing feature;
 - dates have microsecond precision and years from −250 000 to 250 000; the formatting functions know the
   calendars `AD` and `ISO` and have no timezone database, so `$place` is ignored;
-- no back-references in regular expressions (`(a)\1` is an error): the expressions run on Go's `regexp`, which
-  matches in linear time and has none; in multi-line mode `^` and `$` also match after a newline that ends the
-  string;
+- built with the tag `stdregexp`, regular expressions run on Go's `regexp`: no back-references (`(a)\1` is an
+  error), in multi-line mode `^` and `$` also match after a newline that ends the string, and finding all matches
+  can take time quadratic in the length of the string, which no limit stops (docs/adr/0010);
 - `fn:parse-xml` never reads an external entity (a document that refers to one is an error), and text resources
   come only from the function the caller gives in `EvalOptions.Text`: the package opens no file and no
   connection;
@@ -113,7 +112,7 @@ What the package does **not** do, and will not in the first release:
 - sequences are not lazy: `1 to 100000000` is refused by the sequence limit instead of being streamed;
 - it is an interpreter that walks a tree, without an optimizer: constant expressions are not folded, every
   evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and descendant steps such as `//name`
-  are about ten times slower than in the fastest library measured;
+  are about nine times slower than in the fastest library measured;
 - the default limits bound the time of an evaluation (about 1.5 s at worst on the reference machine) but not
   its memory: a sequence of a million numbers takes about 0.3 GB. For expressions from an untrusted source,
   lower `MaxSteps`, `MaxSequence` and `MaxStringLength`, for example to 1,000,000 steps, 10,000 items and 1 MiB
@@ -121,10 +120,12 @@ What the package does **not** do, and will not in the first release:
 - in the XPath 2.0 mode a few results follow XPath 3.1 where the two differ in detail (docs/adr/0007 has the
   list).
 
-Fuzzing (2026-12-16): six fuzzers, 24 core hours each (144 in all) on the library code of `9533ff7`, on
-linux/arm64, 22.3 billion executions, no failure; the run took 14.4 h of wall clock. A campaign of the same
-length on darwin/arm64 ran on the commit before (`4640663`, which lacks the API added for schema validators):
-14.8 billion executions, no failure. Details: [docs/test-log.md](docs/test-log.md).
+Fuzzing (2026-12-17): the four fuzzers of `xpath3`, 24 core hours each (96 in all) on the library code of
+v0.2.0 (`8c275d5`), on linux/arm64, 11.1 billion executions, no failure; the runs took 9.6 h of wall clock, the
+longest 4.8 h. The variant on Go's `regexp` had 24 core hours for `FuzzCompile` and `FuzzEvaluate` on linux/amd64,
+no failure. The fuzzers of `internal/xnorm` and `internal/xregex` test code unchanged since v0.1.0, whose
+campaigns (24 core hours each on linux/arm64 and on darwin/arm64) still apply. Details:
+[docs/test-log.md](docs/test-log.md).
 
 ## The test corpus
 
