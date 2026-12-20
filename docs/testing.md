@@ -114,6 +114,18 @@ przepisywany). Część szybkości narzędzia `tools/compare`, 10 przebiegów (`
 średnia geometryczna 17 wyrażeń 567 µs (było 845 µs; policzona z pliku tsv). To nie jest pomiar wydania: tabela
 README zostaje przy `docs/results/compare.md` do pełnej powtórki narzędziem.
 
+## Porównanie z innymi bibliotekami, powtórka na commicie `5c99849` (2026-12-20)
+
+To samo narzędzie i ta sama metoda, czyste drzewo na `5c99849` (po v0.2.0: `MaxMemory` i `//` jako oś `descendant`),
+Apple M4 na zasilaczu, obciążenie 1-minutowe ok. 1,6 na starcie, 20 przebiegów; w czasie pomiaru sesja nie
+uruchamiała niczego innego. Wynik: `docs/results/compare.md`. Zgodność bez zmian: knroy/go-xml 19 843, goxpath3go
+19 840, lestrrat-go/helium 19 835, speedata/goxpath 17 168. Średnia geometryczna oceny 17 wyrażeń: goxpath3go
+572 µs (było 845 µs), speedata 932 µs, knroy 1,00 ms, helium 1,73 ms; czytanie dokumentu: helium 3,86 ms, knroy
+5,80 ms, goxpath3go 7,85 ms, speedata 16,1 ms; rozmiar programu: goxpath3go 2010 kB (było 1993 kB), speedata 3364 kB,
+knroy 4475 kB, helium 10 830 kB. `//name` 0,150 ms (knroy 0,180 ms), `count(//item)` 0,163 ms (knroy 0,170 ms).
+Najwolniej względem najlepszego: porównania i suma `xs:decimal` (2,37 i 2,52 ms wobec 1,35 i 1,25 ms w speedata)
+oraz `last()` (0,336 ms wobec 0,079 ms). Medale w README bez zmian; zmieniły się liczby i przypis o różnicach.
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`. Limit pamięci (`MaxMemory`, 2026-12-18): ADR 0011,

@@ -6,12 +6,12 @@ function library (Functions and Operators 3.1), written from the W3C recommendat
 
 | XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
 |---|---:|---:|---:|---:|---:|
-| **goxpath3go** | 🥈 19 840 of 19 872 | 🥇 0 | 🥇 845 µs | 🥉 7.81 ms | 🥇 1993 kB |
-| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 985 µs | 🥈 5.68 ms | 🥉 4475 kB |
-| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥉 19 835 | 🥇 0 | 1.69 ms | 🥇 3.76 ms | 10 830 kB |
-| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 168 | 🥇 0 | 🥈 927 µs | 15.7 ms | 🥈 3364 kB |
+| **goxpath3go** | 🥈 19 840 of 19 872 | 🥇 0 | 🥇 572 µs | 🥉 7.85 ms | 🥇 2010 kB |
+| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 1.00 ms | 🥈 5.80 ms | 🥉 4475 kB |
+| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥉 19 835 | 🥇 0 | 1.73 ms | 🥇 3.86 ms | 10 830 kB |
+| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 168 | 🥇 0 | 🥈 932 µs | 16.1 ms | 🥈 3364 kB |
 
-Measured 2026-12-17 on an Apple M4, goxpath3go at commit `8c275d5`;
+Measured 2026-12-20 on an Apple M4, goxpath3go at commit `5c99849` (after v0.2.0);
 versions, settings and commands are in [docs/methodology.md](docs/methodology.md), all results in
 [docs/results/compare.md](docs/results/compare.md).
 
@@ -21,8 +21,8 @@ is second: 15 of its 32 failures fail for every library (most because the compar
 URI), and the rest are its own limits and features it does not have (`docs/results/compare-agreement-failures.tsv`).
 ² Median of 20 runs on a generated document of 5000 items (0.9 MB). Evaluation is the geometric mean over 17
 XPath 2.0 expressions; every library gave the same result for each. The mean hides large differences:
-knroy/go-xml evaluates `//name` and `count(//item)` about nine times faster than goxpath3go (0.20 ms against
-1.8 ms), and goxpath3go is the fastest on positional and `following::` steps. Differences below about 10% are
+speedata/goxpath compares and sums `xs:decimal` values about twice as fast as goxpath3go (1.3 ms against
+2.4 ms), and goxpath3go is the fastest on `//`, `[2500]` and `following::` steps. Differences below about 10% are
 noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
@@ -110,9 +110,9 @@ What the package does **not** do:
   comparison for the strengths `primary` and `secondary`), unless the collation says `fallback=no`;
 - case mapping uses the simple mappings of Go's `unicode` package, plus `ß` → `SS`;
 - sequences are not lazy: `1 to 100000000` is refused by the sequence limit instead of being streamed;
-- it is an interpreter that walks a tree, without an optimizer: constant expressions are not folded, every
-  evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and descendant steps such as `//name`
-  are about nine times slower than in the fastest library measured;
+- it is an interpreter that walks a tree, with one rewrite (`//` as a descendant step): constant expressions are not folded, every
+  evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and arithmetic on `xs:decimal` is about
+  twice as slow as in the fastest library measured;
 - the default limits bound the time of an evaluation (about 1.5 s at worst on the reference machine) but not
   its memory: a sequence of a million numbers takes about 0.3 GB. For expressions from an untrusted source,
   lower `MaxSteps`, `MaxSequence` and `MaxStringLength` and set `MaxMemory`, for example to 1,000,000 steps,
