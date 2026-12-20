@@ -101,6 +101,8 @@ type parser struct {
 	err *Error
 	// v20: język to XPath 2.0 (CompileOptions.Language); składnia i funkcje późniejszych wersji są błędem
 	v20 bool
+	// folding: zwijanie wyrażeń stałych (XP-016); wyłączone w podzbiorze alternatyw typów XSD 1.1
+	folding bool
 }
 
 // later zgłasza błąd, gdy w trybie XPath 2.0 pojawia się konstrukcja późniejszej wersji języka.
@@ -407,7 +409,7 @@ func (p *parser) parseIf() (expr, *Error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ifExpr{cond, then, els}, nil
+	return p.fold(&ifExpr{cond, then, els}), nil
 }
 
 func (p *parser) parseOr() (expr, *Error) {
@@ -415,7 +417,7 @@ func (p *parser) parseOr() (expr, *Error) {
 	for err == nil && p.acceptWord("or") {
 		var r expr
 		if r, err = p.parseAnd(); err == nil {
-			l = &logicExpr{or: true, l: l, r: r}
+			l = p.fold(&logicExpr{or: true, l: l, r: r})
 		}
 	}
 	return l, err
@@ -426,7 +428,7 @@ func (p *parser) parseAnd() (expr, *Error) {
 	for err == nil && p.acceptWord("and") {
 		var r expr
 		if r, err = p.parseComparison(); err == nil {
-			l = &logicExpr{l: l, r: r}
+			l = p.fold(&logicExpr{l: l, r: r})
 		}
 	}
 	return l, err
@@ -455,14 +457,14 @@ func (p *parser) parseComparison() (expr, *Error) {
 	switch t.kind {
 	case tSym:
 		if op, ok := generalOps[t.text]; ok {
-			mk = func(r expr) expr { return &generalCmp{op, l, r} }
+			mk = func(r expr) expr { return p.fold(&generalCmp{op, l, r}) }
 		} else if t.text == "<<" || t.text == ">>" {
 			mk = func(r expr) expr { return &nodeCmp{t.text, l, r} }
 		}
 	case tName:
 		if t.prefix == "" {
 			if op, ok := valueOps[t.local]; ok {
-				mk = func(r expr) expr { return &valueCmp{op, l, r} }
+				mk = func(r expr) expr { return p.fold(&valueCmp{op, l, r}) }
 			} else if t.local == "is" {
 				mk = func(r expr) expr { return &nodeCmp{"is", l, r} }
 			}
@@ -488,7 +490,7 @@ func (p *parser) parseConcat() (expr, *Error) {
 		p.pos++
 		var r expr
 		if r, err = p.parseRange(); err == nil {
-			l = &concatExpr{l, r}
+			l = p.fold(&concatExpr{l, r})
 		}
 	}
 	return l, err
@@ -512,7 +514,7 @@ func (p *parser) parseAdditive() (expr, *Error) {
 		p.pos++
 		var r expr
 		if r, err = p.parseMultiplicative(); err == nil {
-			l = &arithExpr{op, l, r}
+			l = p.fold(&arithExpr{op, l, r})
 		}
 	}
 	return l, err
@@ -538,7 +540,7 @@ func (p *parser) parseMultiplicative() (expr, *Error) {
 		p.pos++
 		var r expr
 		if r, err = p.parseUnion(); err == nil {
-			l = &arithExpr{op, l, r}
+			l = p.fold(&arithExpr{op, l, r})
 		}
 	}
 	return l, err
@@ -611,7 +613,7 @@ func (p *parser) parseCastable() (expr, *Error) {
 		if err != nil {
 			return nil, err
 		}
-		return &castExpr{e: l, typ: t, optional: opt, castable: true, ns: p.nsSnapshot(), literalOnly: p.literalOnly(l, t)}, nil
+		return p.fold(&castExpr{e: l, typ: t, optional: opt, castable: true, ns: p.nsSnapshot(), literalOnly: p.literalOnly(l, t)}), nil
 	}
 	return l, err
 }
@@ -624,7 +626,7 @@ func (p *parser) parseCast() (expr, *Error) {
 		if err != nil {
 			return nil, err
 		}
-		return &castExpr{e: l, typ: t, optional: opt, ns: p.nsSnapshot(), literalOnly: p.literalOnly(l, t)}, nil
+		return p.fold(&castExpr{e: l, typ: t, optional: opt, ns: p.nsSnapshot(), literalOnly: p.literalOnly(l, t)}), nil
 	}
 	return l, err
 }
@@ -763,7 +765,7 @@ func (p *parser) parseUnary() (expr, *Error) {
 	if err != nil || !signed {
 		return e, err
 	}
-	return &unaryExpr{neg, e}, nil
+	return p.fold(&unaryExpr{neg, e}), nil
 }
 
 func (p *parser) parseSimpleMap() (expr, *Error) {
@@ -1326,7 +1328,7 @@ func (p *parser) staticCall(t *token, args []expr) (expr, *Error) {
 			return &partialExpr{fn: &funcRefExpr{f: f, static: p.static()}, args: args}, nil
 		}
 	}
-	return &callExpr{f: f, args: args, static: p.static()}, nil
+	return p.fold(&callExpr{f: f, args: args, static: p.static()}), nil
 }
 
 func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Error) {

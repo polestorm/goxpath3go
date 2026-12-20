@@ -44,7 +44,7 @@ func notNumeric(e expr) bool {
 // ścieżki i operatora `!` oraz predykaty mają własny fokus. Nieznane rodzaje wyrażeń traktujemy jak zależne.
 func positionFree(e expr) bool {
 	switch e := e.(type) {
-	case *literalExpr, *varExpr, contextExpr, *contextExpr, rootExpr, *rootExpr, *stepExpr:
+	case *literalExpr, *constExpr, *varExpr, contextExpr, *contextExpr, rootExpr, *rootExpr, *stepExpr:
 		return true
 	case *pathExpr:
 		return positionFree(e.l)

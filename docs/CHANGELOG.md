@@ -12,6 +12,13 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
 - `E//T[P]` is evaluated as one step of the descendant axis when no predicate can depend on the position
   (the result is the same as for `E/descendant-or-self::node()/child::T[P]`): `//name` on the comparison
   document takes 0.15 ms instead of 1.81 ms (docs/testing.md).
+- `[last()]` takes the last item without evaluating the predicate for every item (`item[last()]` on 1000 items:
+  71 µs → 8.7 µs).
+- Constant expressions (arithmetic, comparisons, `and`, `or`, `||`, casts, constructors, `if` with a constant
+  condition and some F&O functions on single numbers, strings and booleans) are evaluated once by `Compile`,
+  with the same result and the same error as before; an error is left to the evaluation that reaches it, and
+  `MaxStringLength` gives the same result as without folding. The steps and the memory estimate of an evaluation
+  no longer count this work (docs/adr/0012-evaluation-shortcuts.md).
 
 ## v0.2.0 (2026-12-18)
 

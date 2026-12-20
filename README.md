@@ -110,7 +110,8 @@ What the package does **not** do:
   comparison for the strengths `primary` and `secondary`), unless the collation says `fallback=no`;
 - case mapping uses the simple mappings of Go's `unicode` package, plus `ß` → `SS`;
 - sequences are not lazy: `1 to 100000000` is refused by the sequence limit instead of being streamed;
-- it is an interpreter that walks a tree, with one rewrite (`//` as a descendant step): constant expressions are not folded, every
+- it is an interpreter that walks a tree, with only three simple shortcuts (`//` as a descendant step, `[last()]`,
+  constant expressions folded at compile time; docs/adr/0012): there is no general optimizer, every
   evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and arithmetic on `xs:decimal` is about
   twice as slow as in the fastest library measured;
 - the default limits bound the time of an evaluation (about 1.5 s at worst on the reference machine) but not
@@ -169,7 +170,8 @@ The method, the settings of every candidate, what counts as a failure and the kn
 - docs/errors.md: error codes
 - docs/roadmap.md: stages and the state of each
 - docs/adr/: decisions; 0001 scope and acceptance criteria, 0002 API and limits, 0007 XPath 2.0 and typed nodes
-  for XML Schema 1.1, 0008 limits, 0009 the version of Unicode, 0011 the memory limit
+  for XML Schema 1.1, 0008 limits, 0009 the version of Unicode, 0011 the memory limit,
+  0012 shortcuts in evaluation
 - docs/provenance.md: sources the code is written from, and implementations that were not read
 - docs/test-log.md: test, fuzzing and measurement runs
 - docs/CHANGELOG.md

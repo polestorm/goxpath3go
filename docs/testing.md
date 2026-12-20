@@ -126,6 +126,17 @@ knroy 4475 kB, helium 10 830 kB. `//name` 0,150 ms (knroy 0,180 ms), `count(//it
 Najwolniej względem najlepszego: porównania i suma `xs:decimal` (2,37 i 2,52 ms wobec 1,35 i 1,25 ms w speedata)
 oraz `last()` (0,336 ms wobec 0,079 ms). Medale w README bez zmian; zmieniły się liczby i przypis o różnicach.
 
+## Skróty `[last()]` i zwijanie stałych (2026-12-20)
+
+Drzewo robocze na `871a9ae` (XP-015, XP-016, ADR 0012), Apple M4 na zasilaczu, obciążenie 2–3,6 od innych sesji;
+`BenchmarkCompile` i `BenchmarkEvaluate`, 3 × 3 przebiegi na przemian `871a9ae` i drzewo robocze, mediany (surowy
+wynik `docs/results/bench-2026-12-20-shortcuts.txt`). Ocena: `item[last()]` na 1000 elementach 71,2 µs → 8,7 µs,
+`sort(…)[last()]` 384 µs → 316 µs, `(1 + 2) * 3 - 4 div 5` 1055 ns → 75 ns, `xs:integer(@a) le 10 * 1000 - 1`
+454 ns → 315 ns; pozostałe wyrażenia w granicach ±1%; średnia geometryczna wszystkich median (kompilacja
+i ocena) −18%. Kompilacja wyrażenia ze stałymi trwa dłużej: `(1 + 2) * 3 - 4 div 5` 1,26 µs → 2,64 µs,
+`xs:integer(@a) le 10 * 1000 - 1` 1,16 µs → 1,54 µs; bez stałych bez zmian. Zwijanie kosztownych stałych
+(`round(1.5, 999999999)` i podobne, 13 wyrażeń) trwa przy kompilacji najwyżej 0,45 ms.
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`. Limit pamięci (`MaxMemory`, 2026-12-18): ADR 0011,

@@ -1038,15 +1038,30 @@ func (e *filterExpr) eval(c *evalCtx) (Sequence, error) {
 
 // filter stosuje predykat do sekwencji; pozycje liczone od 1 w kolejności sekwencji.
 func filter(c *evalCtx, v Sequence, pred expr) (Sequence, error) {
-	if lit, ok := pred.(*literalExpr); ok && len(lit.v) == 1 {
+	var lit Sequence
+	switch x := pred.(type) {
+	case *literalExpr:
+		lit = x.v
+	case *constExpr:
+		lit = x.v
+	}
+	if len(lit) == 1 {
 		// stała liczbowa: wybór pozycji bez obliczania predykatu dla każdego elementu
-		if a, ok := lit.v[0].(Atomic); ok && a.typ.isNumeric() {
+		if a, ok := lit[0].(Atomic); ok && a.typ.isNumeric() {
 			f := a.Float64()
 			if f >= 1 && f <= float64(len(v)) && f == math.Trunc(f) {
 				return v[int(f)-1 : int(f) : int(f)], nil
 			}
 			return nil, nil
 		}
+	}
+	if call, ok := pred.(*callExpr); ok && len(call.args) == 0 && call.f.name.Space == NamespaceFn &&
+		call.f.name.Local == "last" {
+		// [last()]: ostatni element (XP-015)
+		if len(v) == 0 {
+			return nil, nil
+		}
+		return v[len(v)-1 : len(v) : len(v)], nil
 	}
 	var out Sequence
 	for i, it := range v {

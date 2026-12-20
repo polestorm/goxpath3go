@@ -55,6 +55,11 @@ func (e *Expr) String() string { return e.src }
 
 // Compile compiles an XPath 3.1 expression in the static context given by opts.
 func Compile(src string, opts CompileOptions) (*Expr, error) {
+	return compile(src, opts, true)
+}
+
+// compile: fold włącza zwijanie wyrażeń stałych (XP-016); testy porównują wynik z wynikiem bez zwijania.
+func compile(src string, opts CompileOptions, fold bool) (*Expr, error) {
 	toks, err := tokenize(src)
 	if err != nil {
 		return nil, err
@@ -63,7 +68,8 @@ func Compile(src string, opts CompileOptions) (*Expr, error) {
 	if ferr != nil {
 		return nil, ferr
 	}
-	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}, formats: formats}
+	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}, formats: formats,
+		folding: fold && opts.Language != LanguageXSDTypeAlternative}
 	switch opts.Language {
 	case LanguageXPath31:
 	case LanguageXPath20, LanguageXSDTypeAlternative:
