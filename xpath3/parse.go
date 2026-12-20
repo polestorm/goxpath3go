@@ -817,6 +817,8 @@ func (p *parser) parsePath() (expr, *Error) {
 		}
 		if l == nil {
 			l = step
+		} else if r := descendantShortcut(l, step); r != nil {
+			l = r
 		} else {
 			l = &pathExpr{l, step}
 		}

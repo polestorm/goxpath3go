@@ -277,3 +277,13 @@ v0.6.0, goregexgo v0.3.0. Checked on the release tree on 2026-12-18: `gofmt`, `g
 | 2026-12-18 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged (no limit by default) | `qt3run [-xpath20] -check` |
 | 2026-12-18 | the same | `TestLimitBudget` with the estimate and without a limit, and with `MaxMemory` 64 MiB; Apple M4 on AC power, the second run alongside other tests of this session | largest sampled heap 876 MB without a limit, 124 MB with 64 MiB (35 of 61 expressions stop at the limit); `docs/results/budget-2026-12-18-nomem.txt`, `docs/results/budget-2026-12-18-mem64.txt` | `GOXPATH3GO_BUDGET=nomem` / `mem64 go test -v -run TestLimitBudget ./xpath3` |
 | 2026-12-18 | the same | `BenchmarkEvaluate`, `BenchmarkPath`, `BenchmarkRegex`, `eae7017` and the working tree interleaved, 3 × 2 runs | geometric mean of the medians +1% with the counter skipped when there is no limit (+3% before the shortcut) | `go test ./xpath3 -run '^$' -bench 'Evaluate\|Path\|Regex' -count 2` |
+
+### `//` as one step of the descendant axis (XP-014; working tree on `8845e8b`)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-18 | working tree on `8845e8b` | new tests `TestDescendantShortcut` (45 expressions with `//`, each against its long form `/descendant-or-self::node()/child::`, which is not rewritten) and `TestDescendantShortcutRewrite` (which steps are rewritten) | pass | `go test ./xpath3 -run DescendantShortcut` |
+| 2026-12-18 | the same | `gofmt`, `go vet ./...`, unit tests of both variants | pass | `go test ./...`, `go test -tags stdregexp ./xpath3` |
+| 2026-12-18 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |
+| 2026-12-18 | the same | `BenchmarkEvaluate`, `8845e8b` and the working tree interleaved, 2 × 5 runs, Apple M4 on AC power, load about 3 from other sessions | `//item` on 1000 items 91.0 µs → 11.3 µs, `count(//item[@n mod 7 = 0])` 389 µs → 311 µs, `//item[1]` (not rewritten) unchanged; others within −1% to +12%, noise of the load; `docs/results/bench-2026-12-18-descendant.txt` | `go test ./xpath3 -run '^$' -bench Evaluate -count 5` |
+| 2026-12-18 | the same | speed part of `tools/compare`, 10 runs, the same machine | `//name` 0.152 ms (knroy/go-xml 0.180 ms; 1.81 ms at `8c275d5`), `count(//item)` 0.164 ms (knroy 0.168 ms); geometric mean of the 17 evaluations 567 µs (845 µs at `8c275d5`); `docs/results/compare-speed-2026-12-18-descendant.tsv`. Not the release measurement: README keeps the numbers of `docs/results/compare.md` until the full rerun | `go -C tools/compare run . -runs 10 -out <dir> speed` |

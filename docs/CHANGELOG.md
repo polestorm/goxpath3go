@@ -9,6 +9,9 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
   `CodeLimitMemory` (`xpath3-limit-memory`). The estimate comes from the sizes of the values, not from the heap,
   so the same limit gives the same result on every run; it adds up every value created. No limit by default;
   64 MiB is the suggestion for expressions from an untrusted source (docs/adr/0011-memory-limit.md).
+- `E//T[P]` is evaluated as one step of the descendant axis when no predicate can depend on the position
+  (the result is the same as for `E/descendant-or-self::node()/child::T[P]`): `//name` on the comparison
+  document takes 0.15 ms instead of 1.81 ms (docs/testing.md).
 
 ## v0.2.0 (2026-12-18)
 

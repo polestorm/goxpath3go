@@ -17,6 +17,8 @@ var benchExprs = []struct{ name, src string }{
 	{"arith", `(1 + 2) * 3 - 4 div 5`},
 	{"child-count", `count(item)`},
 	{"descendant-filter", `count(//item[@n mod 7 = 0])`},
+	{"descendant", `//item`},
+	{"descendant-position", `//item[1]`},
 	{"string-join", `string-join(item/@n, ',')`},
 	{"for-sum", `sum(for $i in item return xs:integer($i/@n))`},
 	{"regex", `count(item[matches(@n, '^[0-9]*7$')])`},

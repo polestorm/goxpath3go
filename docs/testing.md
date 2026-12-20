@@ -102,6 +102,18 @@ oceny 17 wyrażeń: goxpath3go 845 µs, speedata 927 µs, knroy 985 µs, helium 
 speedata 3364 kB, knroy 4475 kB, helium 10 830 kB. Kroki `//name` nadal ok. dziewięć razy wolniej niż w knroy
 (1,81 ms wobec 0,20 ms). W README zmienił się medal zgodności goxpath3go (srebro, wcześniej brąz).
 
+## Krok `//` jako oś `descendant` (2026-12-18)
+
+Drzewo robocze na `8845e8b` z przepisaniem `E//T[P]` na `E/descendant::T[P]`, gdy żaden predykat nie może zależeć
+od pozycji (XP-014, `xpath3/rewrite.go`). Apple M4 na zasilaczu, obciążenie ok. 3 od innych sesji.
+`BenchmarkEvaluate`, 2 × 5 przebiegów na przemian `8845e8b` i drzewo robocze (mediany; surowy wynik
+`docs/results/bench-2026-12-18-descendant.txt`): `//item` na 1000 elementach 91,0 µs → 11,3 µs,
+`count(//item[@n mod 7 = 0])` 389 µs → 311 µs (resztę zajmuje predykat), `//item[1]` bez zmian (nie jest
+przepisywany). Część szybkości narzędzia `tools/compare`, 10 przebiegów (`docs/results/compare-speed-2026-12-18-descendant.tsv`):
+`//name` 0,152 ms (knroy/go-xml 0,180 ms; na `8c275d5` było 1,81 ms), `count(//item)` 0,164 ms (knroy 0,168 ms),
+średnia geometryczna 17 wyrażeń 567 µs (było 845 µs; policzona z pliku tsv). To nie jest pomiar wydania: tabela
+README zostaje przy `docs/results/compare.md` do pełnej powtórki narzędziem.
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`. Limit pamięci (`MaxMemory`, 2026-12-18): ADR 0011,
