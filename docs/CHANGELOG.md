@@ -19,6 +19,9 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
   with the same result and the same error as before; an error is left to the evaluation that reaches it, and
   `MaxStringLength` gives the same result as without folding. The steps and the memory estimate of an evaluation
   no longer count this work (docs/adr/0012-evaluation-shortcuts.md).
+- `xs:decimal` values whose digits fit in 64 bits are cast from strings, compared, added, subtracted and
+  multiplied without `math/big`; atomizing one node no longer copies its value. `xs:decimal(price) gt 90` on
+  the comparison document: 2.37 ms → 1.41 ms (docs/testing.md).
 
 ## v0.2.0 (2026-12-18)
 

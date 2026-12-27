@@ -21,6 +21,8 @@ var benchExprs = []struct{ name, src string }{
 	{"descendant-position", `//item[1]`},
 	{"last", `item[last()]`},
 	{"attr-constant", `xs:integer(@a) le 10 * 1000 - 1`},
+	{"decimal-sum", `sum(item/@n/xs:decimal(.)) * 0.5`},
+	{"decimal-filter", `count(item[xs:decimal(@n) * 0.01 gt 5.5])`},
 	{"string-join", `string-join(item/@n, ',')`},
 	{"for-sum", `sum(for $i in item return xs:integer($i/@n))`},
 	{"regex", `count(item[matches(@n, '^[0-9]*7$')])`},

@@ -66,6 +66,9 @@ func compareDecimals(a, b Atomic) int {
 		}
 		return 0
 	}
+	if r, ok := compareSmallDecimals(a, b); ok {
+		return r
+	}
 	return a.dec().cmp(b.dec())
 }
 
@@ -247,6 +250,9 @@ func arithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 		}
 	}
 	// xs:decimal; także dzielenie liczb całkowitych
+	if v, ok := smallDecimal(op, a, b); ok {
+		return v, nil
+	}
 	x, y := a.dec(), b.dec()
 	var z dec
 	switch op {

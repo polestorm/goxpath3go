@@ -180,6 +180,13 @@ func typedValue(n *Node) (Sequence, *Error) {
 
 // atomize zamienia sekwencję na sekwencję wartości atomowych (XPath 3.1, 2.6.2).
 func atomize(s Sequence) (Sequence, *Error) {
+	if len(s) == 1 {
+		if n, ok := s[0].(*Node); ok {
+			// jeden węzeł: jego wartość bez kopii (pojemność obcięta, żeby append jej nie nadpisał)
+			tv, err := typedValue(n)
+			return tv[:len(tv):len(tv)], err
+		}
+	}
 	// szybka ścieżka: same wartości atomowe
 	plain := true
 	for _, it := range s {

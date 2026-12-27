@@ -593,6 +593,8 @@ func parseLexical(s string, t Type, from Atomic, ns nsLookup) (Atomic, *Error) {
 			if !integerInRange(v, t) {
 				return Atomic{}, castErr(from, t)
 			}
+		} else if c, scale, fast := parseSmallDec(s); fast {
+			v = Atomic{typ: TypeDecimal, i: c, scale: scale}
 		} else {
 			d, ok := parseDec(s)
 			if !ok {

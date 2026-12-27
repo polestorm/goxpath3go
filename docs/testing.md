@@ -137,6 +137,22 @@ i ocena) −18%. Kompilacja wyrażenia ze stałymi trwa dłużej: `(1 + 2) * 3 -
 `xs:integer(@a) le 10 * 1000 - 1` 1,16 µs → 1,54 µs; bez stałych bez zmian. Zwijanie kosztownych stałych
 (`round(1.5, 999999999)` i podobne, 13 wyrażeń) trwa przy kompilacji najwyżej 0,45 ms.
 
+## `xs:decimal` na int64 (2026-12-27)
+
+Drzewo robocze na `9773c91`: rzutowanie napisu na `xs:decimal`, porównanie, `+`, `-` i `*` na wartościach,
+których współczynnik mieści się w int64, bez `math/big` (`xpath3/decimal_small.go`); `atomize` jednego węzła
+bez kopii. Apple M4 na zasilaczu, obciążenie ok. 3,5 od innych sesji. `BenchmarkEvaluate`, 3 × 3 przebiegi na
+przemian `9773c91` i drzewo robocze, mediany (surowy wynik `docs/results/bench-2026-12-27-decimal.txt`):
+`sum(item/@n/xs:decimal(.)) * 0.5` na 1000 elementach 388 µs → 272 µs, `count(item[xs:decimal(@n) * 0.01 gt
+5.5])` 528 µs → 341 µs, `@a lt @b` 285 ns → 257 ns (atomizacja); żadne wyrażenie nie zwolniło o więcej niż 3%;
+średnia geometryczna 34 median −6,6%. Część szybkości `tools/compare`, 10 przebiegów
+(`docs/results/compare-speed-2026-12-27-decimal.tsv`, liczby policzone z pliku): `xs:decimal(price) gt 90`
+1,41 ms (speedata 1,35 ms; na `5c99849` było 2,37 ms), suma 1,45 ms (speedata 1,26 ms; było 2,52 ms),
+`[last()]` 0,042 ms (speedata 0,080 ms; było 0,336 ms), średnia geometryczna 17 wyrażeń 464 µs (na `5c99849`
+572 µs; zawiera też skrót `[last()]` z `9773c91`). Największa strata względem najlepszego to teraz `|`
+(1,72 ms wobec 1,19 ms w speedata) i porównanie atrybutu (0,80 ms wobec 0,46 ms w helium). To nie jest pomiar
+wydania: README zostaje przy `docs/results/compare.md`.
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`. Limit pamięci (`MaxMemory`, 2026-12-18): ADR 0011,
