@@ -309,3 +309,14 @@ v0.6.0, goregexgo v0.3.0. Checked on the release tree on 2026-12-18: `gofmt`, `g
 | 2026-12-27 | the same | short local fuzzing, Apple M4 | `FuzzEvaluate` 60 s, `-parallel 2`: no failures, no new seeds | `go test ./xpath3 -run '^$' -fuzz '^FuzzEvaluate$' -fuzztime 60s -parallel 2` |
 | 2026-12-27 | the same | `BenchmarkEvaluate`, `9773c91` and the working tree interleaved, 3 × 3 runs, load about 3.5 | decimal sum on 1000 items 388 µs → 272 µs, decimal filter 528 µs → 341 µs; none slower by more than 3%; geometric mean −6.6%; `docs/results/bench-2026-12-27-decimal.txt` | `go test ./xpath3 -run '^$' -bench '^BenchmarkEvaluate$' -count 3` |
 | 2026-12-27 | the same | speed part of `tools/compare`, 10 runs | `xs:decimal(price) gt 90` 1.41 ms (2.37 ms at `5c99849`; speedata/goxpath 1.35 ms), geometric mean of the 17 evaluations 464 µs (572 µs at `5c99849`); `docs/results/compare-speed-2026-12-27-decimal.tsv`. Not the release measurement | `go -C tools/compare run . -runs 10 -out <dir> speed` |
+
+### General comparisons without a result sequence (XP-017; working tree on `6dd9ce1`)
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-27 | working tree on `6dd9ce1` | new tests `TestBoolPredicate` (22 expressions against the same with operands through `data(…)` and the predicate through `if`, including errors), `TestBoolPredicateTyped` (typed attributes), `TestBoolPredicateAccounting` (least `MaxSteps` and `MaxMemory` of 17 expressions equal to those at `6dd9ce1`) | pass | `go test ./xpath3 -run BoolPredicate` |
+| 2026-12-27 | the same | `go vet ./...`, unit tests of both variants | pass | `go test ./...`, `go test -tags stdregexp ./xpath3` |
+| 2026-12-27 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |
+| 2026-12-27 | the same | short local fuzzing, Apple M4 | `FuzzEvaluate` and `FuzzCompile` 60 s each, `-parallel 2`: no failures, no new seeds | test binary built with `-fuzz`, `-test.fuzz '^FuzzEvaluate$' -test.fuzztime 60s -test.parallel 2` |
+| 2026-12-27 | the same | `BenchmarkEvaluate`, `6dd9ce1` and the working tree interleaved, 3 × 3 runs, load about 3 | union on 1000 items 324 µs → 122 µs, attribute equality 162 µs → 61 µs; none slower by more than 3%; geometric mean −11.4%; `docs/results/bench-2026-12-27-boolpred.txt` | `go test ./xpath3 -run '^$' -bench '^BenchmarkEvaluate$' -count 3` |
+| 2026-12-27 | the same | speed part of `tools/compare`, 10 runs | union 0.71 ms (1.72 ms before; speedata/goxpath 1.17 ms), `/catalog/item[@id = '2500']` 0.32 ms (0.80 ms; helium 0.44 ms), geometric mean of the 17 evaluations 368 µs (464 µs); `docs/results/compare-speed-2026-12-27-boolpred.tsv`. Not the release measurement | `go -C tools/compare run . -runs 10 -out <dir> speed` |

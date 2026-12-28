@@ -22,6 +22,10 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
 - `xs:decimal` values whose digits fit in 64 bits are cast from strings, compared, added, subtracted and
   multiplied without `math/big`; atomizing one node no longer copies its value. `xs:decimal(price) gt 90` on
   the comparison document: 2.37 ms → 1.41 ms (docs/testing.md).
+- General comparisons, `and` and `or` in a predicate or a condition no longer build a sequence for their boolean
+  result, and `@name` as an operand of a general comparison takes the attribute directly from the context node;
+  steps and the memory estimate are counted as before. `/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']`
+  on the comparison document: 1.72 ms → 0.71 ms, `/catalog/item[@id = '2500']` 0.80 ms → 0.32 ms (docs/testing.md).
 
 ## v0.2.0 (2026-12-18)
 

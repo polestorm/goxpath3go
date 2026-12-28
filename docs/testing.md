@@ -153,6 +153,25 @@ przemian `9773c91` i drzewo robocze, mediany (surowy wynik `docs/results/bench-2
 (1,72 ms wobec 1,19 ms w speedata) i porównanie atrybutu (0,80 ms wobec 0,46 ms w helium). To nie jest pomiar
 wydania: README zostaje przy `docs/results/compare.md`.
 
+## Porównania bez sekwencji wyniku (2026-12-27)
+
+Drzewo robocze na `6dd9ce1`: porównanie ogólne, `and` i `or` w predykacie i w warunku dają wartość logiczną bez
+sekwencji, pojedynczy węzeł bez adnotacji typu i `@nazwa` są operandami porównania bez sekwencji (XP-017, ADR 0012
+pkt 5). Profil `item[@n = '7']` przed zmianą: 6 przydziałów pamięci na element (wynik porównania, wartość
+atrybutu, wynik kroku `@n`, kontekst predykatu), po zmianie żadnego. Apple M4 na zasilaczu, obciążenie ok. 3
+od innych sesji. `BenchmarkEvaluate`, 3 × 3 przebiegi na przemian `6dd9ce1` i drzewo robocze, mediany (surowy wynik
+`docs/results/bench-2026-12-27-boolpred.txt`): `count(item[@n = '1'] | item[@n = '2'])` na 1000 elementach
+324 µs → 122 µs, `count(item[@n = '7'])` 162 µs → 61 µs, `count(//item[@n mod 7 = 0])` 295 µs → 244 µs,
+`not(@a = 'x' and @c)` 306 ns → 223 ns; żadne wyrażenie nie zwolniło o więcej niż 3%; średnia geometryczna 38
+median −11,4%. Liczenie kroków i pamięci bez zmian: najmniejsze `MaxSteps` i `MaxMemory` 30 wyrażeń są te same na
+`6dd9ce1` i w drzewie roboczym (17 z nich w `TestBoolPredicateAccounting`). Część szybkości `tools/compare`,
+10 przebiegów (`docs/results/compare-speed-2026-12-27-boolpred.tsv`, liczby policzone z pliku): `|` 0,71 ms
+(było 1,72 ms; speedata 1,17 ms), `/catalog/item[@id = '2500']` 0,32 ms (było 0,80 ms; helium 0,44 ms),
+`//item[@id = '2500']/name` 0,43 ms (było 0,93 ms), średnia geometryczna 17 wyrażeń 368 µs (było 464 µs; speedata
+938 µs). Największe straty względem najlepszego to teraz suma `xs:decimal` (1,43 ms wobec 1,28 ms w speedata),
+`distinct-values` (0,68 ms wobec 0,53 ms w knroy/go-xml) i ścieżka `child` (0,33 ms wobec 0,28 ms w knroy/go-xml).
+To nie jest pomiar wydania: README zostaje przy `docs/results/compare.md`.
+
 ## Limity
 
 ADR 0008 i `docs/results/budget-2026-12-15.txt`. Limit pamięci (`MaxMemory`, 2026-12-18): ADR 0011,

@@ -192,6 +192,22 @@ func (c *evalCtx) chargeResult(s Sequence) error {
 	return c.chargeItems(s)
 }
 
+// chargeAtom dolicza jedną nową wartość atomową tak jak chargeText i chargeResult jednoelementowej sekwencji.
+func (c *evalCtx) chargeAtom(a Atomic) error {
+	if err := c.chargeBytes(len(a.s)); err != nil {
+		return err
+	}
+	if c.d.maxMemory == math.MaxInt64 {
+		return nil
+	}
+	if len(a.s) > 0 {
+		if err := c.chargeMem(int64(len(a.s))); err != nil {
+			return err
+		}
+	}
+	return c.chargeMem(memItem)
+}
+
 // chargeMap dolicza mapę z n wpisami, chargeArray tablicę z n elementami.
 func (c *evalCtx) chargeMap(n int) error   { return c.chargeMem(memValue + int64(n)*memEntry) }
 func (c *evalCtx) chargeArray(n int) error { return c.chargeMem(memValue + int64(n)*memMember) }
@@ -407,6 +423,9 @@ func (e *ifExpr) eval(c *evalCtx) (Sequence, error) {
 }
 
 func evalBool(c *evalCtx, e expr) (bool, error) {
+	if b, ok := e.(boolExpr); ok {
+		return b.evalBool(c)
+	}
 	v, err := e.eval(c)
 	if err != nil {
 		return false, err
@@ -418,24 +437,31 @@ func evalBool(c *evalCtx, e expr) (bool, error) {
 	return b, nil
 }
 
+// boolExpr: wyrażenie, którego wynik to zawsze jedna wartość logiczna (albo pusta sekwencja, czyli fałsz
+// w efektywnej wartości logicznej); evalBool daje ją bez budowania sekwencji (XP-017).
+type boolExpr interface {
+	evalBool(c *evalCtx) (bool, error)
+}
+
 type logicExpr struct {
 	or   bool
 	l, r expr
 }
 
 func (e *logicExpr) eval(c *evalCtx) (Sequence, error) {
-	b, err := evalBool(c, e.l)
-	if err != nil {
-		return nil, err
-	}
-	if b == e.or {
-		return Sequence{Boolean(b)}, nil
-	}
-	b, err = evalBool(c, e.r)
+	b, err := e.evalBool(c)
 	if err != nil {
 		return nil, err
 	}
 	return Sequence{Boolean(b)}, nil
+}
+
+func (e *logicExpr) evalBool(c *evalCtx) (bool, error) {
+	b, err := evalBool(c, e.l)
+	if err != nil || b == e.or {
+		return b, err
+	}
+	return evalBool(c, e.r)
 }
 
 // evalAtomized oblicza wyrażenie i atomizuje wynik.
@@ -444,6 +470,11 @@ func evalAtomized(c *evalCtx, e expr) (Sequence, error) {
 	if err != nil {
 		return nil, err
 	}
+	return atomizeCharged(c, v)
+}
+
+// atomizeCharged atomizuje v i dolicza kroki oraz pamięć nowych wartości.
+func atomizeCharged(c *evalCtx, v Sequence) (Sequence, error) {
 	a, xe := atomize(v)
 	if xe != nil {
 		return nil, xe
@@ -481,34 +512,98 @@ type generalCmp struct {
 }
 
 func (e *generalCmp) eval(c *evalCtx) (Sequence, error) {
-	l, err := evalAtomized(c, e.l)
+	ok, err := e.evalBool(c)
 	if err != nil {
 		return nil, err
 	}
-	r, err := evalAtomized(c, e.r)
+	return Sequence{Boolean(ok)}, nil
+}
+
+func (e *generalCmp) evalBool(c *evalCtx) (bool, error) {
+	var la, ra Atomic
+	l, lone, err := cmpOperand(c, e.l, &la)
 	if err != nil {
-		return nil, err
+		return false, err
 	}
-	if err := c.step(len(l) * len(r)); err != nil {
-		return nil, err
+	r, rone, err := cmpOperand(c, e.r, &ra)
+	if err != nil {
+		return false, err
 	}
-	for _, a := range l {
-		for _, b := range r {
-			if n := min(len(a.(Atomic).s), len(b.(Atomic).s)); n >= textBytesPerStep {
+	nl, nr := len(l), len(r)
+	if lone {
+		nl = 1
+	}
+	if rone {
+		nr = 1
+	}
+	if err := c.step(nl * nr); err != nil {
+		return false, err
+	}
+	for i := range nl {
+		a := la
+		if !lone {
+			a = l[i].(Atomic)
+		}
+		for j := range nr {
+			b := ra
+			if !rone {
+				b = r[j].(Atomic)
+			}
+			if n := min(len(a.s), len(b.s)); n >= textBytesPerStep {
 				if err := c.step(n / textBytesPerStep); err != nil {
-					return nil, err
+					return false, err
 				}
 			}
-			ok, xe := generalCompare(e.op, a.(Atomic), b.(Atomic), c.d.tz)
+			ok, xe := generalCompare(e.op, a, b, c.d.tz)
 			if xe != nil {
-				return nil, xe
+				return false, xe
 			}
 			if ok {
-				return Sequence{Boolean(true)}, nil
+				return true, nil
 			}
 		}
 	}
-	return Sequence{Boolean(false)}, nil
+	return false, nil
+}
+
+// cmpOperand oblicza i atomizuje operand porównania ogólnego. Pojedynczy węzeł bez adnotacji typu daje jedną
+// wartość w *one (wtedy single), bez budowania sekwencji; kroki i pamięć liczą się tak samo jak w evalAtomized.
+func cmpOperand(c *evalCtx, x expr, one *Atomic) (s Sequence, single bool, err error) {
+	if st, ok := x.(*stepExpr); ok && st.axis == axisAttribute && len(st.preds) == 0 {
+		// @name: atrybut wprost z węzła kontekstu, bez sekwencji z wyniku kroku
+		if n, ok := c.item.(*Node); ok {
+			a, found, err := c.oneAttribute(n, &st.test)
+			switch {
+			case err != nil:
+				return nil, false, err
+			case !found:
+				// dwa i więcej atrybutów (test z symbolem wieloznacznym): zwykła droga
+			case a == nil:
+				return nil, false, nil
+			case a.nodeType() == nil:
+				*one = UntypedAtomic(a.value)
+				return nil, true, c.chargeAtom(*one)
+			default:
+				s, err = atomizeCharged(c, Sequence{a})
+				return s, false, err
+			}
+		}
+	}
+	v, err := x.eval(c)
+	if err != nil {
+		return nil, false, err
+	}
+	if len(v) == 1 {
+		if n, ok := v[0].(*Node); ok && n.nodeType() == nil {
+			switch n.kind {
+			case KindDocument, KindElement, KindAttribute, KindText:
+				*one = UntypedAtomic(n.StringValue())
+				return nil, true, c.chargeAtom(*one)
+			}
+		}
+	}
+	s, err = atomizeCharged(c, v)
+	return s, false, err
 }
 
 type valueCmp struct {
@@ -1064,11 +1159,30 @@ func filter(c *evalCtx, v Sequence, pred expr) (Sequence, error) {
 		return v[len(v)-1 : len(v) : len(v)], nil
 	}
 	var out Sequence
+	// jeden kontekst na cały filtr: kopia przy każdym elemencie uciekałaby na stertę (funkcja zależna od
+	// fokusu zapamiętuje jego kopię, nie wskaźnik)
+	var fc evalCtx
+	if b, ok := pred.(boolExpr); ok {
+		for i, it := range v {
+			if err := c.step(1); err != nil {
+				return nil, err
+			}
+			fc = c.focus(it, i+1, len(v))
+			keep, err := b.evalBool(&fc)
+			if err != nil {
+				return nil, err
+			}
+			if keep {
+				out = append(out, it)
+			}
+		}
+		return out, nil
+	}
 	for i, it := range v {
 		if err := c.step(1); err != nil {
 			return nil, err
 		}
-		fc := c.focus(it, i+1, len(v))
+		fc = c.focus(it, i+1, len(v))
 		r, err := pred.eval(&fc)
 		if err != nil {
 			return nil, err
@@ -1162,6 +1276,34 @@ func (e *stepExpr) eval(c *evalCtx) (Sequence, error) {
 		}
 	}
 	return out, nil
+}
+
+// oneAttribute przechodzi oś atrybutów n jak stepExpr.eval i daje jej wynik, gdy ma najwyżej jeden węzeł
+// (found; a == nil dla pustego); kroki i pamięć liczy tak samo. Przy dwóch i więcej węzłach found jest fałszem
+// i nic nie jest doliczone.
+func (c *evalCtx) oneAttribute(n *Node, test *nodeTest) (a *Node, found bool, err error) {
+	visited := 0
+	if test.kind == KindAttribute || test.kind == 0 {
+		for _, x := range n.attrs {
+			visited++
+			if test.matches(x) {
+				if a != nil {
+					return nil, false, nil
+				}
+				a = x
+			}
+		}
+	}
+	if err := c.step(visited + 1); err != nil {
+		return nil, false, err
+	}
+	if a == nil {
+		return nil, true, nil
+	}
+	if err := c.checkLen(1); err != nil {
+		return nil, false, err
+	}
+	return a, true, c.chargeMem(memSlot)
 }
 
 // walker zbiera węzły osi spełniające test, w kolejności osi.

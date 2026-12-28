@@ -28,6 +28,8 @@ var benchExprs = []struct{ name, src string }{
 	{"regex", `count(item[matches(@n, '^[0-9]*7$')])`},
 	{"sort", `sort(item/@n ! xs:integer(.))[last()]`},
 	{"map", `map:size(map:merge(item ! map{string(@n): .}))`},
+	{"attr-equals", `count(item[@n = '7'])`},
+	{"union", `count(item[@n = '1'] | item[@n = '2'])`},
 }
 
 // benchDoc: element z atrybutami a, b i n elementami item.
