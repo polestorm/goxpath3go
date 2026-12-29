@@ -5,7 +5,7 @@ import (
 	"strconv"
 )
 
-// Funkcje wywołującego, typ sekwencji jako wartość, wspólny budżet obliczeń, mapy i funkcje z Go (ADR 0013).
+// Functions of the caller, the sequence type as a value, a shared budget of evaluations, maps and functions from Go (ADR 0013).
 
 // HostFunction is a function of the caller in the static context of an expression (CompileOptions.Functions).
 // An expression can call it like a function of the library: in a function call, in a named function
@@ -101,12 +101,12 @@ func validArgs(f Item, args []Sequence) error {
 	return nil
 }
 
-// hasLimits: opts podaje któryś limit obliczenia.
+// hasLimits: opts gives some limit of the evaluation.
 func (o *EvalOptions) hasLimits() bool {
 	return o.MaxSteps > 0 || o.MaxSequence > 0 || o.MaxStringLength > 0 || o.MaxCallDepth > 0 || o.MaxMemory > 0
 }
 
-// inherit: obliczenie zagnieżdżone bierze od obliczenia nadrzędnego to, czego jego opts nie podaje.
+// inherit: a nested evaluation takes from its parent evaluation what its opts does not give.
 func inherit(d, parent *dynamic) {
 	o := &d.opts
 	if d.now.IsZero() {
@@ -114,7 +114,7 @@ func inherit(d, parent *dynamic) {
 	}
 	if o.Doc == nil {
 		o.Doc = parent.opts.Doc
-		// ten sam URI daje ten sam dokument w całym obliczeniu
+		// the same URI gives the same document in the whole evaluation
 		if parent.docs == nil {
 			parent.docs = map[string]*Document{}
 		}
@@ -211,7 +211,7 @@ func typeOrAny(t *SequenceType) seqType {
 	return t.t
 }
 
-// reservedFunctionSpace: przestrzenie nazw funkcji biblioteki, w których wywołujący nie dodaje funkcji.
+// reservedFunctionSpace: the namespaces of library functions, in which the caller adds no functions.
 func reservedFunctionSpace(space string) bool {
 	switch space {
 	case "", NamespaceFn, NamespaceXS, NamespaceMath, NamespaceMap, NamespaceArray, NamespaceErrors:
@@ -220,7 +220,7 @@ func reservedFunctionSpace(space string) bool {
 	return false
 }
 
-// hostBuiltins robi z funkcji wywołującego funkcje w postaci funkcji biblioteki (sprawdzenie przy Compile).
+// hostBuiltins turns the functions of the caller into functions in the form of library ones (checked at Compile).
 func hostBuiltins(fns []HostFunction) (map[funcKey]*builtin, *Error) {
 	if len(fns) == 0 {
 		return nil, nil
@@ -259,8 +259,8 @@ func hostBuiltin(h HostFunction) *builtin {
 	return b
 }
 
-// callHost wywołuje funkcję z Go: głębokość wywołań i koszt jak przy wywołaniu elementu funkcyjnego, wynik
-// sprawdzony i przekształcony do typu wyniku.
+// callHost calls a function from Go: call depth and cost as for a call of a function item, the result
+// checked and converted to the result type.
 func callHost(c *evalCtx, call func(*Call, []Sequence) (Sequence, error), focus bool, ret *seqType, name string,
 	args []Sequence) (Sequence, error) {
 	d := c.d

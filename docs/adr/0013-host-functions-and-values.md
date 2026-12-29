@@ -1,145 +1,155 @@
-# ADR 0013: funkcje wywołującego, wartości z Go i wspólny budżet obliczeń
+# ADR 0013: functions of the caller, values from Go and a shared evaluation budget
 
-Status: **przyjęta** 2026-12-29 (projekt na polecenie właściciela „tak” z 2026-12-29; przyjęty jego „Tak” na
-pytanie „Czy przyjmujesz ADR 0013 w tej postaci?”, czyli z nazwami z pkt 1–6 i z błędem `CodeUsage` dla limitów
-podanych obok budżetu; kod 2026-12-29). Pytanie 3 (wydanie razem z etapem 9 czy osobno) zostaje otwarte. Rozszerza ADR 0002 („Czego jeszcze nie ma w API”). Zmiana tylko dodaje
-API: nic z v0.2.0 nie zmienia znaczenia, więc goxsdgo jej nie odczuje.
+Status: **accepted** 2026-12-29 (drafted on the owner's instruction "tak" of 2026-12-29; accepted by their "Tak" to
+the question "Czy przyjmujesz ADR 0013 w tej postaci?", that is with the names from points 1–6 and with the error
+`CodeUsage` for limits given next to a budget; code 2026-12-29). Question 3 (release together with stage 9 or
+separately) stays open. Extends ADR 0002 (section "Czego jeszcze nie ma w API", what the API does not have yet). The change only adds API: nothing from
+v0.2.0 changes meaning, so goxsdgo will not notice it. Translated from Polish on 2026-12-29 (owner's rule of that
+day: all text in go*go repositories in English); the content did not change.
 
-## Kontekst
+## Context
 
-goxslt3go (ADR 0002 tamtego projektu, przyjęty 2026-12-28, pkt 7–9) potrzebuje od goxpath3go trzech rzeczy:
+goxslt3go (ADR 0002 of that project, accepted 2026-12-28, points 7–9) needs three things from goxpath3go:
 
-1. **funkcji wywołującego**: `xsl:function` oraz funkcji XSLT (`current()`, `key()`, `document()` i pozostałych).
-   Wyrażenie musi się skompilować, zanim powstanie ciało funkcji, bo funkcje arkusza wołają się wzajemnie. Funkcja
-   ma działać przy zwykłym wywołaniu, w `name#arity`, w `function-lookup` i przy częściowym zastosowaniu.
-   Implementacja w Go musi dostać `context.Context`, fokus i stan jednego przekształcenia, bo jedno `Expr` oceniają
-   naraz różne gorutyny;
-2. **jednego budżetu na przekształcenie**: kroki, pamięć i głębokość wywołań liczone łącznie dla wszystkich
-   wyrażeń, także zagnieżdżonych (wyrażenie woła funkcję arkusza, ta ocenia kolejne wyrażenie). Dziś każde
-   `Evaluate` liczy od zera, więc arkusz mógłby obejść limit, dzieląc pracę na wiele wyrażeń;
-3. **map i funkcji tworzonych z Go**: `xsl:map`, `xsl:map-entry`, klucze sortowania, funkcje przekazywane jako
-   wartości. Dziś pakiet eksportuje tylko `NewArray`.
+1. **functions of the caller**: `xsl:function` and the XSLT functions (`current()`, `key()`, `document()` and the
+   rest). An expression must compile before the body of the function exists, because stylesheet functions call
+   each other. A function must work in an ordinary call, in `name#arity`, in `function-lookup` and in a partial
+   application. The Go implementation must get the `context.Context`, the focus and the state of one
+   transformation, because different goroutines evaluate one `Expr` at once;
+2. **one budget per transformation**: steps, memory and call depth counted together for all expressions, nested
+   ones included (an expression calls a stylesheet function, which evaluates another expression). Today every
+   `Evaluate` counts from zero, so a stylesheet could escape the limit by splitting the work among many
+   expressions;
+3. **maps and functions made from Go**: `xsl:map`, `xsl:map-entry`, sort keys, functions passed as values. Today
+   the package exports only `NewArray`.
 
-Do tego goxslt3go pytało (2026-12-27) o typ sekwencji jako osobną wartość (`as="element()*"`). Na start obchodzi się
-wyrażeniami `$v instance of T` i `function($x as T) { $x }($v)` (ich ADR 0002 pkt 9).
+In addition goxslt3go asked (2026-12-27) for the sequence type as a value of its own (`as="element()*"`). To start
+with it works around this with the expressions `$v instance of T` and `function($x as T) { $x }($v)` (their ADR
+0002 point 9).
 
-Wewnątrz pakietu wszystko to już jest: funkcje biblioteki to `builtin` z sygnaturą (`seqType`), wywołanie elementu
-funkcyjnego (`callItem`) konwertuje argumenty i liczy głębokość, a limity siedzą w jednym obiekcie `dynamic` na
-obliczenie. Brakuje tylko wejścia z zewnątrz.
+Inside the package all of this exists already: library functions are a `builtin` with a signature (`seqType`), the
+call of a function item (`callItem`) converts the arguments and counts the depth, and the limits live in one
+`dynamic` object per evaluation. Only the way in from outside is missing.
 
-## Decyzja
+## Decision
 
-1. **Typ sekwencji jako wartość:**
+1. **The sequence type as a value:**
 
        func ParseSequenceType(src string, opts CompileOptions) (*SequenceType, error)
        func (t *SequenceType) String() string
        func (t *SequenceType) Matches(v Sequence) bool            // instance of
-       func (t *SequenceType) Convert(v Sequence) (Sequence, error) // reguły konwersji funkcji, XPath 3.1 3.1.5.2
+       func (t *SequenceType) Convert(v Sequence) (Sequence, error) // function conversion rules, XPath 3.1 3.1.5.2
 
-   Nazwy w `src` rozwiązuje `opts.Namespaces` (i `DefaultElementNamespace` dla nazw elementów i typów). `Convert`
-   daje błąd XPTY0004 (albo kod rzutowania wartości `xs:untypedAtomic`), tak jak argument funkcji. Funkcja
-   w sekwencji jest opakowywana według 3.1.5.3, jak dziś przy argumentach. `nil` jako `*SequenceType` w sygnaturach
-   niżej znaczy `item()*`.
+   Names in `src` are resolved by `opts.Namespaces` (and `DefaultElementNamespace` for names of elements and
+   types). `Convert` gives the error XPTY0004 (or the cast error of an `xs:untypedAtomic` value), as for a function
+   argument. A function in the sequence is coerced by 3.1.5.3, as it is for arguments today. `nil` as a
+   `*SequenceType` in the signatures below means `item()*`.
 
-2. **Funkcja wywołującego** w kontekście statycznym:
+2. **A function of the caller** in the static context:
 
        type HostFunction struct {
-           Name   Name            // z przestrzenią nazw; nie fn, xs, math, map, array ani err
-           Params []*SequenceType // liczba argumentów to len(Params)
+           Name   Name            // with a namespace; not fn, xs, math, map, array or err
+           Params []*SequenceType // the number of arguments is len(Params)
            Result *SequenceType
-           Focus  bool            // zależy od fokusu (np. key#2 z XSLT): name#arity zapamiętuje fokus
+           Focus  bool            // depends on the focus (e.g. key#2 of XSLT): name#arity keeps the focus
            Call   func(call *Call, args []Sequence) (Sequence, error)
        }
        // CompileOptions.Functions []HostFunction
 
-   - Funkcję szuka się po nazwie i liczbie argumentów, po funkcjach biblioteki: w wywołaniu, w `name#arity`,
-     w częściowym zastosowaniu i w `function-lookup`. Dwie funkcje o tej samej nazwie i liczbie argumentów albo
-     nazwa w przestrzeni zarezerwowanej (`fn`, `xs`, `math`, `map`, `array`, `err`) to błąd `CodeUsage`
-     z `Compile`. Inaczej wyrażenie z nieznaną funkcją daje XPST0017 jak dziś.
-   - Argumenty przed wywołaniem i wynik po nim przechodzą konwersję do typów z sygnatury (XPTY0004 przy
-     niezgodności), jak funkcje biblioteki.
-   - `Call` jest polem, a nie implementacją podawaną osobno, bo domknięcie Go rozwiązuje rekurencję wzajemną:
-     goxslt3go buduje sygnatury wszystkich funkcji, kompiluje ciała z tym samym `CompileOptions.Functions`,
-     a `Call` sięga do ciała skompilowanego później przez wskaźnik ustawiony po kompilacji.
-   - `Call` musi być bezpieczne dla wielu gorutyn naraz. Stan jednego przekształcenia nie siedzi w domknięciu,
-     tylko przychodzi z obliczenia: `EvalOptions.State any`, czytany przez `call.State()`.
-   - Błąd z `Call`: `*Error` przechodzi bez zmian (goxslt3go zgłosi w nim własny kod XSLT z przestrzenią
-     `NamespaceErrors`), każdy inny błąd dostaje kod `CodeFunction` (zarezerwowany od v0.1.0) z błędem
-     pierwotnym w `Err`.
+   - A function is looked up by name and number of arguments, after the library functions: in a call, in
+     `name#arity`, in a partial application and in `function-lookup`. Two functions with the same name and number
+     of arguments, or a name in a reserved namespace (`fn`, `xs`, `math`, `map`, `array`, `err`), are the error
+     `CodeUsage` from `Compile`. Otherwise an expression with an unknown function gives XPST0017 as today.
+   - Arguments before the call and the result after it are converted to the types of the signature (XPTY0004 on
+     a mismatch), like library functions.
+   - `Call` is a field and not an implementation given separately, because a Go closure solves mutual recursion:
+     goxslt3go builds the signatures of all functions, compiles the bodies with the same
+     `CompileOptions.Functions`, and `Call` reaches the body compiled later through a pointer set after
+     compilation.
+   - `Call` must be safe for many goroutines at once. The state of one transformation does not live in the
+     closure; it comes from the evaluation: `EvalOptions.State any`, read by `call.State()`.
+   - An error from `Call`: an `*Error` passes unchanged (goxslt3go will report its own XSLT code in it, with the
+     namespace `NamespaceErrors`); any other error gets the code `CodeFunction` (reserved since v0.1.0) with the
+     original error in `Err`.
 
-3. **Kontekst wywołania** (`*Call`, ważny tylko w czasie `Call`):
+3. **The call context** (`*Call`, valid only while `Call` runs):
 
        func (c *Call) Context() context.Context
-       func (c *Call) Item() Item       // nil bez fokusu; zawsze nil, gdy Focus jest fałszem
+       func (c *Call) Item() Item       // nil without a focus; always nil when Focus is false
        func (c *Call) Position() int
        func (c *Call) Size() int
-       func (c *Call) State() any       // EvalOptions.State obliczenia
+       func (c *Call) State() any       // the EvalOptions.State of the evaluation
        func (c *Call) Evaluate(e *Expr, item Item, opts EvalOptions) (Sequence, error)
        func (c *Call) Invoke(f Item, args []Sequence) (Sequence, error)
 
-   `Evaluate` i `Invoke` liczą się w budżecie bieżącego obliczenia (pkt 4) i od jego głębokości wywołań, z tymi
-   samymi `Now`, `Doc`, `Text` i `State`, chyba że `opts` je podaje. Funkcja bez `Focus` nie widzi fokusu, jak
-   ciało funkcji arkusza w XSLT 3.0 (tam fokus jest nieobecny). `current()` goxslt3go zrobi z `State`.
+   `Evaluate` and `Invoke` count in the budget of the current evaluation (point 4) and start from its call depth,
+   with the same `Now`, `Doc`, `Text` and `State`, unless `opts` gives them. A function without `Focus` sees no
+   focus, like the body of a stylesheet function in XSLT 3.0 (there the focus is absent). goxslt3go will make
+   `current()` from `State`.
 
-4. **Wspólny budżet:**
+4. **A shared budget:**
 
-       func NewBudget(opts EvalOptions) *Budget // bierze MaxSteps, MaxMemory, MaxCallDepth, MaxSequence, MaxStringLength
+       func NewBudget(opts EvalOptions) *Budget // takes MaxSteps, MaxMemory, MaxCallDepth, MaxSequence, MaxStringLength
        func (b *Budget) Steps() int
        func (b *Budget) Memory() int64
        // EvalOptions.Budget *Budget
 
-   Obliczenie z `Budget` dolicza kroki i oszacowanie pamięci do budżetu zamiast do własnego licznika, a głębokość
-   wywołań idzie dalej od stanu budżetu. Limity podane w obu miejscach (w `EvalOptions` i w budżecie) to błąd
-   `CodeUsage`, żeby nie było wątpliwości, który obowiązuje. Budżet nie jest bezpieczny dla wielu gorutyn naraz:
-   jedno przekształcenie to jedna gorutyna (goxslt3go, ADR 0002 pkt 7). Bez `Budget` zachowanie jest jak dziś.
+   An evaluation with a `Budget` adds its steps and memory estimate to the budget instead of its own counter, and
+   its call depth continues from the state of the budget. Limits given in both places (in `EvalOptions` and in the
+   budget) are the error `CodeUsage`, so that there is no doubt which one applies. A budget is not safe for many
+   goroutines at once: one transformation is one goroutine (goxslt3go, ADR 0002 point 7). Without a `Budget` the
+   behaviour is as today.
 
-5. **Wartości z Go:**
+5. **Values from Go:**
 
        type MapEntry struct { Key Atomic; Value Sequence }
-       func NewMap(entries []MapEntry) (*Map, error)                  // ten sam klucz dwa razy: CodeUsage
-       func (m *Map) Put(k Atomic, v Sequence) *Map                    // nowa mapa, jak map:put
+       func NewMap(entries []MapEntry) (*Map, error)                  // the same key twice: CodeUsage
+       func (m *Map) Put(k Atomic, v Sequence) *Map                    // a new map, like map:put
        func NewFunction(name Name, params []*SequenceType, result *SequenceType,
            call func(call *Call, args []Sequence) (Sequence, error)) *Function
        func (f *Function) Invoke(ctx context.Context, args []Sequence, opts EvalOptions) (Sequence, error)
 
-   - Klucze porównuje się jak w `map:merge` (op:same-key). Powtórzony klucz w `NewMap` to błąd `CodeUsage`;
-     goxslt3go sprawdza go sam przez `Get`, jeśli chce zgłosić XTDE3365.
-   - `NewFunction` z zerowym `Name` daje funkcję anonimową. Funkcja z Go nie widzi fokusu (jak element funkcyjny
-     z wyrażenia inline).
-   - `(*Function).Invoke` wywołuje dowolny element funkcyjny spoza obliczenia (z `Budget` w `opts` liczy się we
-     wspólnym budżecie); wewnątrz `Call` służy do tego `Call.Invoke`.
+   - Keys are compared as in `map:merge` (op:same-key). A repeated key in `NewMap` is the error `CodeUsage`;
+     goxslt3go checks it itself through `Get` if it wants to report XTDE3365.
+   - `NewFunction` with a zero `Name` gives an anonymous function. A function from Go sees no focus (like the
+     function item of an inline expression).
+   - `(*Function).Invoke` calls any function item outside an evaluation (with a `Budget` in `opts` it counts in the
+     shared budget); inside `Call`, `Call.Invoke` does this.
 
-6. **Pomocnicze:** `HasFunction(name Name, arity int, opts CompileOptions) bool` mówi, czy wywołanie by się
-   skompilowało (funkcja biblioteki w danej wersji języka, konstruktor typu albo funkcja z `opts.Functions`).
-   Przyda się do `function-available` z XSLT.
+6. **Helpers:** `HasFunction(name Name, arity int, opts CompileOptions) bool` reports whether a call would compile
+   (a library function in the given language version, a type constructor or a function from `opts.Functions`).
+   It is useful for `function-available` of XSLT.
 
-7. **Bez zmian:** wzorce XSLT analizuje goxslt3go (ich ADR 0002 pkt 10), drzewa składni nie wystawiamy (zmienia
-   się przy skrótach z ADR 0012). Tryb zgodności z XPath 1.0 zostaje odłożony (`open-questions.md` pkt 11).
+7. **Unchanged:** goxslt3go parses XSLT patterns itself (their ADR 0002 point 10); we do not expose the syntax tree
+   (it changes with the shortcuts of ADR 0012). The XPath 1.0 compatibility mode stays postponed
+   (`open-questions.md` point 11).
 
-## Kolejność i sprawdzenie
+## Order and checks
 
-Najpierw testy (wymagania XP-018 do XP-021 w `requirements/xpath.md`): funkcja wywołującego w każdym z czterech
-miejsc użycia, konwersja argumentów i wyniku, błędy kompilacji, fokus i `State` z dwóch gorutyn naraz (`-race`),
-rekurencja wzajemna przez domknięcia, budżet (suma kroków dwóch obliczeń równa krokom jednego, które robi obie
-rzeczy; limit głębokości przez zagnieżdżone `Call.Evaluate`), mapy i funkcje z Go porównane z tymi samymi
-wartościami zbudowanymi wyrażeniem. `FuzzEvaluate` dostaje jedną funkcję wywołującego i mapę z Go w kontekście.
-Potem wydanie v0.3.0 według zwykłej drogi (kampania fuzzingu przez fuzzboard, pełne porównanie na commicie
-wydania, podpisany tag po zgodzie właściciela). Sesja goxslt3go dostaje znać po wydaniu.
+Tests first (requirements XP-018 to XP-021 in `requirements/xpath.md`): a function of the caller in each of the four
+places of use, conversion of arguments and result, compile errors, focus and `State` from two goroutines at once
+(`-race`), mutual recursion through closures, the budget (the sum of the steps of two evaluations equals the steps
+of one that does both; the depth limit through nested `Call.Evaluate`), maps and functions from Go compared with the
+same values built by an expression. `FuzzEvaluate` gets one function of the caller and a map from Go in its context.
+Then the release of v0.3.0 by the usual path (a fuzzing campaign through fuzzboard, a full comparison on the release
+commit, a signed tag after the owner's approval). The goxslt3go session is told after the release.
 
-## Odrzucone
+## Rejected
 
-- **Implementacje w `EvalOptions`, sygnatury w `CompileOptions`**: dwie listy, które muszą się zgadzać, i błąd
-  dopiero przy obliczeniu, gdy brakuje implementacji. `EvalOptions.State` daje to samo (stan per obliczenie) bez
-  tej wady.
-- **Sygnatury jako tekst** (`Params []string`): błąd w typie wychodziłby przy każdej kompilacji wyrażenia, a nie
-  raz; `*SequenceType` jest potrzebny i tak (pkt 1).
-- **Budżet bezpieczny dla wielu gorutyn**: koszt atomowych operacji przy każdym kroku, a odbiorca go nie
-  potrzebuje. Można dodać później bez zmiany API.
-- **Wystawienie drzewa składni albo parsera** dla wzorców XSLT: zamroziłoby wewnętrzną postać, którą zmieniają
-  skróty obliczania.
+- **Implementations in `EvalOptions`, signatures in `CompileOptions`**: two lists that must agree, and an error
+  only at evaluation when an implementation is missing. `EvalOptions.State` gives the same (state per evaluation)
+  without this flaw.
+- **Signatures as text** (`Params []string`): an error in a type would show at every compilation of an expression,
+  not once; `*SequenceType` is needed anyway (point 1).
+- **A budget safe for many goroutines**: the cost of atomic operations at every step, and the user does not need
+  it. It can be added later without changing the API.
+- **Exposing the syntax tree or the parser** for XSLT patterns: it would freeze the internal form, which the
+  evaluation shortcuts change.
 
-## Pytania do właściciela
+## Questions for the owner
 
-1. Nazwy: `HostFunction`, `Call`, `Budget`, `SequenceType`, `NewMap`, `NewFunction`, `Invoke` — czy pasują?
-2. Limity podane i w `EvalOptions`, i w `Budget`: błąd (propozycja) czy pierwszeństwo budżetu?
-3. Czy wydać to jako v0.3.0 razem z przyspieszeniami z etapu 9, czy osobno?
+1. Names: `HostFunction`, `Call`, `Budget`, `SequenceType`, `NewMap`, `NewFunction`, `Invoke` — do they fit?
+   *Accepted 2026-12-29.*
+2. Limits given both in `EvalOptions` and in `Budget`: an error (proposed) or precedence of the budget? *An error,
+   accepted 2026-12-29.*
+3. Release this as v0.3.0 together with the speedups of stage 9, or separately? *Open.*

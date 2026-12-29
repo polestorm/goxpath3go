@@ -62,8 +62,8 @@ jeden arkusz, zmienne, własny kontekst), a zarazem być wygodne dla kogoś, kto
 ## Czego jeszcze nie ma w API (do decyzji przed v0.1.0)
 
 - **Funkcje wywołującego** (`CompileOptions.Functions`): goxslt3go będzie ich potrzebować (`current()`, `key()`,
-  funkcje arkusza). Kod `xpath3-function` jest zarezerwowany. *Zrobione 2026-12-29: ADR 0013.*
-- **Tworzenie `*Function` i `*Map` z Go** poza `NewArray`: dziś wywołujący nie zbuduje mapy. *Zrobione
+  funkcje arkusza). Kod `xpath3-function` jest zarezerwowany. *Done 2026-12-29: ADR 0013.*
+- **Tworzenie `*Function` i `*Map` z Go** poza `NewArray`: dziś wywołujący nie zbuduje mapy. *Done
   2026-12-29: ADR 0013.*
 - **Leniwe sekwencje**: `1 to 10000000` zajmuje pamięć od razu, więc limit sekwencji odrzuca wyrażenia, które
   leniwy silnik policzyłby tanio (7 przypadków QT3 w `known.tsv` z przyczyną `limit`). Rozważyć zakres jako

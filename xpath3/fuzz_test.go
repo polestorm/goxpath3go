@@ -36,8 +36,8 @@ var fuzzSeeds = []string{
 	`//a[h:ctx()[2] = 1]`, `h:eval(string-join(1 to 50))`,
 }
 
-// fuzzHost: funkcje wywołującego dla FuzzEvaluate (ADR 0013): h:id, h:ctx z fokusem, h:eval z obliczeniem
-// zagnieżdżonym przez Call.Evaluate, h:map z mapą z Go; $g to funkcja z NewFunction.
+// fuzzHost: functions of the caller for FuzzEvaluate (ADR 0013): h:id, h:ctx with the focus, h:eval with an
+// evaluation nested through Call.Evaluate, h:map with a map from Go; $g is a function from NewFunction.
 func fuzzHost(tb testing.TB) ([]HostFunction, *Function) {
 	s := Name{Local: "s"}
 	inner, err := Compile(`string-length($s) + count(1 to string-length($s))`, CompileOptions{Variables: []Name{s}})

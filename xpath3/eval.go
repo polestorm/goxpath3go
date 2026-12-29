@@ -23,13 +23,13 @@ const (
 
 // dynamic to część kontekstu dynamicznego wspólna dla całego obliczenia.
 type dynamic struct {
-	// counters: liczniki i limity; wspólne dla obliczeń z jednym Budget i dla obliczeń zagnieżdżonych
-	// przez Call.Evaluate (ADR 0013)
+	// counters: counters and limits; shared by evaluations with one Budget and by evaluations nested
+	// through Call.Evaluate (ADR 0013)
 	*counters
-	// own: liczniki obliczenia bez budżetu (counters wskazuje wtedy na nie; bez osobnego przydziału)
+	// own: the counters of an evaluation without a budget (counters then points to them; no separate allocation)
 	own counters
 	ctx context.Context
-	// opts: część EvalOptions potrzebna w czasie obliczania (bez kopii całych opcji na stercie)
+	// opts: the part of EvalOptions needed during evaluation (no heap copy of the whole options)
 	opts dynOpts
 	// now: bieżąca chwila (fn:current-dateTime); tz: strefa domyślna w minutach
 	now time.Time
@@ -53,7 +53,7 @@ func dynOptsOf(o *EvalOptions) dynOpts {
 	return dynOpts{Doc: o.Doc, Text: o.Text, EmptyDefaultCollection: o.EmptyDefaultCollection, State: o.State}
 }
 
-// counters: liczniki pracy i limity obliczenia.
+// counters: the work counters and limits of an evaluation.
 type counters struct {
 	steps        int
 	nextCheck    int
@@ -62,7 +62,7 @@ type counters struct {
 	maxString    int
 	maxCallDepth int
 	callDepth    int
-	// mem, maxMemory: oszacowanie pamięci wartości utworzonych w obliczeniu i jego limit (ADR 0011)
+	// mem, maxMemory: the memory estimate of values made in the evaluation and its limit (ADR 0011)
 	mem, maxMemory int64
 }
 

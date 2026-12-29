@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Funkcje wywołującego, typ sekwencji jako wartość, wspólny budżet obliczeń, mapy i funkcje z Go (ADR 0013).
+// Functions of the caller, the sequence type as a value, a shared budget of evaluations, maps and functions from Go (ADR 0013).
 
 const hostNS = "urn:host"
 
@@ -22,9 +22,9 @@ func mustType(t testing.TB, src string) *SequenceType {
 	return st
 }
 
-// hostFunctions: h:add(xs:integer, xs:integer) as xs:integer, h:ctx() as item()? (z fokusem), h:nofocus() bez
-// fokusu, h:state() as xs:string, h:bad() z wynikiem złego typu, h:fail() z błędem spoza pakietu, h:xerr()
-// z *Error, h:apply(function(*), item()*) przez Call.Invoke.
+// hostFunctions: h:add(xs:integer, xs:integer) as xs:integer, h:ctx() as item()? (with the focus), h:nofocus() without
+// the focus, h:state() as xs:string, h:bad() with a result of a wrong type, h:fail() with an error from outside
+// the package, h:xerr() with an *Error, h:apply(function(*), item()*) through Call.Invoke.
 func hostFunctions(t testing.TB) []HostFunction {
 	ints := []*SequenceType{mustType(t, "xs:integer"), mustType(t, "xs:integer")}
 	return []HostFunction{
@@ -87,14 +87,14 @@ func TestHostFunctions(t *testing.T) {
 	root := d.Root().FirstChild()
 	for _, c := range []struct{ src, want string }{
 		{`h:add(1, 2)`, "3"},
-		{`h:add(@n, 1)`, "5"}, // xs:untypedAtomic przechodzi na xs:integer
+		{`h:add(@n, 1)`, "5"}, // xs:untypedAtomic becomes xs:integer
 		{`h:add#2(2, 3)`, "5"},
 		{`h:add(?, 10)(1)`, "11"},
 		{`function-lookup(xs:QName('h:add'), 2)(4, 5)`, "9"},
 		{`exists(function-lookup(xs:QName('h:add'), 3))`, "false"},
 		{`function-name(h:add#2) eq xs:QName('h:add')`, "true"},
 		{`function-arity(h:add#2)`, "2"},
-		{`h:apply(h:add#2, (1, 2))`, "XPTY0004"}, // jeden argument z dwiema wartościami
+		{`h:apply(h:add#2, (1, 2))`, "XPTY0004"}, // one argument with two values
 		{`h:apply(function($x) { $x * 2 }, 21)`, "42"},
 		{`h:add('a', 1)`, "XPTY0004"},
 		{`h:add((), 1)`, "XPTY0004"},
@@ -102,7 +102,7 @@ func TestHostFunctions(t *testing.T) {
 		{`h:nofocus()`, "true"},
 		{`a[2] ! h:ctx()[1] is /r/a[2]`, "true"},
 		{`string-join(a ! h:ctx()[position() gt 1], ',')`, `"1,2,2,2"`},
-		{`let $f := a[2] ! h:ctx#0 return $f()[1] is /r/a[2]`, "true"}, // odwołanie zapamiętuje fokus
+		{`let $f := a[2] ! h:ctx#0 return $f()[1] is /r/a[2]`, "true"}, // the reference keeps the focus
 		{`h:xerr()`, "XTDE0001"},
 	} {
 		got, err := hostEval(t, c.src, root, EvalOptions{})
@@ -113,13 +113,13 @@ func TestHostFunctions(t *testing.T) {
 			t.Errorf("%s = %s, want %s", c.src, got, c.want)
 		}
 	}
-	// błąd spoza pakietu dostaje CodeFunction i zostaje w Err
+	// an error from outside the package gets CodeFunction and stays in Err
 	_, err := hostEval(t, `h:fail()`, nil, EvalOptions{})
 	var x *Error
 	if !errors.As(err, &x) || x.Code != CodeFunction || x.Err == nil || x.Err.Error() != "host failure" {
 		t.Errorf("h:fail(): %v", err)
 	}
-	// bez fokusu funkcja z Focus widzi nil
+	// without a focus a function with Focus sees nil
 	if got, err := hostEval(t, `empty(h:ctx())`, nil, EvalOptions{}); err != nil || got != "true" {
 		t.Errorf("h:ctx() without focus = %s, %v", got, err)
 	}
@@ -140,7 +140,7 @@ func TestHostFunctionsCompile(t *testing.T) {
 		{[]HostFunction{one(Name{NamespaceXS, "mine"}, 0)}, `1`, CodeUsage},
 		{[]HostFunction{one(Name{"", "mine"}, 0)}, `1`, CodeUsage},
 		{[]HostFunction{one(Name{hostNS, "f"}, 1), one(Name{hostNS, "f"}, 1)}, `1`, CodeUsage},
-		{[]HostFunction{{Name: Name{hostNS, "f"}}}, `1`, CodeUsage}, // bez Call
+		{[]HostFunction{{Name: Name{hostNS, "f"}}}, `1`, CodeUsage}, // no Call
 		{[]HostFunction{one(Name{hostNS, "f"}, 1), one(Name{hostNS, "f"}, 2)}, `h:f(1) , h:f(1, 2)`, ""},
 		{[]HostFunction{one(Name{hostNS, "f"}, 1)}, `h:f()`, "XPST0017"},
 		{nil, `h:f(1)`, "XPST0017"},
@@ -150,7 +150,7 @@ func TestHostFunctionsCompile(t *testing.T) {
 			t.Errorf("%s with %d functions: %s, want %q", c.src, len(c.fns), got, c.want)
 		}
 	}
-	// w XPath 2.0 też (asercje mogą dostać funkcje wywołującego)
+	// in XPath 2.0 too (assertions can be given functions of the caller)
 	if _, err := Compile(`h:f(1)`, CompileOptions{Namespaces: Namespaces{"h": hostNS}, Language: LanguageXPath20,
 		Functions: []HostFunction{one(Name{hostNS, "f"}, 1)}}); err != nil {
 		t.Errorf("XPath 2.0: %v", err)
@@ -181,8 +181,8 @@ func TestHostFunctionState(t *testing.T) {
 	wg.Wait()
 }
 
-// Rekurencja wzajemna przez domknięcia: h:even i h:odd kompilowane po sygnaturach, wołają się przez
-// Call.Evaluate; głębokość liczy się przez zagnieżdżone obliczenia.
+// Mutual recursion through closures: h:even and h:odd, compiled after the signatures, call each other through
+// Call.Evaluate; the depth is counted across nested evaluations.
 //
 // REQ: XP-018 XP-020
 func TestHostFunctionRecursion(t *testing.T) {
@@ -246,7 +246,7 @@ func TestSequenceType(t *testing.T) {
 		{"element(a)", Sequence{r}, false, "XPTY0004"},
 		{"empty-sequence()", nil, true, ""},
 		{"item()*", Sequence{Integer(1), r}, true, "1 r"},
-		{"h:t", nil, false, ""}, // nieznany typ: błąd ParseSequenceType, sprawdzany niżej
+		{"h:t", nil, false, ""}, // unknown type: an error of ParseSequenceType, checked below
 	} {
 		if c.src == "h:t" {
 			if _, err := ParseSequenceType(c.src, CompileOptions{Namespaces: Namespaces{"h": hostNS}}); code(err) != "XPST0051" {
@@ -306,7 +306,7 @@ func TestBudget(t *testing.T) {
 	if b.Steps() != u1.steps+u2.steps || b.Memory() != u1.mem+u2.mem {
 		t.Errorf("budget %d steps, %d bytes; separately %d+%d, %d+%d", b.Steps(), b.Memory(), u1.steps, u2.steps, u1.mem, u2.mem)
 	}
-	// limit dzielony: dwa obliczenia mieszczą się osobno, razem nie
+	// shared limit: two evaluations fit separately, not together
 	small := NewBudget(EvalOptions{MaxSteps: u2.steps + u2.steps/2})
 	if _, err := two.Evaluate(context.Background(), nil, EvalOptions{Budget: small}); err != nil {
 		t.Fatal(err)
@@ -321,14 +321,14 @@ func TestBudget(t *testing.T) {
 	if _, err := two.Evaluate(context.Background(), nil, EvalOptions{Budget: mem}); code(err) != CodeLimitMemory {
 		t.Errorf("second evaluation in a small memory budget: %v", err)
 	}
-	// limity w obu miejscach to błąd użycia
+	// limits in both places are a usage error
 	for _, o := range []EvalOptions{{MaxSteps: 10}, {MaxMemory: 10}, {MaxCallDepth: 10}, {MaxSequence: 10}, {MaxStringLength: 10}} {
 		o.Budget = b
 		if _, err := one.Evaluate(context.Background(), d.Root(), o); code(err) != CodeUsage {
 			t.Errorf("limits and budget %+v: %v", o, err)
 		}
 	}
-	// limit sekwencji z budżetu działa
+	// the sequence limit of the budget works
 	seq := NewBudget(EvalOptions{MaxSequence: 10})
 	big, _ := Compile(`count(1 to 100)`, CompileOptions{})
 	if _, err := big.Evaluate(context.Background(), nil, EvalOptions{Budget: seq}); code(err) != CodeLimitSequence {
@@ -382,14 +382,14 @@ func TestValuesFromGo(t *testing.T) {
 			t.Errorf("%s = %s, want %s", c.src, got, c.want)
 		}
 	}
-	// powtórzony klucz (1 i 1.0 to ten sam klucz) i zerowa wartość jako klucz
+	// a repeated key (1 and 1.0 are the same key) and a zero value as a key
 	if _, err := NewMap([]MapEntry{{Integer(1), nil}, {Double(1), nil}}); code(err) != CodeUsage {
 		t.Errorf("duplicate key: %v", err)
 	}
 	if _, err := NewMap([]MapEntry{{Atomic{}, nil}}); code(err) != CodeUsage {
 		t.Errorf("zero key: %v", err)
 	}
-	// Function.Invoke z Go: funkcja z wyrażenia i funkcja z Go
+	// Function.Invoke from Go: a function from an expression and a function from Go
 	inline, _ := Compile(`function($x as xs:integer) { $x + 1 }`, CompileOptions{})
 	v, err := inline.Evaluate(context.Background(), nil, EvalOptions{})
 	if err != nil {
@@ -439,8 +439,8 @@ func TestHasFunction(t *testing.T) {
 	}
 }
 
-// Predykat z funkcją wywołującego zależną od fokusu jest pozycyjny: `//` nie skraca się do osi descendant
-// (XP-014), bo funkcja widzi pozycję.
+// A predicate with a function of the caller that depends on the focus is positional: `//` does not become the
+// descendant axis (XP-014), because the function sees the position.
 //
 // REQ: XP-014 XP-018
 func TestHostFunctionDescendant(t *testing.T) {

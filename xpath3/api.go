@@ -200,8 +200,8 @@ func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Seque
 	return e.run(ctx, item, opts, nil)
 }
 
-// run oblicza wyrażenie; parent to obliczenie, z którego woła Call.Evaluate (nil dla Evaluate): od niego
-// pochodzą liczniki, chwila bieżąca, zasoby i stan, których opts nie podaje (ADR 0013).
+// run evaluates the expression; parent is the evaluation that calls Call.Evaluate (nil for Evaluate): the
+// counters, current time, resources and state that opts does not give come from it (ADR 0013).
 func (e *Expr) run(ctx context.Context, item Item, opts EvalOptions, parent *dynamic) (Sequence, usage, error) {
 	if ctx == nil {
 		ctx = context.Background()

@@ -77,7 +77,7 @@ func positionFree(e expr) bool {
 			return false
 		}
 		if e.f.host && e.f.focus {
-			// funkcja wywołującego z fokusem może czytać pozycję i rozmiar (Call.Position, Call.Size)
+			// a function of the caller with the focus can read the position and size (Call.Position, Call.Size)
 			return false
 		}
 		for _, a := range e.args {

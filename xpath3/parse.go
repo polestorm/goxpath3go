@@ -93,7 +93,7 @@ type parser struct {
 	src  string
 	toks []token
 	pos  int
-	// host: funkcje wywołującego (CompileOptions.Functions)
+	// host: the functions of the caller (CompileOptions.Functions)
 	host map[funcKey]*builtin
 	opts *CompileOptions
 	// formats: formaty dziesiętne z opcji, uzupełnione i sprawdzone
@@ -1614,7 +1614,7 @@ func (p *parser) static() *staticCtx {
 	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats, host: p.host}
 }
 
-// constructorType: typ o tej nazwie lokalnej w przestrzeni xs ma funkcję konstruktora (F&O 18).
+// constructorType: the type with this local name in the xs namespace has a constructor function (F&O 18).
 func constructorType(local string) bool {
 	typ, ok := typeByName[local]
 	return ok && typ != TypeAnyAtomic && typ != TypeNOTATION &&
@@ -1626,6 +1626,6 @@ type staticCtx struct {
 	ns      nsLookup
 	baseURI string
 	formats map[Name]*DecimalFormat
-	// host: funkcje wywołującego dla fn:function-lookup
+	// host: the functions of the caller for fn:function-lookup
 	host map[funcKey]*builtin
 }
