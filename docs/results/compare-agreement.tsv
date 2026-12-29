@@ -1,5 +1,5 @@
-# goxpath3go tools/compare; date 2026-12-20; commit 5c99849; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at 5c99849
+# goxpath3go tools/compare; date 2026-12-29; commit dd4881b; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at dd4881b
 # module github.com/polestorm/goxmlgo v0.6.0
 # module github.com/polestorm/goregexgo v0.3.0
 # module github.com/speedata/goxpath v1.0.23
@@ -37,7 +37,7 @@
 # panic (recovered); timeout (no result of one evaluation in 10s); crash (the process did not survive the
 # case: fatal error of the Go runtime such as stack overflow, or heap above 4096 MiB)
 # total goxpath3go: pass 19840 fail 16 error 16 panic 0 timeout 0 crash 0
-# total speedata/goxpath: pass 17168 fail 2128 error 576 panic 0 timeout 0 crash 0
+# total speedata/goxpath: pass 17169 fail 2127 error 576 panic 0 timeout 0 crash 0
 # total knroy/go-xml: pass 19843 fail 13 error 16 panic 0 timeout 0 crash 0
 # total lestrrat-go/helium: pass 19835 fail 30 error 7 panic 0 timeout 0 crash 0
 test_set	case	goxpath3go	speedata/goxpath	knroy/go-xml	lestrrat-go/helium
@@ -6209,7 +6209,7 @@ fn/parse-json.xml	fn-parse-json-005	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-006	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-007	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-008	pass	pass	pass	pass
-fn/parse-json.xml	fn-parse-json-009	pass	fail	pass	pass
+fn/parse-json.xml	fn-parse-json-009	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-010	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-038	pass	pass	pass	pass
 fn/parse-json.xml	fn-parse-json-039	pass	pass	pass	pass

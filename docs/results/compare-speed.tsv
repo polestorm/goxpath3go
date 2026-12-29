@@ -1,5 +1,5 @@
-# goxpath3go tools/compare; date 2026-12-20; commit 5c99849; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at 5c99849
+# goxpath3go tools/compare; date 2026-12-29; commit dd4881b; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at dd4881b
 # module github.com/polestorm/goxmlgo v0.6.0
 # module github.com/polestorm/goregexgo v0.3.0
 # module github.com/speedata/goxpath v1.0.23
@@ -13,79 +13,79 @@
 # result: same = the items of the result (node or atomic value, and string value) equal those of goxpath3go;
 # a time with another result is not comparable
 candidate	operation	expression	result	median_ns	min_ns	bytes	iterations	note
-goxpath3go	parse			7851608	7811562	13264859	6	
-goxpath3go	compile			1185	1170	4294	415	17 of 17 expressions compile; time per expression
-goxpath3go	eval:child-path	/catalog/item/name	same	336730	323200	1003368	58	
-goxpath3go	eval:descendant	//name	same	150355	146119	240424	144	
-goxpath3go	eval:count-descendant	count(//item)	same	163255	159345	240544	211	
-goxpath3go	eval:attribute-equals	/catalog/item[@id = '2500']	same	875361	858795	1680520	41	
-goxpath3go	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	1040882	1015910	1680520	37	
-goxpath3go	eval:position	/catalog/item[2500]/name	same	42739	39814	240584	796	
-goxpath3go	eval:last	/catalog/item[last()]/name	same	336342	313502	1040601	119	
-goxpath3go	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	2369960	2253188	3350057	16	
-goxpath3go	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	2516526	2414906	4072200	16	
-goxpath3go	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	1406051	1357125	2404920	23	
-goxpath3go	eval:prefixed	//p:tag[@p:w = '1']	same	971913	949000	1781096	31	
-goxpath3go	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	1835998	1789423	3481352	20	
-goxpath3go	eval:following	count(/catalog/item[4000]/following::name)	same	79137	76519	275872	324	
-goxpath3go	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	657949	645792	1550568	60	
-goxpath3go	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	696100	672851	1976280	45	
-goxpath3go	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	1575092	1529888	2508827	19	
-goxpath3go	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	810543	793127	1680336	24	
-speedata/goxpath	parse			16083417	15898667	22431072	3	
+goxpath3go	parse			7855743	7783958	13264859	6	
+goxpath3go	compile			1269	1203	4323	639	17 of 17 expressions compile; time per expression
+goxpath3go	eval:child-path	/catalog/item/name	same	342285	324621	1003288	60	
+goxpath3go	eval:descendant	//name	same	148429	146101	240344	143	
+goxpath3go	eval:count-descendant	count(//item)	same	161343	159229	240464	228	
+goxpath3go	eval:attribute-equals	/catalog/item[@id = '2500']	same	316737	309671	240504	95	
+goxpath3go	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	432511	421572	240504	87	
+goxpath3go	eval:position	/catalog/item[2500]/name	same	43575	42998	240504	1098	
+goxpath3go	eval:last	/catalog/item[last()]/name	same	41705	40513	240504	992	
+goxpath3go	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	1264121	1242351	1899288	29	
+goxpath3go	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	1388214	1349578	2723488	29	
+goxpath3go	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	1240685	1214760	2004952	28	
+goxpath3go	eval:prefixed	//p:tag[@p:w = '1']	same	457825	433986	341128	62	
+goxpath3go	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	719734	698110	601496	48	
+goxpath3go	eval:following	count(/catalog/item[4000]/following::name)	same	78116	76167	275792	546	
+goxpath3go	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	605659	593080	1230600	70	
+goxpath3go	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	696767	659563	1976200	64	
+goxpath3go	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	1477224	1384175	2108851	26	
+goxpath3go	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	633387	620018	1120368	64	
+speedata/goxpath	parse			15860382	15632472	22431077	3	
 speedata/goxpath	compile		n/a					no separate compilation; the library keeps the expressions it has read, so the time of evaluation does not include reading the expression
-speedata/goxpath	eval:child-path	/catalog/item/name	same	393436	373667	1042552	38	
-speedata/goxpath	eval:descendant	//name	same	4156667	4017360	11278530	11	
-speedata/goxpath	eval:count-descendant	count(//item)	same	4241152	3933867	11278618	11	
-speedata/goxpath	eval:attribute-equals	/catalog/item[@id = '2500']	same	569079	529877	1042600	66	
-speedata/goxpath	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	5828068	5696094	12318656	8	
-speedata/goxpath	eval:position	/catalog/item[2500]/name	same	65128	63854	562680	18	
-speedata/goxpath	eval:last	/catalog/item[last()]/name	same	78841	76319	562736	331	
-speedata/goxpath	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	1345193	1315224	1549176	22	
-speedata/goxpath	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	1253490	1213650	1922216	28	
-speedata/goxpath	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	1230090	1183382	1928840	28	
-speedata/goxpath	eval:prefixed	//p:tag[@p:w = '1']	same	4867612	4685562	11747240	8	
-speedata/goxpath	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	1197745	1156707	2338560	31	
-speedata/goxpath	eval:following	count(/catalog/item[4000]/following::name)	same	380970	370716	961536	103	
-speedata/goxpath	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	569144	555376	1196864	72	
-speedata/goxpath	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	589231	576797	1222920	66	
-speedata/goxpath	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	1798741	1764308	1975611	20	
-speedata/goxpath	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	923531	903619	1603472	43	
-knroy/go-xml	parse			5796870	5660057	19361994	8	
-knroy/go-xml	compile			1697	1671	2950	499	17 of 17 expressions compile; time per expression
-knroy/go-xml	eval:child-path	/catalog/item/name	same	293261	274598	560600	48	
-knroy/go-xml	eval:descendant	//name	same	179620	171347	240680	68	
-knroy/go-xml	eval:count-descendant	count(//item)	same	170311	163653	240912	86	
-knroy/go-xml	eval:attribute-equals	/catalog/item[@id = '2500']	same	968522	934269	4080728	29	
-knroy/go-xml	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	2954107	2813531	8424904	8	
-knroy/go-xml	eval:position	/catalog/item[2500]/name	same	581533	554088	3160752	66	
-knroy/go-xml	eval:last	/catalog/item[last()]/name	same	889340	866797	4120777	52	
-knroy/go-xml	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	2732060	2673850	5932906	15	
-knroy/go-xml	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	3401837	3299112	7953599	13	
-knroy/go-xml	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	1301247	1269597	4005096	24	
-knroy/go-xml	eval:prefixed	//p:tag[@p:w = '1']	same	3055361	2879808	8632184	13	
-knroy/go-xml	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	1919878	1874978	8292576	19	
-knroy/go-xml	eval:following	count(/catalog/item[4000]/following::name)	same	612470	592905	3196148	69	
-knroy/go-xml	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	1094374	1067466	4563953	42	
-knroy/go-xml	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	546092	529693	1223528	66	
-knroy/go-xml	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	2437749	2370676	6830808	17	
-knroy/go-xml	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	1284669	1219846	4400328	16	
-lestrrat-go/helium	parse			3859236	3772792	17911244	13	
-lestrrat-go/helium	compile			1214	1196	2559	734	17 of 17 expressions compile; time per expression
-lestrrat-go/helium	eval:child-path	/catalog/item/name	same	726923	704339	1125752	29	
-lestrrat-go/helium	eval:descendant	//name	same	1306232	1259018	1709784	30	
-lestrrat-go/helium	eval:count-descendant	count(//item)	same	1170992	1149931	907872	35	
-lestrrat-go/helium	eval:attribute-equals	/catalog/item[@id = '2500']	same	439550	435005	342560	69	
-lestrrat-go/helium	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	1941484	1881156	1319944	20	
-lestrrat-go/helium	eval:position	/catalog/item[2500]/name	same	184062	181787	241592	181	
-lestrrat-go/helium	eval:last	/catalog/item[last()]/name	same	885300	879583	961608	39	
-lestrrat-go/helium	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	5410521	5290054	6295699	7	
-lestrrat-go/helium	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	6417628	6074815	8228967	7	
-lestrrat-go/helium	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	6089890	5388500	8345920	7	
-lestrrat-go/helium	eval:prefixed	//p:tag[@p:w = '1']	same	2052208	2000448	1426832	16	
-lestrrat-go/helium	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	5825214	5685155	12809619	7	
-lestrrat-go/helium	eval:following	count(/catalog/item[4000]/following::name)	same	468917	460656	1055088	28	
-lestrrat-go/helium	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	2055341	2015597	2074888	18	
-lestrrat-go/helium	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	1245536	1208975	1623048	23	
-lestrrat-go/helium	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	6377804	6133125	8258392	7	
-lestrrat-go/helium	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	3714780	3453133	4679289	11	
+speedata/goxpath	eval:child-path	/catalog/item/name	same	396045	375283	1042552	20	
+speedata/goxpath	eval:descendant	//name	same	4113187	4021720	11278520	11	
+speedata/goxpath	eval:count-descendant	count(//item)	same	3952432	3839875	11278617	11	
+speedata/goxpath	eval:attribute-equals	/catalog/item[@id = '2500']	same	527566	516214	1042600	75	
+speedata/goxpath	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	5665750	5548177	12318656	8	
+speedata/goxpath	eval:position	/catalog/item[2500]/name	same	79742	77446	562680	563	
+speedata/goxpath	eval:last	/catalog/item[last()]/name	same	79819	78927	562736	599	
+speedata/goxpath	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	1343027	1317556	1549176	29	
+speedata/goxpath	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	1268904	1243244	1922216	34	
+speedata/goxpath	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	1297361	1237557	1928840	30	
+speedata/goxpath	eval:prefixed	//p:tag[@p:w = '1']	same	4797990	4617364	11747240	8	
+speedata/goxpath	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	1163542	1121082	2338560	33	
+speedata/goxpath	eval:following	count(/catalog/item[4000]/following::name)	same	373852	362305	961536	105	
+speedata/goxpath	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	559103	550982	1196864	70	
+speedata/goxpath	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	578987	569325	1222920	68	
+speedata/goxpath	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	1773242	1757089	1975520	21	
+speedata/goxpath	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	902574	891268	1603472	43	
+knroy/go-xml	parse			5636778	5528986	19361992	6	
+knroy/go-xml	compile			1724	1663	2950	449	17 of 17 expressions compile; time per expression
+knroy/go-xml	eval:child-path	/catalog/item/name	same	291777	283425	560600	42	
+knroy/go-xml	eval:descendant	//name	same	179134	174611	240680	52	
+knroy/go-xml	eval:count-descendant	count(//item)	same	169760	165077	240912	118	
+knroy/go-xml	eval:attribute-equals	/catalog/item[@id = '2500']	same	1007066	991494	4080728	21	
+knroy/go-xml	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	2707527	2631112	8424904	13	
+knroy/go-xml	eval:position	/catalog/item[2500]/name	same	550038	543904	3160752	83	
+knroy/go-xml	eval:last	/catalog/item[last()]/name	same	894864	873181	4120778	51	
+knroy/go-xml	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	2718221	2671864	5932907	15	
+knroy/go-xml	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	3345513	3288785	7953600	13	
+knroy/go-xml	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	1298245	1254882	4005096	25	
+knroy/go-xml	eval:prefixed	//p:tag[@p:w = '1']	same	2935359	2818567	8632184	13	
+knroy/go-xml	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	1918104	1886317	8292576	10	
+knroy/go-xml	eval:following	count(/catalog/item[4000]/following::name)	same	578554	558763	3196151	33	
+knroy/go-xml	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	1077539	1062673	4563957	41	
+knroy/go-xml	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	539445	514625	1223528	40	
+knroy/go-xml	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	2290553	2249051	6825594	13	
+knroy/go-xml	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	1206642	1139433	4400328	25	
+lestrrat-go/helium	parse			3845790	3707246	17911419	12	
+lestrrat-go/helium	compile			1207	1191	2559	744	17 of 17 expressions compile; time per expression
+lestrrat-go/helium	eval:child-path	/catalog/item/name	same	724646	704361	1125752	29	
+lestrrat-go/helium	eval:descendant	//name	same	1273763	1250094	1709784	28	
+lestrrat-go/helium	eval:count-descendant	count(//item)	same	1161227	1148812	907872	34	
+lestrrat-go/helium	eval:attribute-equals	/catalog/item[@id = '2500']	same	439160	436605	342560	66	
+lestrrat-go/helium	eval:descendant-attribute-equals	//item[@id = '2500']/name	same	1918019	1896410	1319944	20	
+lestrrat-go/helium	eval:position	/catalog/item[2500]/name	same	183655	183020	241592	210	
+lestrrat-go/helium	eval:last	/catalog/item[last()]/name	same	877368	872779	961608	44	
+lestrrat-go/helium	eval:decimal-compare	/catalog/item[xs:decimal(price) gt 90]	same	5279990	5238583	6295669	8	
+lestrrat-go/helium	eval:sum	sum(/catalog/item/price/xs:decimal(.))	same	5983531	5907312	8228769	6	
+lestrrat-go/helium	eval:string-function	/catalog/item[contains(note, 'item 49')]	same	5584339	5395494	8345920	7	
+lestrrat-go/helium	eval:prefixed	//p:tag[@p:w = '1']	same	2033174	1987469	1426832	16	
+lestrrat-go/helium	eval:union	/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']	same	5585497	5457089	12799370	8	
+lestrrat-go/helium	eval:following	count(/catalog/item[4000]/following::name)	same	495880	485110	1055088	65	
+lestrrat-go/helium	eval:for-string-join	string-join(for $i in /catalog/item[position() le 100] return string($i/@id), ',')	same	2112085	2088145	2074888	21	
+lestrrat-go/helium	eval:distinct-values	count(distinct-values(/catalog/item/@kind))	same	1217352	1195378	1623048	26	
+lestrrat-go/helium	eval:matches	count(/catalog/item[matches(name, '^Item [0-9]*7$')])	same	6196917	6076369	8258392	7	
+lestrrat-go/helium	eval:some-satisfies	some $i in /catalog/item satisfies $i/@id = '4999'	same	3453002	3410990	4679288	12	

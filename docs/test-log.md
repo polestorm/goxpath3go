@@ -330,3 +330,14 @@ v0.6.0, goregexgo v0.3.0. Checked on the release tree on 2026-12-18: `gofmt`, `g
 | 2026-12-29 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |
 | 2026-12-29 | the same | short local fuzzing, Apple M4; `FuzzEvaluate` now also has four host functions (one with a nested `Call.Evaluate`), a map from `NewMap` and a function from `NewFunction` | `FuzzEvaluate` and `FuzzCompile` 60 s each, `-parallel 2`: no failures, no new seeds | test binary built with `-fuzz`, `-test.fuzztime 60s -test.parallel 2` |
 | 2026-12-29 | the same | `BenchmarkEvaluate` on 10 items, 9 small expressions, `c36f2c2` and the working tree in 8 alternating rounds | from 0% to −14% (`arith` 60.0 → 51.6 ns), one allocation less per evaluation; `docs/results/bench-2026-12-29-host.txt`. Two full runs the same day were discarded because the load changed during them | `-test.bench 'Evaluate/(…)/10$' -test.benchtime 300ms` |
+
+### Release candidate v0.3.0 (`dd4881b`)
+
+The library code of `dd4881b` is that of `521bfe8` (ADR 0013): the two commits after it change only comments and
+documents, with the same Go token stream.
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-29 | `dd4881b`, clean tree | full rerun of `tools/compare`, 20 runs, Apple M4 on AC power, nothing else run by this session | agreement unchanged (goxpath3go 19 840 of 19 872, no panic, timeout or crash in any library); geometric mean of the 17 evaluations 370 µs (572 µs at `5c99849`); size 2044 kB (2010 kB); `docs/results/compare.md`; README table updated from it | `go -C tools/compare run . -root ../../testdata/qt3 -out ../../docs/results -runs 20 all` |
+| 2026-12-29 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |
+| 2026-12-29 | the same | fuzzing campaign submitted: the four fuzzers of `xpath3`, 24 core hours each, M5 Pro, 3 processes per fuzzer, 8 h wall clock | pending | `fuzzboard submit goxpath3go 24h xpath3:FuzzCompile xpath3:FuzzEvaluate xpath3:FuzzJSON xpath3:FuzzParseDocument` |

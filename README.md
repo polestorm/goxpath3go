@@ -6,12 +6,12 @@ function library (Functions and Operators 3.1), written from the W3C recommendat
 
 | XPath 3.1 library in pure Go | W3C test cases passed¹ | Panics, timeouts¹ | Evaluation² | Reading the document² | Added to a program³ |
 |---|---:|---:|---:|---:|---:|
-| **goxpath3go** | 🥈 19 840 of 19 872 | 🥇 0 | 🥇 572 µs | 🥉 7.85 ms | 🥇 2010 kB |
-| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 1.00 ms | 🥈 5.80 ms | 🥉 4475 kB |
-| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥉 19 835 | 🥇 0 | 1.73 ms | 🥇 3.86 ms | 10 830 kB |
-| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 168 | 🥇 0 | 🥈 932 µs | 16.1 ms | 🥈 3364 kB |
+| **goxpath3go** | 🥈 19 840 of 19 872 | 🥇 0 | 🥇 370 µs | 🥉 7.86 ms | 🥇 2044 kB |
+| [knroy/go-xml](https://github.com/knroy/go-xml) | 🥇 19 843 | 🥇 0 | 🥉 982 µs | 🥈 5.64 ms | 🥉 4475 kB |
+| [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥉 19 835 | 🥇 0 | 1.70 ms | 🥇 3.85 ms | 10 830 kB |
+| [speedata/goxpath](https://github.com/speedata/goxpath) | 17 169 | 🥇 0 | 🥈 930 µs | 15.9 ms | 🥈 3364 kB |
 
-Measured 2026-12-20 on an Apple M4, goxpath3go at commit `5c99849` (after v0.2.0);
+Measured 2026-12-29 on an Apple M4, goxpath3go at commit `dd4881b` (after v0.2.0);
 versions, settings and commands are in [docs/methodology.md](docs/methodology.md), all results in
 [docs/results/compare.md](docs/results/compare.md).
 
@@ -20,10 +20,10 @@ the same way (19 872 of 31 821), each checked by the same rules. goxpath3go was 
 is second: 15 of its 32 failures fail for every library (most because the comparison gives no library a base
 URI), and the rest are its own limits and features it does not have (`docs/results/compare-agreement-failures.tsv`).
 ² Median of 20 runs on a generated document of 5000 items (0.9 MB). Evaluation is the geometric mean over 17
-XPath 2.0 expressions; every library gave the same result for each. The mean hides large differences:
-speedata/goxpath compares and sums `xs:decimal` values about twice as fast as goxpath3go (1.3 ms against
-2.4 ms), and goxpath3go is the fastest on `//`, `[2500]` and `following::` steps. Differences below about 10% are
-noise.
+XPath 2.0 expressions; every library gave the same result for each. The mean hides differences:
+knroy/go-xml is faster on `count(distinct-values(...))` (0.54 ms against 0.70 ms) and on `/catalog/item/name`
+(0.29 ms against 0.34 ms), and goxpath3go is the fastest on `//`, `[2500]`, `[last()]`, `following::` steps and on
+predicates that compare an attribute. Differences below about 10% are noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
 **v0.2.0** (2026-12-18). The API may still change before v1.0.0; changes are listed in
@@ -114,10 +114,10 @@ What the package does **not** do:
   comparison for the strengths `primary` and `secondary`), unless the collation says `fallback=no`;
 - case mapping uses the simple mappings of Go's `unicode` package, plus `ß` → `SS`;
 - sequences are not lazy: `1 to 100000000` is refused by the sequence limit instead of being streamed;
-- it is an interpreter that walks a tree, with only three simple shortcuts (`//` as a descendant step, `[last()]`,
-  constant expressions folded at compile time; docs/adr/0012): there is no general optimizer, every
-  evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and arithmetic on `xs:decimal` is about
-  twice as slow as in the fastest library measured;
+- it is an interpreter that walks a tree, with only four simple shortcuts (`//` as a descendant step, `[last()]`,
+  constant expressions folded at compile time, comparisons without a sequence; docs/adr/0012): there is no
+  general optimizer, every evaluation allocates (about 250 ns and 11 allocations for `@a lt @b`), and
+  `distinct-values` is about 30% slower than in the fastest library measured;
 - the default limits bound the time of an evaluation (about 1.5 s at worst on the reference machine) but not
   its memory: a sequence of a million numbers takes about 0.3 GB. For expressions from an untrusted source,
   lower `MaxSteps`, `MaxSequence` and `MaxStringLength` and set `MaxMemory`, for example to 1,000,000 steps,
