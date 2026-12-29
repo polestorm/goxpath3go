@@ -147,3 +147,43 @@ func ExampleCompile_typeAlternative() {
 	// <nil>
 	// xpath3-subset
 }
+
+// A function of the caller is declared with its types when the expression is compiled; the state of one
+// evaluation reaches it through EvalOptions.State, so one compiled expression can serve many goroutines.
+func ExampleHostFunction() {
+	str, _ := xpath3.ParseSequenceType("xs:string", xpath3.CompileOptions{})
+	rate := xpath3.HostFunction{
+		Name:   xpath3.Name{Space: "urn:shop", Local: "rate"},
+		Params: []*xpath3.SequenceType{str},
+		Call: func(call *xpath3.Call, args []xpath3.Sequence) (xpath3.Sequence, error) {
+			rates := call.State().(map[string]float64)
+			return xpath3.Sequence{xpath3.Double(rates[args[0][0].(xpath3.Atomic).String()])}, nil
+		},
+	}
+	expr, err := xpath3.Compile(`100 * s:rate('EUR')`, xpath3.CompileOptions{
+		Namespaces: xpath3.Namespaces{"s": "urn:shop"},
+		Functions:  []xpath3.HostFunction{rate},
+	})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	v, err := expr.Evaluate(context.Background(), nil, xpath3.EvalOptions{State: map[string]float64{"EUR": 4.25}})
+	fmt.Println(v, err)
+	// Output: [425] <nil>
+}
+
+// Evaluations that share a Budget count their work together, so that splitting the work among many
+// expressions does not escape the limit.
+func ExampleBudget() {
+	expr, _ := xpath3.Compile(`count(1 to 1000)`, xpath3.CompileOptions{})
+	budget := xpath3.NewBudget(xpath3.EvalOptions{MaxSteps: 2500})
+	for range 3 {
+		_, err := expr.Evaluate(context.Background(), nil, xpath3.EvalOptions{Budget: budget})
+		fmt.Println(xpath3.IsLimit(err))
+	}
+	// Output:
+	// false
+	// false
+	// true
+}

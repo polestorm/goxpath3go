@@ -58,12 +58,12 @@ func init() {
 			return nil, nil
 		}
 		name := Name{q.space, q.local}
-		f := findBuiltin(name, int(ar.i))
-		if f == nil && name.Space == NamespaceXS && ar.i == 1 {
-			if typ, ok := typeByName[name.Local]; ok && typ != TypeAnyAtomic && typ != TypeNOTATION &&
-				(typ.atomic() || typ >= TypeNMTOKENS && typ <= TypeENTITIES || typ == typeNumeric || typ == typeError) {
-				f = constructorFunction(typ, s.ns)
-			}
+		f := s.host[funcKey{name, int(ar.i)}]
+		if f == nil {
+			f = findBuiltin(name, int(ar.i))
+		}
+		if f == nil && name.Space == NamespaceXS && ar.i == 1 && constructorType(name.Local) {
+			f = constructorFunction(typeByName[name.Local], s.ns)
 		}
 		if f == nil {
 			return nil, nil

@@ -32,6 +32,43 @@ var fuzzSeeds = []string{
 	`serialize(parse-xml("<html><head/><body><br/><p a='&lt;'>x<i>y</i></p><script>a&lt;b</script><input checked='checked'/></body></html>"), map{"method":"html", "indent":true()})`,
 	`serialize(parse-xml("<h:html xmlns:h='http://www.w3.org/1999/xhtml'><h:br/><x/></h:html>"), map{"method":"xhtml", "html-version":4.0})`,
 	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
+	`h:id((1, "a")), //a ! h:ctx()`, `h:eval("abc") + h:map()?a`, `$g(3), h:id#1(2), h:eval(?)("x")`, `for-each(1 to 3, $g)`,
+	`//a[h:ctx()[2] = 1]`, `h:eval(string-join(1 to 50))`,
+}
+
+// fuzzHost: funkcje wywołującego dla FuzzEvaluate (ADR 0013): h:id, h:ctx z fokusem, h:eval z obliczeniem
+// zagnieżdżonym przez Call.Evaluate, h:map z mapą z Go; $g to funkcja z NewFunction.
+func fuzzHost(tb testing.TB) ([]HostFunction, *Function) {
+	s := Name{Local: "s"}
+	inner, err := Compile(`string-length($s) + count(1 to string-length($s))`, CompileOptions{Variables: []Name{s}})
+	if err != nil {
+		tb.Fatal(err)
+	}
+	m, err := NewMap([]MapEntry{{String("a"), Sequence{Integer(1)}}, {Integer(2), Sequence{String("b")}}})
+	if err != nil {
+		tb.Fatal(err)
+	}
+	str, _ := ParseSequenceType("xs:string", CompileOptions{})
+	integer, _ := ParseSequenceType("xs:integer", CompileOptions{})
+	return []HostFunction{
+			{Name: Name{hostNS, "id"}, Params: []*SequenceType{nil},
+				Call: func(c *Call, args []Sequence) (Sequence, error) { return args[0], nil }},
+			{Name: Name{hostNS, "ctx"}, Focus: true,
+				Call: func(c *Call, args []Sequence) (Sequence, error) {
+					if c.Item() == nil {
+						return nil, nil
+					}
+					return Sequence{c.Item(), Integer(int64(c.Position()))}, nil
+				}},
+			{Name: Name{hostNS, "eval"}, Params: []*SequenceType{str}, Result: integer,
+				Call: func(c *Call, args []Sequence) (Sequence, error) {
+					return c.Evaluate(inner, nil, EvalOptions{Variables: map[Name]Sequence{s: args[0]}})
+				}},
+			{Name: Name{hostNS, "map"},
+				Call: func(c *Call, args []Sequence) (Sequence, error) { return Sequence{m}, nil }},
+		}, NewFunction(Name{}, []*SequenceType{integer}, integer, func(c *Call, args []Sequence) (Sequence, error) {
+			return Sequence{Integer(args[0][0].(Atomic).i % 7)}, nil
+		})
 }
 
 // fuzzLimits: małe limity, żeby jedno wejście nie zajmowało fuzzera na długo.
@@ -80,13 +117,15 @@ func FuzzEvaluate(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	v := Name{Local: "v"}
+	v, g := Name{Local: "v"}, Name{Local: "g"}
+	host, gf := fuzzHost(f)
+	hostNs := Namespaces{"p": "urn:p", "h": hostNS}
 	opts := fuzzLimits
-	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}}
+	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}, g: {gf}}
 	// stała chwila: wynik ma być powtarzalny także dla current-dateTime()
 	opts.Now = time.Date(2026, 12, 14, 10, 30, 15, 250_000_000, time.FixedZone("", 3600))
 	f.Fuzz(func(t *testing.T, src string) {
-		e, err := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, BaseURI: "http://example.org/"})
+		e, err := Compile(src, CompileOptions{Namespaces: hostNs, Variables: []Name{v, g}, BaseURI: "http://example.org/", Functions: host})
 		if err != nil {
 			return
 		}

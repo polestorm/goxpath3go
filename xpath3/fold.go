@@ -160,14 +160,15 @@ func operandStrLimit(e expr) int {
 // foldContext: kontekst obliczenia przy kompilacji, bez elementu kontekstu, z małymi limitami.
 func foldContext(maxString int) *evalCtx {
 	d := &dynamic{
-		ctx:          context.Background(),
-		maxSteps:     1 << 16,
-		nextCheck:    4096,
-		maxSequence:  16,
-		maxString:    maxString,
-		maxCallDepth: 16,
-		maxMemory:    math.MaxInt64,
-		opts:         &EvalOptions{},
+		counters: &counters{
+			maxSteps:     1 << 16,
+			nextCheck:    4096,
+			maxSequence:  16,
+			maxString:    maxString,
+			maxCallDepth: 16,
+			maxMemory:    math.MaxInt64,
+		},
+		ctx: context.Background(),
 	}
 	return &evalCtx{d: d}
 }

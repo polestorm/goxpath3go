@@ -61,6 +61,9 @@ type CompileOptions struct {
 	// Language is the version of the language that the expression is written in; the zero value is
 	// XPath 3.1.
 	Language Language
+	// Functions are functions of the caller that the expression can call (docs/adr/0013), in every
+	// Language; the subset of XML Schema 1.1 type alternatives allows no call of them.
+	Functions []HostFunction
 }
 
 // expr to węzeł drzewa wyrażenia.
@@ -90,6 +93,8 @@ type parser struct {
 	src  string
 	toks []token
 	pos  int
+	// host: funkcje wywołującego (CompileOptions.Functions)
+	host map[funcKey]*builtin
 	opts *CompileOptions
 	// formats: formaty dziesiętne z opcji, uzupełnione i sprawdzone
 	formats map[Name]*DecimalFormat
@@ -1332,6 +1337,9 @@ func (p *parser) staticCall(t *token, args []expr) (expr, *Error) {
 }
 
 func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Error) {
+	if f := p.host[funcKey{name, arity}]; f != nil {
+		return f, nil
+	}
 	if p.v20 && !inXPath20(name, arity) {
 		return nil, p.fail(t.pos, "XPST0017", "XPath 2.0 has no function "+t.local+" with "+strconv.Itoa(arity)+" arguments")
 	}
@@ -1343,9 +1351,8 @@ func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Erro
 	}
 	if name.Space == NamespaceXS {
 		// funkcja konstruktora typu atomowego (F&O 18)
-		if typ, ok := typeByName[name.Local]; ok && arity == 1 && typ != TypeAnyAtomic && typ != TypeNOTATION &&
-			(typ.atomic() || typ >= TypeNMTOKENS && typ <= TypeENTITIES || typ == typeNumeric || typ == typeError) {
-			return constructorFunction(typ, p.nsSnapshot()), nil
+		if arity == 1 && constructorType(name.Local) {
+			return constructorFunction(typeByName[name.Local], p.nsSnapshot()), nil
 		}
 	}
 	return nil, p.fail(t.pos, "XPST0017", "there is no function "+t.local+" with "+strconv.Itoa(arity)+" arguments")
@@ -1604,7 +1611,14 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 
 // static daje kontekst statyczny potrzebny funkcjom w czasie obliczania.
 func (p *parser) static() *staticCtx {
-	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats}
+	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats, host: p.host}
+}
+
+// constructorType: typ o tej nazwie lokalnej w przestrzeni xs ma funkcję konstruktora (F&O 18).
+func constructorType(local string) bool {
+	typ, ok := typeByName[local]
+	return ok && typ != TypeAnyAtomic && typ != TypeNOTATION &&
+		(typ.atomic() || typ >= TypeNMTOKENS && typ <= TypeENTITIES || typ == typeNumeric || typ == typeError)
 }
 
 // staticCtx to część kontekstu statycznego widoczna w czasie obliczania.
@@ -1612,4 +1626,6 @@ type staticCtx struct {
 	ns      nsLookup
 	baseURI string
 	formats map[Name]*DecimalFormat
+	// host: funkcje wywołującego dla fn:function-lookup
+	host map[funcKey]*builtin
 }

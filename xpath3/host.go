@@ -1,0 +1,411 @@
+package xpath3
+
+import (
+	"context"
+	"strconv"
+)
+
+// Funkcje wywołującego, typ sekwencji jako wartość, wspólny budżet obliczeń, mapy i funkcje z Go (ADR 0013).
+
+// HostFunction is a function of the caller in the static context of an expression (CompileOptions.Functions).
+// An expression can call it like a function of the library: in a function call, in a named function
+// reference (name#arity), in a partial application and through fn:function-lookup.
+type HostFunction struct {
+	// Name is the name of the function. It must have a namespace, and not one of the namespaces of the
+	// library (fn, xs, math, map, array, err).
+	Name Name
+	// Params are the types of the parameters; their number is the arity of the function. A nil type means
+	// item()*. Arguments are converted to these types by the function conversion rules (XPath 3.1, 3.1.5.2)
+	// before Call is called.
+	Params []*SequenceType
+	// Result is the type of the result, nil for item()*. The result of Call is converted to it by the same
+	// rules; a result that does not match is the error XPTY0004.
+	Result *SequenceType
+	// Focus says that the function depends on the focus (context item, position and size): Call.Item gives
+	// the focus of the call, and a named function reference keeps the focus of the place where it is made.
+	// Without Focus the function sees no focus.
+	Focus bool
+	// Call computes the function. It may be called by many goroutines at once, as one Expr can be evaluated
+	// by many; the state of one evaluation comes from Call.State. An error that is an *Error is reported as
+	// it is; any other error gets the code CodeFunction and is kept in Error.Err.
+	Call func(call *Call, args []Sequence) (Sequence, error)
+}
+
+// Call is the context of one call of a HostFunction or of a function made by NewFunction. It is valid only
+// while the call runs.
+type Call struct {
+	c     *evalCtx
+	focus bool
+}
+
+// Context returns the context of the evaluation.
+func (c *Call) Context() context.Context { return c.c.d.ctx }
+
+// Item returns the context item of the call; nil when there is none or the function does not depend on the
+// focus.
+func (c *Call) Item() Item {
+	if !c.focus {
+		return nil
+	}
+	return c.c.item
+}
+
+// Position returns the context position of the call; 0 when Item is nil.
+func (c *Call) Position() int {
+	if c.Item() == nil {
+		return 0
+	}
+	return c.c.pos
+}
+
+// Size returns the context size of the call; 0 when Item is nil.
+func (c *Call) Size() int {
+	if c.Item() == nil {
+		return 0
+	}
+	return c.c.size
+}
+
+// State returns EvalOptions.State of the evaluation.
+func (c *Call) State() any { return c.c.d.opts.State }
+
+// Evaluate evaluates another expression inside this call. The evaluation counts its work in the limits of
+// the current one and continues its depth of function calls; opts must therefore not give limits
+// (CodeUsage). Now, Doc, Text, State and EmptyDefaultCollection are those of the current evaluation unless
+// opts gives them; Variables, Position and Size come from opts.
+func (c *Call) Evaluate(e *Expr, item Item, opts EvalOptions) (Sequence, error) {
+	v, _, err := e.run(c.c.d.ctx, item, opts, c.c.d)
+	return v, err
+}
+
+// Invoke calls a function, a map or an array with the given arguments, inside the limits of the current
+// evaluation.
+func (c *Call) Invoke(f Item, args []Sequence) (Sequence, error) {
+	if err := validArgs(f, args); err != nil {
+		return nil, err
+	}
+	return callItem(c.c, f, args)
+}
+
+func validArgs(f Item, args []Sequence) error {
+	if !validItem(f) {
+		return ownErr(CodeUsage, "the value to call is not an item")
+	}
+	for _, a := range args {
+		for _, it := range a {
+			if !validItem(it) {
+				return ownErr(CodeUsage, "an argument holds something that is not an item")
+			}
+		}
+	}
+	return nil
+}
+
+// hasLimits: opts podaje któryś limit obliczenia.
+func (o *EvalOptions) hasLimits() bool {
+	return o.MaxSteps > 0 || o.MaxSequence > 0 || o.MaxStringLength > 0 || o.MaxCallDepth > 0 || o.MaxMemory > 0
+}
+
+// inherit: obliczenie zagnieżdżone bierze od obliczenia nadrzędnego to, czego jego opts nie podaje.
+func inherit(d, parent *dynamic) {
+	o := &d.opts
+	if d.now.IsZero() {
+		d.now = parent.now
+	}
+	if o.Doc == nil {
+		o.Doc = parent.opts.Doc
+		// ten sam URI daje ten sam dokument w całym obliczeniu
+		if parent.docs == nil {
+			parent.docs = map[string]*Document{}
+		}
+		d.docs = parent.docs
+	}
+	if o.Text == nil {
+		o.Text = parent.opts.Text
+		if parent.texts == nil {
+			parent.texts = map[string]textResult{}
+		}
+		d.texts = parent.texts
+	}
+	if o.State == nil {
+		o.State = parent.opts.State
+	}
+	o.EmptyDefaultCollection = o.EmptyDefaultCollection || parent.opts.EmptyDefaultCollection
+}
+
+// Budget holds the limits and the work of several evaluations, so that they count together: the steps, the
+// memory estimate and the depth of function calls of every evaluation that names it in EvalOptions.Budget
+// add up. A Budget must not be used by two evaluations at the same time.
+type Budget struct {
+	c *counters
+}
+
+// NewBudget returns a budget with the limits of opts (MaxSteps, MaxSequence, MaxStringLength, MaxCallDepth,
+// MaxMemory; zero values mean the defaults, as in EvalOptions). The other fields of opts are not used.
+func NewBudget(opts EvalOptions) *Budget {
+	c := newCounters(&opts)
+	return &Budget{&c}
+}
+
+// Steps returns the steps counted so far.
+func (b *Budget) Steps() int { return b.c.steps }
+
+// Memory returns the memory estimate counted so far, in bytes; zero when the budget has no MaxMemory, as
+// the estimate is only made with a limit.
+func (b *Budget) Memory() int64 { return b.c.mem }
+
+// SequenceType is a compiled sequence type (XPath 3.1, 2.5.4), such as xs:integer? or element(a)*.
+type SequenceType struct {
+	t seqType
+}
+
+// ParseSequenceType compiles a sequence type. Prefixes are resolved by opts.Namespaces, and names of
+// elements and types without a prefix are in opts.DefaultElementNamespace. opts.Language applies.
+func ParseSequenceType(src string, opts CompileOptions) (*SequenceType, error) {
+	toks, err := tokenize(src)
+	if err != nil {
+		return nil, err
+	}
+	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{},
+		v20: opts.Language != LanguageXPath31}
+	if p.max <= 0 {
+		p.max = DefaultMaxExprDepth
+	}
+	t, err := p.parseSeqType()
+	if err != nil {
+		return nil, err
+	}
+	if p.tok().kind != tEOF {
+		return nil, p.syntax("unexpected text after the sequence type")
+	}
+	return &SequenceType{*t}, nil
+}
+
+// String returns the sequence type in the syntax of XPath; names are written as Q{uri}local.
+func (t *SequenceType) String() string { return t.t.String() }
+
+// Matches reports whether v is an instance of the type (instance of).
+func (t *SequenceType) Matches(v Sequence) bool { return t.t.matches(v) }
+
+// Convert converts v to the type by the function conversion rules (XPath 3.1, 3.1.5.2), as an argument
+// of a function is converted: atomization, casting of xs:untypedAtomic, numeric promotion, coercion of
+// functions. A value that cannot be converted is the error XPTY0004, or the error of the cast.
+func (t *SequenceType) Convert(v Sequence) (Sequence, error) {
+	for _, it := range v {
+		if !validItem(it) {
+			return nil, ownErr(CodeUsage, "the value holds something that is not an item")
+		}
+	}
+	opts := EvalOptions{}
+	d := &dynamic{ctx: context.Background()}
+	d.own = newCounters(&opts)
+	d.counters = &d.own
+	c := &evalCtx{d: d}
+	return convert(c, v, &t.t, func() string { return "the value" })
+}
+
+func typeOrAny(t *SequenceType) seqType {
+	if t == nil {
+		return seqAnyItems
+	}
+	return t.t
+}
+
+// reservedFunctionSpace: przestrzenie nazw funkcji biblioteki, w których wywołujący nie dodaje funkcji.
+func reservedFunctionSpace(space string) bool {
+	switch space {
+	case "", NamespaceFn, NamespaceXS, NamespaceMath, NamespaceMap, NamespaceArray, NamespaceErrors:
+		return true
+	}
+	return false
+}
+
+// hostBuiltins robi z funkcji wywołującego funkcje w postaci funkcji biblioteki (sprawdzenie przy Compile).
+func hostBuiltins(fns []HostFunction) (map[funcKey]*builtin, *Error) {
+	if len(fns) == 0 {
+		return nil, nil
+	}
+	out := make(map[funcKey]*builtin, len(fns))
+	for i := range fns {
+		h := &fns[i]
+		switch {
+		case reservedFunctionSpace(h.Name.Space):
+			return nil, ownErr(CodeUsage, "the host function "+h.Name.Local+" must have a namespace other than those of the library")
+		case h.Name.Local == "":
+			return nil, ownErr(CodeUsage, "a host function has no local name")
+		case h.Call == nil:
+			return nil, ownErr(CodeUsage, "the host function "+h.Name.Local+" has no Call")
+		case len(h.Params) > maxArity:
+			return nil, ownErr(CodeUsage, "the host function "+h.Name.Local+" has too many parameters")
+		}
+		k := funcKey{h.Name, len(h.Params)}
+		if _, ok := out[k]; ok {
+			return nil, ownErr(CodeUsage, "the host function "+h.Name.Local+" with "+strconv.Itoa(len(h.Params))+" parameters is given twice")
+		}
+		out[k] = hostBuiltin(*h)
+	}
+	return out, nil
+}
+
+func hostBuiltin(h HostFunction) *builtin {
+	b := &builtin{name: h.Name, params: make([]seqType, len(h.Params)), ret: typeOrAny(h.Result), focus: h.Focus, host: true}
+	for i, p := range h.Params {
+		b.params[i] = typeOrAny(p)
+	}
+	call := h.Call
+	b.impl = func(c *evalCtx, _ *staticCtx, args []Sequence) (Sequence, error) {
+		return callHost(c, call, h.Focus, &b.ret, h.Name.Local, args)
+	}
+	return b
+}
+
+// callHost wywołuje funkcję z Go: głębokość wywołań i koszt jak przy wywołaniu elementu funkcyjnego, wynik
+// sprawdzony i przekształcony do typu wyniku.
+func callHost(c *evalCtx, call func(*Call, []Sequence) (Sequence, error), focus bool, ret *seqType, name string,
+	args []Sequence) (Sequence, error) {
+	d := c.d
+	if d.callDepth >= d.maxCallDepth {
+		return nil, ownErr(CodeLimitCallDepth, "function calls are nested deeper than "+strconv.Itoa(d.maxCallDepth))
+	}
+	if err := c.step(callSteps); err != nil {
+		return nil, err
+	}
+	d.callDepth++
+	out, err := call(&Call{c: c, focus: focus}, args)
+	d.callDepth--
+	if err != nil {
+		return nil, err
+	}
+	for _, it := range out {
+		if !validItem(it) {
+			return nil, ownErr(CodeUsage, "the function "+name+" returned something that is not an item")
+		}
+	}
+	return convert(c, out, ret, func() string { return "the result of " + name + "()" })
+}
+
+// HasFunction reports whether a call of the function with the given name and number of arguments would
+// compile with opts: a function of the library in opts.Language, a constructor function of a type, or a
+// function of opts.Functions.
+func HasFunction(name Name, arity int, opts CompileOptions) bool {
+	for i := range opts.Functions {
+		if opts.Functions[i].Name == name && len(opts.Functions[i].Params) == arity {
+			return true
+		}
+	}
+	if opts.Language != LanguageXPath31 && !inXPath20(name, arity) {
+		return false
+	}
+	if findBuiltin(name, arity) != nil {
+		return true
+	}
+	return name.Space == NamespaceXS && arity == 1 && constructorType(name.Local)
+}
+
+// MapEntry is an entry of a map made by NewMap.
+type MapEntry struct {
+	// Key is the key of the entry.
+	Key Atomic
+	// Value is the value of the entry.
+	Value Sequence
+}
+
+// NewMap returns a map with the given entries, in their order. Keys are compared as map:merge compares them
+// (op:same-key: 1 and 1.0 are the same key); a key given twice, or a value that is not an item, is an error
+// with the code CodeUsage.
+func NewMap(entries []MapEntry) (*Map, error) {
+	m := &Map{index: make(map[string]int, len(entries))}
+	for _, e := range entries {
+		if err := validEntry(e.Key, e.Value); err != nil {
+			return nil, err
+		}
+		if m.set(e.Key, e.Value) {
+			return nil, ownErr(CodeUsage, "the key "+e.Key.String()+" is given twice")
+		}
+	}
+	return m, nil
+}
+
+func validEntry(k Atomic, v Sequence) error {
+	if k.typ == TypeInvalid {
+		return ownErr(CodeUsage, "a map key is the zero Atomic")
+	}
+	for _, it := range v {
+		if !validItem(it) {
+			return ownErr(CodeUsage, "a map value holds something that is not an item")
+		}
+	}
+	return nil
+}
+
+// Put returns a new map with the entry for k set to v, as map:put does; m does not change. k must not be the
+// zero Atomic, and v must hold only items: Put panics otherwise.
+func (m *Map) Put(k Atomic, v Sequence) *Map {
+	if err := validEntry(k, v); err != nil {
+		panic(err)
+	}
+	out := m.clone()
+	out.set(k, v)
+	return out
+}
+
+// NewFunction returns a function item computed by call; a zero name makes an anonymous function. params and
+// result are as in HostFunction. The function sees no focus.
+func NewFunction(name Name, params []*SequenceType, result *SequenceType, call func(call *Call, args []Sequence) (Sequence, error)) *Function {
+	f := &Function{name: name, params: make([]seqType, len(params)), ret: typeOrAny(result)}
+	for i, p := range params {
+		f.params[i] = typeOrAny(p)
+	}
+	ret := &f.ret
+	f.call = func(c *evalCtx, args []Sequence) (Sequence, error) {
+		out, err := call(&Call{c: c}, args)
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range out {
+			if !validItem(it) {
+				return nil, ownErr(CodeUsage, "the function "+name.Local+" returned something that is not an item")
+			}
+		}
+		v, err := convert(c, out, ret, func() string { return "the result of the function" })
+		if err != nil {
+			return nil, err
+		}
+		return v, c.chargeResult(v)
+	}
+	return f
+}
+
+// Invoke calls the function with the given arguments, outside any evaluation: the arguments are converted
+// to the types of its parameters, and the work is counted in the limits of opts (or in opts.Budget). The
+// context item of the call is absent.
+func (f *Function) Invoke(ctx context.Context, args []Sequence, opts EvalOptions) (Sequence, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := validArgs(f, args); err != nil {
+		return nil, err
+	}
+	d := &dynamic{ctx: ctx, now: opts.Now, opts: dynOptsOf(&opts)}
+	if opts.Budget != nil {
+		if opts.hasLimits() {
+			return nil, ownErr(CodeUsage, "EvalOptions gives limits together with a Budget")
+		}
+		d.counters = opts.Budget.c
+	} else {
+		d.own = newCounters(&opts)
+		d.counters = &d.own
+	}
+	if !d.now.IsZero() {
+		_, offset := d.now.Zone()
+		d.tz = offset / 60
+	}
+	v, err := callItem(&evalCtx{d: d}, f, args)
+	if err != nil {
+		if _, ok := err.(*Error); !ok {
+			err = &Error{Code: CodeFunction, Offset: -1, Message: err.Error(), Err: err}
+		}
+		return nil, err
+	}
+	return v, nil
+}

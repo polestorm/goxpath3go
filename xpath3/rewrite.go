@@ -76,6 +76,10 @@ func positionFree(e expr) bool {
 		if e.f.name.Space == NamespaceFn && (e.f.name.Local == "position" || e.f.name.Local == "last") {
 			return false
 		}
+		if e.f.host && e.f.focus {
+			// funkcja wywołującego z fokusem może czytać pozycję i rozmiar (Call.Position, Call.Size)
+			return false
+		}
 		for _, a := range e.args {
 			if !positionFree(a) {
 				return false

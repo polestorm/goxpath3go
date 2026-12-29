@@ -43,6 +43,9 @@ noise.
 - **Deterministic.** Maps keep the order in which keys were added; the same expression on the same data gives
   the same result.
 - **Measured against the W3C test suite**, with the list of every failing case in the repository.
+- **Functions of the caller.** A host language adds its own functions with their types, shares one budget of
+  limits among many evaluations, and builds maps and functions from Go (docs/adr/0013). This is what an XSLT 3.0
+  processor needs.
 - **XPath 2.0 for XML Schema 1.1.** An option compiles an expression as XPath 2.0, or as the subset that
   XML Schema 1.1 requires for type alternatives; a tree can have an element as its root, and a validator can
   give nodes the types and typed values it determined. This is what `xs:assert` and `xs:alternative` need.
@@ -71,8 +74,9 @@ result, err := expr.Evaluate(ctx, doc.Root(), xpath3.EvalOptions{})
 // result is a Sequence of items: *Node, Atomic, *Map, *Array or *Function
 ```
 
-A compiled expression never changes and can be evaluated from any number of goroutines. More examples:
-`xpath3/example_test.go`.
+A compiled expression never changes and can be evaluated from any number of goroutines. Functions of the caller
+go into `CompileOptions.Functions`, and the state of one evaluation into `EvalOptions.State`. More examples
+(also a host function and a shared `Budget`): `xpath3/example_test.go`.
 
 ## Status
 
@@ -171,7 +175,7 @@ The method, the settings of every candidate, what counts as a failure and the kn
 - docs/roadmap.md: stages and the state of each
 - docs/adr/: decisions; 0001 scope and acceptance criteria, 0002 API and limits, 0007 XPath 2.0 and typed nodes
   for XML Schema 1.1, 0008 limits, 0009 the version of Unicode, 0011 the memory limit,
-  0012 shortcuts in evaluation
+  0012 shortcuts in evaluation, 0013 functions of the caller, values from Go and a shared budget
 - docs/provenance.md: sources the code is written from, and implementations that were not read
 - docs/test-log.md: test, fuzzing and measurement runs
 - docs/CHANGELOG.md

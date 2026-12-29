@@ -23,17 +23,14 @@ const (
 
 // dynamic to część kontekstu dynamicznego wspólna dla całego obliczenia.
 type dynamic struct {
-	ctx          context.Context
-	steps        int
-	nextCheck    int
-	maxSteps     int
-	maxSequence  int
-	maxString    int
-	maxCallDepth int
-	callDepth    int
-	// mem, maxMemory: oszacowanie pamięci wartości utworzonych w obliczeniu i jego limit (ADR 0011)
-	mem, maxMemory int64
-	opts           *EvalOptions
+	// counters: liczniki i limity; wspólne dla obliczeń z jednym Budget i dla obliczeń zagnieżdżonych
+	// przez Call.Evaluate (ADR 0013)
+	*counters
+	// own: liczniki obliczenia bez budżetu (counters wskazuje wtedy na nie; bez osobnego przydziału)
+	own counters
+	ctx context.Context
+	// opts: część EvalOptions potrzebna w czasie obliczania (bez kopii całych opcji na stercie)
+	opts dynOpts
 	// now: bieżąca chwila (fn:current-dateTime); tz: strefa domyślna w minutach
 	now time.Time
 	tz  int
@@ -43,6 +40,46 @@ type dynamic struct {
 	regexes map[string]compiledRegex
 	// texts: zasoby tekstowe już odczytane (klucz: URI i kodowanie)
 	texts map[string]textResult
+}
+
+type dynOpts struct {
+	Doc                    func(uri string) (*Document, error)
+	Text                   func(uri string) (*TextResource, error)
+	EmptyDefaultCollection bool
+	State                  any
+}
+
+func dynOptsOf(o *EvalOptions) dynOpts {
+	return dynOpts{Doc: o.Doc, Text: o.Text, EmptyDefaultCollection: o.EmptyDefaultCollection, State: o.State}
+}
+
+// counters: liczniki pracy i limity obliczenia.
+type counters struct {
+	steps        int
+	nextCheck    int
+	maxSteps     int
+	maxSequence  int
+	maxString    int
+	maxCallDepth int
+	callDepth    int
+	// mem, maxMemory: oszacowanie pamięci wartości utworzonych w obliczeniu i jego limit (ADR 0011)
+	mem, maxMemory int64
+}
+
+func newCounters(opts *EvalOptions) counters {
+	maxMemory := opts.MaxMemory
+	if maxMemory <= 0 {
+		maxMemory = math.MaxInt64
+	}
+	maxSteps := orDefault(opts.MaxSteps, DefaultMaxSteps)
+	return counters{
+		maxMemory:    maxMemory,
+		nextCheck:    min(4096, maxSteps+1),
+		maxSteps:     maxSteps,
+		maxSequence:  orDefault(opts.MaxSequence, DefaultMaxSequence),
+		maxString:    orDefault(opts.MaxStringLength, DefaultMaxStringLength),
+		maxCallDepth: orDefault(opts.MaxCallDepth, DefaultMaxCallDepth),
+	}
 }
 
 // evalCtx to kontekst dynamiczny jednego wyrażenia: ramka zmiennych i fokus.

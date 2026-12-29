@@ -2,7 +2,6 @@ package xpath3
 
 import (
 	"context"
-	"math"
 	"strconv"
 	"time"
 )
@@ -68,8 +67,12 @@ func compile(src string, opts CompileOptions, fold bool) (*Expr, error) {
 	if ferr != nil {
 		return nil, ferr
 	}
+	host, herr := hostBuiltins(opts.Functions)
+	if herr != nil {
+		return nil, herr
+	}
 	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}, formats: formats,
-		folding: fold && opts.Language != LanguageXSDTypeAlternative}
+		folding: fold && opts.Language != LanguageXSDTypeAlternative, host: host}
 	switch opts.Language {
 	case LanguageXPath31:
 	case LanguageXPath20, LanguageXSDTypeAlternative:
@@ -150,6 +153,12 @@ type EvalOptions struct {
 	// memory would suggest. For expressions from an untrusted source, 64 MiB is a reasonable value.
 	// Exceeding it is CodeLimitMemory.
 	MaxMemory int64
+	// Budget makes the evaluation count its steps, memory estimate and depth of function calls in a budget
+	// shared with other evaluations, and take its limits from there (docs/adr/0013). The limits above must
+	// then be zero; giving both is an error with the code CodeUsage. Nil means a budget of its own.
+	Budget *Budget
+	// State is a value of the caller for this evaluation, given to its host functions by Call.State.
+	State any
 }
 
 // TextResource is a resource that EvalOptions.Text returns: its octets and what is known about them from
@@ -188,23 +197,27 @@ type usage struct {
 
 // evaluate to Evaluate, które zwraca też zużycie: kroki i oszacowanie pamięci.
 func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, usage, error) {
+	return e.run(ctx, item, opts, nil)
+}
+
+// run oblicza wyrażenie; parent to obliczenie, z którego woła Call.Evaluate (nil dla Evaluate): od niego
+// pochodzą liczniki, chwila bieżąca, zasoby i stan, których opts nie podaje (ADR 0013).
+func (e *Expr) run(ctx context.Context, item Item, opts EvalOptions, parent *dynamic) (Sequence, usage, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	maxMemory := opts.MaxMemory
-	if maxMemory <= 0 {
-		maxMemory = math.MaxInt64
-	}
-	d := &dynamic{
-		maxMemory:    maxMemory,
-		ctx:          ctx,
-		nextCheck:    min(4096, orDefault(opts.MaxSteps, DefaultMaxSteps)+1),
-		now:          opts.Now,
-		maxSteps:     orDefault(opts.MaxSteps, DefaultMaxSteps),
-		maxSequence:  orDefault(opts.MaxSequence, DefaultMaxSequence),
-		maxString:    orDefault(opts.MaxStringLength, DefaultMaxStringLength),
-		maxCallDepth: orDefault(opts.MaxCallDepth, DefaultMaxCallDepth),
-		opts:         &opts,
+	d := &dynamic{ctx: ctx, now: opts.Now, opts: dynOptsOf(&opts)}
+	switch {
+	case (opts.Budget != nil || parent != nil) && opts.hasLimits():
+		return nil, usage{}, e.wrap(ownErr(CodeUsage, "EvalOptions gives limits together with a Budget or inside a function call"))
+	case parent != nil:
+		d.counters = parent.counters
+		inherit(d, parent)
+	case opts.Budget != nil:
+		d.counters = opts.Budget.c
+	default:
+		d.own = newCounters(&opts)
+		d.counters = &d.own
 	}
 	if !d.now.IsZero() {
 		_, offset := d.now.Zone()

@@ -13,6 +13,8 @@ type builtin struct {
 	impl func(c *evalCtx, s *staticCtx, args []Sequence) (Sequence, error)
 	// focus: funkcja zależy od fokusu (element kontekstu, pozycja, rozmiar); odwołanie do niej zapamiętuje fokus
 	focus bool
+	// host: funkcja wywołującego (CompileOptions.Functions, ADR 0013)
+	host bool
 }
 
 type funcKey struct {
