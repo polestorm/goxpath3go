@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// Benchmarki kompilacji i obliczania (ADR 0001, kryteria gotowości). Wyniki z datą i commitem: docs/testing.md.
+// Benchmarks of compilation and evaluation (ADR 0001, readiness criteria). Results with date and commit: docs/testing.md.
 
-// benchExprs: wyrażenia od najprostszego (asercja XSD 1.1 na dwóch atrybutach) po pracę na całym dokumencie.
+// benchExprs: expressions from the simplest (an XSD 1.1 assertion on two attributes) to work on the whole document.
 var benchExprs = []struct{ name, src string }{
 	{"attr-compare", `@a lt @b`},
 	{"attr-cast", `xs:integer(@a) lt xs:integer(@b)`},
@@ -32,7 +32,7 @@ var benchExprs = []struct{ name, src string }{
 	{"union", `count(item[@n = '1'] | item[@n = '2'])`},
 }
 
-// benchDoc: element z atrybutami a, b i n elementami item.
+// benchDoc: an element with attributes a, b and n item elements.
 func benchDoc(tb testing.TB, n int) *Node {
 	var b strings.Builder
 	b.WriteString(`<r a="3" b="12">`)
@@ -94,8 +94,8 @@ func BenchmarkParseDocument(b *testing.B) {
 	}
 }
 
-// BenchmarkAssertion: jedna ocena asercji XSD 1.1 (XPath 2.0, element jako korzeń) na drzewie bez typów
-// i z typami od wywołującego; koszt, który walidator płaci za każdy element z asercją.
+// BenchmarkAssertion: one evaluation of an XSD 1.1 assertion (XPath 2.0, element as the root) on a tree without types
+// and with types from the caller; the cost that a validator pays for every element with an assertion.
 func BenchmarkAssertion(b *testing.B) {
 	build := func(typed bool) *Node {
 		bld := NewBuilder(BuildOptions{ElementRoot: true})
@@ -140,8 +140,8 @@ func BenchmarkAssertion(b *testing.B) {
 	}
 }
 
-// BenchmarkTypeAlternative: pełny koszt jednej oceny testu xs:alternative, tak jak płaci go walidator dla
-// każdego elementu: budowa drzewa z elementu i trzech atrybutów przez Builder, potem ocena.
+// BenchmarkTypeAlternative: the full cost of one evaluation of an xs:alternative test, as a validator pays it for
+// every element: building the tree from an element and three attributes with a Builder, then the evaluation.
 func BenchmarkTypeAlternative(b *testing.B) {
 	e, err := Compile(`@kind = 'circle' and not(@side)`, CompileOptions{Language: LanguageXSDTypeAlternative})
 	if err != nil {
@@ -178,9 +178,9 @@ func BenchmarkTypeAlternative(b *testing.B) {
 	})
 }
 
-// BenchmarkRegex: funkcje wyrażeń regularnych na dokumencie 1000 pozycji, wzorce bez odwołań wstecznych, więc
-// ten sam wynik w obu wariantach silnika (ADR 0006, ADR 0010): `go test -bench Regex` (goregexgo) i
-// `go test -tags stdregexp -bench Regex` (regexp z Go). Wzorce stałe kompilują się raz na ocenę; „dynamic” buduje wzorzec dla każdej pozycji.
+// BenchmarkRegex: regular expression functions on a document of 1000 entries, patterns without back-references, so
+// the same result in both engine variants (ADR 0006, ADR 0010): `go test -bench Regex` (goregexgo) and
+// `go test -tags stdregexp -bench Regex` (regexp from Go). Constant patterns compile once per evaluation; "dynamic" builds the pattern for every entry.
 func BenchmarkRegex(b *testing.B) {
 	root := benchDoc(b, 1000)
 	cases := []struct{ name, src string }{

@@ -54,7 +54,7 @@ func TestExpressionDepthLimit(t *testing.T) {
 	if _, err := Compile("((1))", CompileOptions{MaxDepth: 2}); code(err) != CodeLimitExprDepth {
 		t.Errorf("MaxDepth 2: %v", err)
 	}
-	// długi łańcuch operatorów nie jest zagnieżdżeniem bez końca, ale też nie może przepełnić stosu
+	// a long chain of operators is not endless nesting, but it must not overflow the stack either
 	if _, err := Compile("1"+strings.Repeat("+1", 200000), CompileOptions{}); err != nil && code(err) != CodeLimitExprDepth {
 		t.Errorf("long chain: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestValueLimits(t *testing.T) {
 		{`let $f := function($f, $n) { $f($f, $n + 1) } return $f($f, 0)`, EvalOptions{}, CodeLimitCallDepth},
 		{`let $f := function($f, $n) { if ($n = 0) then 0 else $f($f, $n - 1) } return $f($f, 20)`, EvalOptions{MaxCallDepth: 10}, CodeLimitCallDepth},
 		{`let $f := function($f, $n) { if ($n = 0) then 0 else $f($f, $n - 1) } return $f($f, 20)`, EvalOptions{}, ""},
-		// liczba cyfr xs:integer i xs:decimal: kody W3C dla przekroczenia limitu implementacji
+		// the number of digits of xs:integer and xs:decimal: W3C codes for exceeding an implementation limit
 		{`xs:integer(string-join((1 to 5000) ! "9"))`, EvalOptions{}, "FOCA0003"},
 		{`fold-left(1 to 100000, 1, function($a, $b) { $a * 1000000007 })`, EvalOptions{}, "FOAR0002"},
 		{`1e0 * 1e308 * 10`, EvalOptions{}, ""},
@@ -165,7 +165,7 @@ func TestNoAmbientAccess(t *testing.T) {
 			t.Errorf("%s: %s, %v", src, show(v), err)
 		}
 	}
-	// dokument daje tylko wywołujący; ten sam URI to ten sam węzeł, a błąd wywołującego jest opakowany
+	// only the caller gives documents; the same URI is the same node, and an error of the caller is wrapped
 	d := sampleDoc(t)
 	calls := 0
 	broken := errors.New("broken")
@@ -193,8 +193,8 @@ func TestNoAmbientAccess(t *testing.T) {
 	}
 }
 
-// TestTextCountsAsSteps: krok obejmuje tekst, który obliczenie czyta albo buduje, więc powtarzana praca na
-// długim napisie kończy się limitem kroków, a nie trwa dowolnie długo (ADR 0008).
+// TestTextCountsAsSteps: a step includes the text that the evaluation reads or builds, so repeated work on
+// a long string ends with the step limit instead of lasting arbitrarily long (ADR 0008).
 // REQ: SAFE-011
 func TestTextCountsAsSteps(t *testing.T) {
 	long := String(strings.Repeat("abcabcab", 1<<17)) // 1 MiB
@@ -224,12 +224,12 @@ func TestTextCountsAsSteps(t *testing.T) {
 		if got := code(err); got != CodeLimitSteps {
 			t.Errorf("%s: got %q, want %s", src, got, CodeLimitSteps)
 		}
-		// pod detektorem wyścigów czas nic nie mówi (kilkanaście razy wolniej)
+		// under the race detector the time says nothing (more than ten times slower)
 		if took := time.Since(start); took > 10*time.Second && !raceEnabled {
 			t.Errorf("%s: stopped only after %v", src, took)
 		}
 	}
-	// zwykła praca na krótkich napisach nie drożeje zauważalnie
+	// ordinary work on short strings does not get noticeably more expensive
 	e, err := Compile(`count(for $i in 1 to 100000 return upper-case('abc'))`, CompileOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -329,7 +329,7 @@ func TestEmptyDefaultCollection(t *testing.T) {
 			t.Errorf("%s (empty %v): %q, want %q", tc.src, tc.empty, got, tc.want)
 		}
 	}
-	// W trybie XPath 2.0 (asercje XSD 1.1) tak samo.
+	// The same in XPath 2.0 mode (XSD 1.1 assertions).
 	e, err := Compile(`empty(collection())`, CompileOptions{Language: LanguageXPath20})
 	if err != nil {
 		t.Fatal(err)

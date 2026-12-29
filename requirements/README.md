@@ -1,24 +1,25 @@
-# Wymagania
+# Requirements
 
-Każde wymaganie ma identyfikator `PREFIKS-nnn`. Testy odwołują się do nich komentarzem `REQ: PREFIKS-nnn`;
-`TestRequirementsCovered` (`xpath3/project_test.go`) sprawdza pokrycie w obie strony: każde przyjęte wymaganie ma
-test, każde odwołanie wskazuje istniejące wymaganie.
+Every requirement has an identifier `PREFIX-nnn`. Tests refer to them with the comment `REQ: PREFIX-nnn`;
+`TestRequirementsCovered` (`xpath3/project_test.go`) checks coverage both ways: every accepted requirement has a
+test, every reference points to an existing requirement.
 
-| Prefiks | Plik | Zakres | Status |
+| Prefix | File | Scope | Status |
 |---|---|---|---|
-| `XP` | `xpath.md` | XPath 3.1: składnia, obliczanie, typy sekwencji | przyjęte (etap 1) |
-| `XDM` | `model.md` | model danych: `Parse`, `Builder`, `FromTree`, własności węzłów, typy atomowe i rzutowanie | przyjęte (etap 1) |
-| `FO` | `functions.md` | funkcje i operatory F&O 3.1, według rozdziałów | etap 1 przyjęte; etapy 2–4 do napisania |
-| `SAFE` | `safety.md` | limity, anulowanie, brak wejścia i wyjścia | przyjęte (etap 1) |
-| `API` | `api.md` | API, kody błędów, dokumentacja, zależności | przyjęte (etap 1) |
+| `XP` | `xpath.md` | XPath 3.1: syntax, evaluation, sequence types | accepted (stage 1) |
+| `XDM` | `model.md` | data model: `Parse`, `Builder`, `FromTree`, node properties, atomic types and casting | accepted (stage 1) |
+| `FO` | `functions.md` | F&O 3.1 functions and operators, by chapter | stage 1 accepted; stages 2–4 to be written |
+| `SAFE` | `safety.md` | limits, cancellation, no input and output | accepted (stage 1) |
+| `API` | `api.md` | API, error codes, documentation, dependencies | accepted (stage 1) |
 
-Plik ma wiersz `Status: szkic` albo `Status: przyjęte`; dotyczy tabel pod nim, do następnego takiego wiersza.
-Test jest wymagany tylko dla wymagań przyjętych. Identyfikator raz przyjęty nie zmienia znaczenia; wymaganie
-wycofane zostaje w pliku z dopiskiem.
+A file has a line `Status: szkic` (draft) or `Status: przyjęte` (accepted); the test reads these two values
+literally. The line applies to the tables below it, up to the next such line.
+A test is required only for accepted requirements. An identifier, once accepted, does not change its meaning; a
+withdrawn requirement stays in the file with a note.
 
-Źródło wymagań: ADR 0001 i rekomendacje W3C z `docs/provenance.md`; wymaganie podaje numer rozdziału rekomendacji.
-Testy jednostkowe pokazują, że wymaganie jest realizowane; szerokość pokrycia rekomendacji mierzy zestaw QT3
-(`tools/qt3run`, `testdata/qt3/known.tsv`), a nie te tabele.
+Source of the requirements: ADR 0001 and the W3C recommendations from `docs/provenance.md`; a requirement gives the
+chapter number of the recommendation. Unit tests show that a requirement is implemented; the breadth of coverage
+of the recommendations is measured by the QT3 suite (`tools/qt3run`, `testdata/qt3/known.tsv`), not by these tables.
 
-Wymagania `XDM-001`…`XDM-007` przyszły z goxpathgo (`requirements/model.md` tamże, `MOD-001`…`MOD-007`, commit
-`aed83cc`) razem z kodem modelu i jego testami; `MOD-008` (fragment drzewa wyniku XSLT 1.0) nie został przeniesiony.
+Requirements `XDM-001`…`XDM-007` came from goxpathgo (`requirements/model.md` there, `MOD-001`…`MOD-007`, commit
+`aed83cc`) together with the model code and its tests; `MOD-008` (XSLT 1.0 result tree fragment) was not moved.

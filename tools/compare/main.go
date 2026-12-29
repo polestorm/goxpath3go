@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-// env opisuje przebieg: trafia do nagłówka każdego pliku wyników.
+// env describes the run: it goes into the header of every result file.
 type env struct {
 	date, commit, goVersion, platform, cpu string
 	versions                               []string
@@ -40,7 +40,7 @@ func command(dir, name string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// modules: moduły, których wersje podaje nagłówek (kandydaci i to, na czym czytają dokument).
+// modules: the modules whose versions the header gives (the candidates and what they read the document with).
 var modules = []string{"github.com/polestorm/goxpath3go", "github.com/polestorm/goxmlgo",
 	"github.com/polestorm/goregexgo", "github.com/speedata/goxpath", "github.com/speedata/goxml",
 	"github.com/knroy/go-xml", "github.com/lestrrat-go/helium"}
@@ -51,7 +51,7 @@ func newEnv(repo, date string, runs int) env {
 	if e.commit == "" {
 		e.commit = "unknown"
 	}
-	// pliki, które pisze samo narzędzie, nie czynią drzewa zmienionym
+	// files the tool writes itself do not make the tree modified
 	for _, line := range strings.Split(command(repo, "git", "status", "--porcelain"), "\n") {
 		if f := strings.Fields(line); len(f) >= 2 && !strings.HasPrefix(f[len(f)-1], "docs/results/compare") {
 			e.commit += "+dirty"
@@ -112,7 +112,7 @@ func run() error {
 	flag.Parse()
 	mode := flag.Arg(0)
 	if mode == "worker" {
-		// proces roboczy trybu agreement: worker <kandydat> <plik przypadków> <od indeksu>
+		// worker process of the agreement mode: worker <candidate> <test case file> <from index>
 		cand := candidateByName(flag.Arg(1))
 		from, err := strconv.Atoi(flag.Arg(3))
 		if cand == nil || err != nil {
@@ -127,7 +127,7 @@ func run() error {
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		return err
 	}
-	// repozytorium to katalog dwa poziomy nad modułem narzędzia
+	// the repository is the directory two levels above the tool module
 	dir, err := moduleDir()
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func run() error {
 	case "summary":
 		return writeSummary(*out)
 	case "all":
-		// każdy tryb w osobnym procesie: gorutyna po przekroczeniu czasu w jednym nie zakłóca pomiaru w drugim
+		// each mode in a separate process: a goroutine left after a timeout in one does not disturb the measurement in another
 		exe, err := os.Executable()
 		if err != nil {
 			return err

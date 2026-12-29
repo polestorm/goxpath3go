@@ -1,18 +1,18 @@
-# Wymagania: API i błędy
+# Requirements: API and errors
 
 Status: przyjęte
 
-Źródło: ADR 0001, pkt 9; ADR 0002. Przyjęte 2026-12-14 (etap 1).
+Source: ADR 0001, item 9; ADR 0002. Accepted 2026-12-14 (stage 1).
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| API-001 | Każde wymaganie przyjęte ma test (`TestRequirementsCovered`). |
-| API-002 | Błędy biblioteki to `*Error`: kod W3C albo stały kod `xpath3-*` z `docs/errors.md`; test sprawdza, że każda stała `Code*` jest w katalogu i odwrotnie. Komunikaty po angielsku nie są częścią kontraktu. |
-| API-003 | Moduł buduje się z `CGO_ENABLED=0`; zależności to `goxmlgo` i `goregexgo` (domyślny silnik wyrażeń regularnych od ADR 0010; znacznik `stdregexp` wybiera `regexp` z Go); `go.mod` ma `go 1.26`. |
-| API-004 | Każdy eksportowany identyfikator ma komentarz dokumentacyjny po angielsku; główna droga użycia ma `Example`. |
-| API-006 | Skompilowane wyrażenie można obliczać współbieżnie. |
-| API-007 | `EvalOptions.Now` podaje bieżącą chwilę i strefę domyślną; w jednym obliczeniu `current-dateTime()` ma jedną wartość; bez `Now` strefą domyślną jest UTC (ADR 0003). |
-| API-008 | `CompileOptions.DecimalFormats` podaje formaty dziesiętne dla `format-number`; format bez nazwy jest zawsze; błędny format to `xpath3-usage` przy `Compile`. |
-| API-009 | `EvalOptions.Text` daje zasoby tekstowe (`TextResource`: oktety, kodowanie i typ znane z zewnątrz); bez niej żaden zasób nie jest dostępny. |
-| API-010 | `IsLimit(err)` rozpoznaje błędy limitów pakietu (nie anulowanie kontekstu); `EffectiveBoolean` i `Expr.EvaluateBool` dają efektywną wartość logiczną wyniku (FORG0006, gdy jej nie ma). |
-| API-011 | `EvalOptions.EmptyDefaultCollection` daje pustą sekwencję z `collection()` i `uri-collection()` bez argumentu albo z `()`, jak wymaga XSD 1.1 (cz. 1, 3.13.4.1, pkt 9–10); kolekcja z URI zostaje `FODC0002`. Prośba sesji goxsdgo z 2026-12-16 (przypadek CTA/cta0022). |
+| API-001 | Every accepted requirement has a test (`TestRequirementsCovered`). |
+| API-002 | Errors of the library are `*Error`: a W3C code or a fixed code `xpath3-*` from `docs/errors.md`; a test checks that every `Code*` constant is in the catalogue and the other way round. Messages in English are not part of the contract. |
+| API-003 | The module builds with `CGO_ENABLED=0`; the dependencies are `goxmlgo` and `goregexgo` (the default regular expression engine since ADR 0010; the build tag `stdregexp` selects Go's `regexp`); `go.mod` has `go 1.26`. |
+| API-004 | Every exported identifier has a doc comment in English; the main way of use has an `Example`. |
+| API-006 | A compiled expression can be evaluated concurrently. |
+| API-007 | `EvalOptions.Now` gives the current instant and the implicit timezone; within one evaluation `current-dateTime()` has one value; without `Now` the implicit timezone is UTC (ADR 0003). |
+| API-008 | `CompileOptions.DecimalFormats` gives the decimal formats for `format-number`; the unnamed format is always present; an invalid format is `xpath3-usage` at `Compile`. |
+| API-009 | `EvalOptions.Text` gives text resources (`TextResource`: octets, encoding and media type known from outside); without it no resource is available. |
+| API-010 | `IsLimit(err)` recognises the package's limit errors (not context cancellation); `EffectiveBoolean` and `Expr.EvaluateBool` give the effective boolean value of the result (FORG0006 when there is none). |
+| API-011 | `EvalOptions.EmptyDefaultCollection` gives the empty sequence from `collection()` and `uri-collection()` without an argument or with `()`, as XSD 1.1 requires (part 1, 3.13.4.1, items 9–10); a collection with a URI stays `FODC0002`. Request of the goxsdgo session of 2026-12-16 (test case CTA/cta0022). |

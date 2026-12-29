@@ -1,4 +1,4 @@
-# Dane testowe i oczekiwane wyniki są porównywane co do bajta: git ich nie przekształca.
+# Test data and expected results are compared byte for byte: git does not transform them.
 /testdata/** -text
 /docs/results/** -text
 *.go text eol=lf

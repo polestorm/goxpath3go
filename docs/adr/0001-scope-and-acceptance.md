@@ -1,130 +1,134 @@
-# 0001 Zakres, model danych i kryteria gotowości
+# 0001 Scope, data model and readiness criteria
 
-Status: **przyjęta** · 2026-12-14 (decyzja właściciela z 2026-12-14: „przyjmuję ADR 0001, możesz zacząć etap 1”;
-wcześniej tego dnia pkt 1–5: „Ad.1. Zgoda, Ad.2. Zgoda (xpath3), Ad.3. Zgoda, Ad.4. Zgoda, Ad.5. Zgoda”).
+Status: **accepted** · 2026-12-14 (decision of the owner of 2026-12-14: "przyjmuję ADR 0001, możesz zacząć etap 1"
+("I accept ADR 0001, you can start stage 1"); earlier that day, points 1–5: "Ad.1. Zgoda, Ad.2. Zgoda (xpath3),
+Ad.3. Zgoda, Ad.4. Zgoda, Ad.5. Zgoda" ("Re 1. Agreed, Re 2. Agreed (xpath3), Re 3. Agreed, Re 4. Agreed, Re 5.
+Agreed")).
 
-## Kontekst
+## Context
 
-Decyzja właściciela z 2026-12-14 (sesja goxsltgo): XSLT 2.0/3.0 nie rozbudowuje goxsltgo; kolejność to goxpath3go
-(XPath 3.1), potem goxslt3go (XSLT 3.0). Plan startowy: `docs/brief.md`. Priorytety właściciela dla stosu XML:
-bezpieczeństwo, szybkość, niezależność (własny kod), walidowalność; rozmiar na końcu.
+Decision of the owner of 2026-12-14 (goxsltgo session): XSLT 2.0/3.0 does not extend goxsltgo; the order is goxpath3go
+(XPath 3.1), then goxslt3go (XSLT 3.0). Starting plan: `docs/brief.md`. The owner's priorities for the XML stack:
+security, speed, independence (own code), verifiability; size last.
 
-XPath 3.1 nie jest rozszerzeniem XPath 1.0: wartością jest sekwencja elementów z typami, porównania i konwersje
-mają inne reguły. Dlatego goxpath3go nie importuje goxpathgo i nie dzieli z nim modelu danych (goxpathgo zostaje
-biblioteką XPath 1.0 dla goxsltgo i goxadesgo).
+XPath 3.1 is not an extension of XPath 1.0: a value is a sequence of typed items, and comparisons and conversions
+follow different rules. That is why goxpath3go does not import goxpathgo and does not share a data model with it
+(goxpathgo remains the XPath 1.0 library for goxsltgo and goxadesgo).
 
-## Decyzja
+## Decision
 
-1. **Pierwszy odbiorca: goxslt3go.** v0.1.0 to pełne XPath 3.1 w zakresie z pkt 5. Asercje XSD 1.1 w goxsdgo są
-   możliwym drugim odbiorcą: wymagają węzłów z typami ze schematu, czego na start nie ma. W modelu węzła zostaje
-   miejsce na adnotację typu i wartość typowaną podaną przez wywołującego, żeby goxsdgo mógł je później dostarczyć
-   bez zmiany API.
-2. **Moduł `github.com/polestorm/goxpath3go`, pakiet `xpath3`** (`github.com/polestorm/goxpath3go/xpath3`), czyste
-   Go, bez cgo. Jedyna zależność: `goxmlgo` (czytnik `xmlreader`, drzewo `xmltree` tylko w `FromTree`, tablice
-   `xmlchars`).
-3. **Własne drzewo XDM, tylko do odczytu.** Drzewo `goxmlgo/xmltree` służy do edycji i zapisu bez utraty (osobne
-   kawałki tekstu i CDATA, atrybuty bez węzła i rodzica, brak numeracji porządku dokumentu), więc jest innym
-   modelem niż XDM. Trzy drogi budowy, jak w goxpathgo (ADR 0001 i 0002 tamże):
-   - `Parse` wprost z tokenów `xmlreader`, bez drzewa pośredniego;
-   - `Builder` węzeł po węźle (drzewa tymczasowe i wynikowe goxslt3go);
-   - `FromTree(*xmltree.Document)` z odsyłaczem do węzła źródłowego.
+1. **First consumer: goxslt3go.** v0.1.0 is full XPath 3.1 in the scope of point 5. XSD 1.1 assertions in goxsdgo are
+   a possible second consumer: they need nodes with types from a schema, which there is none of at the start. The
+   node model keeps room for a type annotation and a typed value supplied by the caller, so that goxsdgo can provide
+   them later without an API change.
+2. **Module `github.com/polestorm/goxpath3go`, package `xpath3`** (`github.com/polestorm/goxpath3go/xpath3`), pure
+   Go, no cgo. The only dependency: `goxmlgo` (the `xmlreader` reader, the `xmltree` tree only in `FromTree`, the
+   `xmlchars` tables).
+3. **Own XDM tree, read-only.** The `goxmlgo/xmltree` tree is for lossless editing and writing (separate pieces of
+   text and CDATA, attributes without a node and a parent, no document order numbering), so it is a different
+   model from XDM. Three ways to build, as in goxpathgo (ADR 0001 and 0002 there):
+   - `Parse` directly from `xmlreader` tokens, without an intermediate tree;
+   - `Builder` node by node (temporary and result trees of goxslt3go);
+   - `FromTree(*xmltree.Document)` with a reference to the source node.
 
-   Dokument po zbudowaniu nie zmienia się i można go czytać z wielu wątków. Węzeł ma własności XDM 3.1:
-   rodzaj, nazwę, wartość napisową, wartość typowaną (`xs:untypedAtomic` dla węzłów bez typu), adnotację typu
-   (`xs:untyped`, `xs:untypedAtomic`), `base-uri`, `document-uri`, przestrzenie nazw w zasięgu, `is-id`,
-   `is-idrefs`. Kod z goxpathgo czytamy i przenosimy świadomie (wpis w `docs/provenance.md`), nie importujemy.
-4. **Cechy opcjonalne i części zależne od implementacji:**
+   Once built, a document does not change and can be read from many goroutines. A node has the XDM 3.1 properties:
+   kind, name, string value, typed value (`xs:untypedAtomic` for nodes without a type), type annotation
+   (`xs:untyped`, `xs:untypedAtomic`), `base-uri`, `document-uri`, in-scope namespaces, `is-id`,
+   `is-idrefs`. We read code from goxpathgo and carry it over deliberately (entry in `docs/provenance.md`); we do not
+   import it.
+4. **Optional features and implementation-dependent parts:**
 
-   | Cecha | Na start | Uwagi |
+   | Feature | At the start | Notes |
    |---|---|---|
-   | funkcje wyższego rzędu (funkcje inline, częściowe zastosowanie, `fn:for-each`, `fn:filter`, `fn:fold-left`, `fn:sort`…) | **tak** | goxslt3go ich potrzebuje; 1947 przypadków QT3 |
-   | mapy i tablice | **tak** | część języka 3.1, nie cecha opcjonalna |
-   | statyczne typowanie | nie | jedyna cecha opcjonalna wymieniona w rozdziale o zgodności XPath 3.1 |
-   | obsługa schematów (`schemaImport`, `schemaValidation`) | nie | procesor bez schematów; miejsce na typy od wywołującego (pkt 1) |
-   | kolacja UCA | nie | URI rodziny `http://www.w3.org/2013/collation/UCA` trzeba rozpoznać (F&O 5.3.3); przy `fallback=yes` wolno użyć innej kolacji, przy `fallback=no` zgłaszamy błąd. Sposób zastąpienia do ustalenia w etapie 1 |
-   | kolacja punktów kodowych i `html-ascii-case-insensitive` | **tak** | obie obowiązkowe (F&O 5.3.2 i 5.3.4) |
-   | `fn:transform`, `fn:load-xquery-module` | nie | pierwsza może dojść z goxslt3go przez funkcję wywołującego |
-   | oś `namespace` | do decyzji w etapie 1 | przestarzała od XPath 2.0, „need not be supported by a host language”; 36 przypadków QT3; XSLT 3.0 jej wymaga (do sprawdzenia) |
-   | tryb zgodności z XPath 1.0 | do decyzji razem z goxslt3go | 5 przypadków QT3 |
-   | dostęp do sieci i plików | nie | `fn:doc`, `fn:collection`, `fn:unparsed-text`, `fn:json-doc` tylko przez resolver wywołującego |
+   | higher-order functions (inline functions, partial application, `fn:for-each`, `fn:filter`, `fn:fold-left`, `fn:sort`…) | **yes** | goxslt3go needs them; 1947 QT3 test cases |
+   | maps and arrays | **yes** | part of the 3.1 language, not an optional feature |
+   | static typing | no | the only optional feature listed in the XPath 3.1 conformance chapter |
+   | schema support (`schemaImport`, `schemaValidation`) | no | a processor without schemas; room for types from the caller (point 1) |
+   | UCA collation | no | URIs of the `http://www.w3.org/2013/collation/UCA` family must be recognized (F&O 5.3.3); with `fallback=yes` another collation may be used, with `fallback=no` we raise an error. The substitute to be decided in stage 1 |
+   | codepoint collation and `html-ascii-case-insensitive` | **yes** | both mandatory (F&O 5.3.2 and 5.3.4) |
+   | `fn:transform`, `fn:load-xquery-module` | no | the first may come from goxslt3go through a function of the caller |
+   | `namespace` axis | to be decided in stage 1 | deprecated since XPath 2.0, "need not be supported by a host language"; 36 QT3 test cases; XSLT 3.0 requires it (to be checked) |
+   | XPath 1.0 compatibility mode | to be decided together with goxslt3go | 5 QT3 test cases |
+   | network and file access | no | `fn:doc`, `fn:collection`, `fn:unparsed-text`, `fn:json-doc` only through a resolver of the caller |
 
-5. **Zakres**: XPath 3.1 (W3C Recommendation 2017-03-21), XDM 3.1, F&O 3.1, serializacja 3.1 w zakresie
-   `fn:serialize`; XPath 2.0 i 3.0 jako podzbiory. Typy atomowe wbudowane (XML Schema 1.1 część 2), `xs:decimal`
-   o dowolnej precyzji (specyfikacja wymaga co najmniej 18 cyfr dla `xs:integer` i `xs:decimal`), daty, czasy
-   i czasy trwania ze strefami, formatowanie (`format-integer`, `format-number`, `format-date`, `format-dateTime`,
-   `format-time`; języki `en` i `pl`), JSON (`parse-json`, `json-to-xml`, `xml-to-json`, `json-doc`), wyrażenia
-   regularne (pkt 6). Poza zakresem: XQuery, typy ze schematu, statyczne typowanie.
-6. **Wyrażenia regularne: decyzja odłożona** (właściciel, 2026-12-14: „do tego jeszcze wrócimy”): najpierw
-   sprawdzić, czy rodzina ma już własny silnik, i rozważyć osobną bibliotekę niezależną od XPath (`goregexgo`).
-   Stan rozpoznania i warianty: `open-questions.md`, pkt 8. Niezależnie od wariantu obowiązuje wymaganie
-   bezpieczeństwa: czas dopasowania ograniczony (algorytm bez wykładniczego nawracania albo limit kroków).
-7. **Wyrocznia: oczekiwane wyniki QT3.** Zestaw W3C `w3c/qt3tests` niesie asercje (`assert-eq`, `assert-deep-eq`,
-   `error`…), więc do zgodności nie trzeba cudzej implementacji. Saxon HE jako czarna skrzynka dopiero w etapie 5
-   (porównanie szybkości, przypadki sporne); wymaga osobnej zgody na instalację Javy (na Macu właściciela jej nie
-   ma, sprawdzone 2026-12-14).
-8. **Zestaw QT3 przez manifest.** `tools/qt3fetch` pobiera zestaw z przypiętego commita
-   (`201a6e466940cdfc727f4babfedcde5332b9f578`, 2026-05-14) do `testdata/qt3/suite/` (poza gitem); w repozytorium
-   jest tylko `testdata/qt3/manifest.tsv` (1412 plików, 34 682 785 bajtów, SHA-256 każdego). Pomijamy `drivers/`
-   i `tools/` (kod cudzych implementacji i dla nich, którego nie czytamy), `viewer/`, `releases/`, `xqueryx.zip`.
-   Licencja: `guide/running.html` zestawu odsyła do licencji W3C dla zestawów testów
-   (http://www.w3.org/Consortium/Legal/2008/04-testsuite-copyright); zapis w `NOTICE`.
+5. **Scope**: XPath 3.1 (W3C Recommendation 2017-03-21), XDM 3.1, F&O 3.1, Serialization 3.1 to the extent of
+   `fn:serialize`; XPath 2.0 and 3.0 as subsets. Built-in atomic types (XML Schema 1.1 part 2), `xs:decimal`
+   with arbitrary precision (the specification requires at least 18 digits for `xs:integer` and `xs:decimal`), dates,
+   times and durations with timezones, formatting (`format-integer`, `format-number`, `format-date`, `format-dateTime`,
+   `format-time`; languages `en` and `pl`), JSON (`parse-json`, `json-to-xml`, `xml-to-json`, `json-doc`), regular
+   expressions (point 6). Out of scope: XQuery, types from a schema, static typing.
+6. **Regular expressions: decision postponed** (the owner, 2026-12-14: "do tego jeszcze wrócimy" ("we will come back
+   to this")): first check whether the family already has its own engine, and consider a separate library independent
+   of XPath (`goregexgo`). State of the survey and the options: `open-questions.md`, point 8. Whatever the option, a
+   security requirement applies: bounded matching time (an algorithm without exponential backtracking, or a step
+   limit).
+7. **Oracle: QT3 expected results.** The W3C `w3c/qt3tests` suite carries assertions (`assert-eq`, `assert-deep-eq`,
+   `error`…), so conformance does not need someone else's implementation. Saxon HE as a black box only in stage 5
+   (speed comparison, disputed test cases); it needs separate consent to install Java (the owner's Mac does not have
+   it, checked 2026-12-14).
+8. **The QT3 suite through a manifest.** `tools/qt3fetch` downloads the suite from a pinned commit
+   (`201a6e466940cdfc727f4babfedcde5332b9f578`, 2026-05-14) into `testdata/qt3/suite/` (outside git); the repository
+   holds only `testdata/qt3/manifest.tsv` (1412 files, 34 682 785 bytes, SHA-256 of each). We skip `drivers/`
+   and `tools/` (code of other implementations and for them, which we do not read), `viewer/`, `releases/`,
+   `xqueryx.zip`. License: the suite's `guide/running.html` refers to the W3C license for test suites
+   (http://www.w3.org/Consortium/Legal/2008/04-testsuite-copyright); recorded in `NOTICE`.
 
-   **Miara** (`tools/qt3fetch count`, surowy wynik `docs/results/qt3-count-2026-12-14.tsv`):
+   **Measure** (`tools/qt3fetch count`, raw result `docs/results/qt3-count-2026-12-14.tsv`):
 
-   | | Przypadki |
+   | | Test cases |
    |---|---|
-   | wszystkie w zestawie (428 zbiorów) | 31 821 |
-   | dotyczą XPath 3.1 według zależności `spec` | 22 493 |
-   | z nich bez cech spoza zakresu (pkt 4) | 22 084 |
+   | all in the suite (428 test sets) | 31 821 |
+   | applying to XPath 3.1 according to the `spec` dependency | 22 493 |
+   | of those, without features out of scope (point 4) | 22 084 |
 
-   Liczba pochodzi z metadanych zależności, nie z uruchomienia. `tools/qt3run` (etap 1) może ją skorygować: część
-   przypadków bez zależności `spec` może być zapisana tylko w XQuery (do sprawdzenia, zwłaszcza 964 w `app/`),
-   a zależności `language`, `calendar`, `unicode-version`, `xsd-version` i podobne rozstrzygamy przy danej grupie
-   funkcji. Każdy przypadek, którego nie przechodzimy albo nie uruchamiamy, trafia do `testdata/qt3/known.tsv`
-   z przyczyną; `qt3run -check` jest testem regresji.
-9. **Normy ponad implementacje.** Gdy oczekiwany wynik QT3 albo Saxon odbiega od rekomendacji, idziemy za
-   rekomendacją i zapisujemy różnicę w ADR z testem.
-10. **Błędy.** Każdy błąd to `*xpath3.Error` z polem `Code`. Dla błędów zdefiniowanych przez W3C kodem jest
-    nazwa lokalna z przestrzeni `http://www.w3.org/2005/xqt-errors` (`XPST0003`, `XPTY0004`, `FOAR0001`…), bo
-    właśnie ją sprawdzają testy QT3 i będzie jej potrzebować `xsl:try`/`xsl:catch` w goxslt3go. Własne kody
-    `xpath3-*` tylko dla limitów, anulowania, API i budowy dokumentu. Komunikaty po angielsku, poza kontraktem.
-    Katalog w `docs/errors.md`.
-11. **Bezpieczeństwo, limity włączone domyślnie**, każdy z kodem `xpath3-limit-*`: zagnieżdżenie wyrażenia,
-    kroki obliczenia, długość sekwencji, długość napisu, rozmiar mapy i tablicy, głębokość wywołań funkcji
-    (rekurencja przez funkcje wyższego rzędu), praca wyrażenia regularnego, liczba cyfr `xs:decimal`
-    i `xs:integer`, węzły i głębokość dokumentu, limity czytnika goxmlgo. Limit można podnieść, nie można go
-    wyłączyć. `context.Context` przerywa obliczenie. Wartości z budżetu zasobów jak w goxpathgo ADR 0004
-    (osobny ADR tutaj po pierwszych pomiarach). Moduł nie otwiera plików ani sieci.
-12. **Etapy**: `docs/roadmap.md`. Fuzzery powstają razem z kodem, który sprawdzają; kampanie przez
+   The number comes from the dependency metadata, not from a run. `tools/qt3run` (stage 1) may correct it: some
+   test cases without a `spec` dependency may be written only in XQuery (to be checked, especially the 964 in `app/`),
+   and the dependencies `language`, `calendar`, `unicode-version`, `xsd-version` and similar are settled per group of
+   functions. Every test case that we do not pass or do not run goes into `testdata/qt3/known.tsv` with a reason;
+   `qt3run -check` is a regression test.
+9. **Standards over implementations.** When a QT3 expected result or Saxon departs from the recommendation, we follow
+   the recommendation and record the difference in an ADR with a test.
+10. **Errors.** Every error is an `*xpath3.Error` with a `Code` field. For errors defined by the W3C, the code is
+    the local name in the `http://www.w3.org/2005/xqt-errors` namespace (`XPST0003`, `XPTY0004`, `FOAR0001`…),
+    because that is exactly what the QT3 tests check and what `xsl:try`/`xsl:catch` in goxslt3go will need. Own
+    `xpath3-*` codes only for limits, cancellation, the API and document building. Messages in English, outside the
+    contract. Catalogue in `docs/errors.md`.
+11. **Security, limits on by default**, each with a code `xpath3-limit-*`: expression nesting, evaluation steps,
+    sequence length, string length, map and array size, function call depth (recursion through higher-order
+    functions), regular expression work, number of digits of `xs:decimal` and `xs:integer`, document nodes and
+    depth, the limits of the goxmlgo reader. A limit can be raised, it cannot be switched off. `context.Context`
+    interrupts an evaluation. Values from the resource budget as in goxpathgo ADR 0004 (a separate ADR here after the
+    first measurements). The module does not open files or the network.
+12. **Stages**: `docs/roadmap.md`. Fuzzers are written together with the code they check; campaigns through
     `fuzzboard submit`.
 
-## Kryteria gotowości v0.1.0
+## Readiness criteria for v0.1.0
 
-| Kryterium | ROADIE |
+| Criterion | ROADIE |
 |-----------|--------|
-| `qt3run -check` przechodzi: każdy przypadek QT3 dla XPath 3.1 w zakresie daje oczekiwany wynik albo ma wpis w `known.tsv` z przyczyną; liczby w `docs/conformance.md` | R, D |
-| zestaw pobierany narzędziem z manifestu (przypięty commit, SHA-256), licencja w `NOTICE` | R, O |
-| limity z pkt 11 z testami złośliwych wyrażeń, wzorców i dokumentów | E |
-| fuzzing parsera, obliczania, wyrażeń regularnych, `parse-json` i budowy modelu poza Makiem właściciela, wpis w `docs/test-log.md` | R |
-| zero cgo, zależność tylko od goxmlgo, test importów; brak wejścia i wyjścia poza resolverem | I |
-| wynik nie zależy od kolejności map, czasu ani ustawień systemu poza wartościami podanymi w kontekście dynamicznym (bieżąca data, strefa, język) | D |
-| README z tabelą porównania z innymi implementacjami XPath 2.0+/3.1, metodologią i surowymi wynikami | O |
-| dokumentacja publicznego API po angielsku, przykłady `Example` | O, A |
-| benchmarki kompilacji i obliczania z datowanymi wynikami w `docs/testing.md` | E |
+| `qt3run -check` passes: every QT3 test case for XPath 3.1 in scope gives the expected result or has an entry in `known.tsv` with a reason; numbers in `docs/conformance.md` | R, D |
+| suite downloaded by a tool from a manifest (pinned commit, SHA-256), license in `NOTICE` | R, O |
+| limits from point 11 with tests of malicious expressions, patterns and documents | E |
+| fuzzing of the parser, evaluation, regular expressions, `parse-json` and model building away from the owner's Mac, entry in `docs/test-log.md` | R |
+| zero cgo, dependency only on goxmlgo, import test; no input and output beyond the resolver | I |
+| the result does not depend on map order, time or system settings beyond the values given in the dynamic context (current date, timezone, language) | D |
+| README with a comparison table against other XPath 2.0+/3.1 implementations, methodology and raw results | O |
+| public API documentation in English, `Example` examples | O, A |
+| compilation and evaluation benchmarks with dated results in `docs/testing.md` | E |
 
-## Co sprawdzono, a co nie
+## What was checked and what was not
 
-- Sprawdzone w tej sesji (2026-12-14): API `goxmlgo/xmltree` (`go doc`), liczby QT3 (narzędzie w repozytorium),
-  licencja QT3 (`guide/running.html` w zestawie), brak Javy na Macu.
-- Odczytane z rekomendacji przez podagenta (cytaty, bez własnej lektury całości): rozdział o zgodności XPath 3.1
-  wymienia jako opcjonalne tylko statyczne typowanie; minimum 18 cyfr (XPath 3.1 §3.1.1); obowiązek rozpoznania
-  URI kolacji z F&O 5.3.2–5.3.4. **Do potwierdzenia własną lekturą przy pisaniu wymagań etapu 1.**
-- Nie sprawdzono: wymagań XSLT 3.0 wobec osi `namespace`; minimalnych zakresów roku i ułamków sekundy
-  (F&O 9.1.1); zakresu serializacji potrzebnego `fn:serialize`.
+- Checked in this session (2026-12-14): the `goxmlgo/xmltree` API (`go doc`), the QT3 numbers (tool in the
+  repository), the QT3 license (`guide/running.html` in the suite), no Java on the Mac.
+- Read from the recommendation by a subagent (quotes, without reading the whole myself): the XPath 3.1 conformance
+  chapter lists only static typing as optional; minimum 18 digits (XPath 3.1 §3.1.1); the obligation to recognize
+  collation URIs from F&O 5.3.2–5.3.4. **To be confirmed by own reading when writing the stage 1 requirements.**
+- Not checked: the requirements of XSLT 3.0 for the `namespace` axis; the minimum ranges of years and fractional
+  seconds (F&O 9.1.1); the extent of serialization that `fn:serialize` needs.
 
-## Skutki
+## Consequences
 
-- goxslt3go czeka na v0.1.0 tego modułu.
-- Model danych powstaje czwarty raz w rodzinie (goxmlgo, goxpathgo, widok w goxadesgo, tutaj); to cena rozdzielenia
-  XPath 1.0 od 3.1.
-- Etap 3 (wyrażenia regularne) nie ruszy przed decyzją z pkt 6; etapy 1, 2 i 4 od niej nie zależą.
+- goxslt3go waits for v0.1.0 of this module.
+- The data model is written for the fourth time in the family (goxmlgo, goxpathgo, the view in goxadesgo, here); that
+  is the price of separating XPath 1.0 from 3.1.
+- Stage 3 (regular expressions) will not start before the decision in point 6; stages 1, 2 and 4 do not depend on it.

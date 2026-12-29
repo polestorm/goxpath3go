@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// numericRank: 1 xs:integer, 2 xs:decimal, 3 xs:float, 4 xs:double; 0, gdy typ nie jest liczbowy.
+// numericRank: 1 xs:integer, 2 xs:decimal, 3 xs:float, 4 xs:double; 0 when the type is not numeric.
 func numericRank(t Type) int {
 	switch t.primitive() {
 	case TypeDouble:
@@ -55,7 +55,7 @@ func cmpFloat(op int, a, b float64) bool {
 	return a >= b
 }
 
-// compareNumbers zwraca -1, 0, 1 dla liczb całkowitych i dziesiętnych.
+// compareNumbers returns -1, 0, 1 for integers and decimals.
 func compareDecimals(a, b Atomic) int {
 	if a.big == nil && b.big == nil && a.scale == 0 && b.scale == 0 {
 		switch {
@@ -76,8 +76,8 @@ func notComparable(a, b Atomic) *Error {
 	return xerr("XPTY0004", "cannot compare "+a.typ.String()+" with "+b.typ.String())
 }
 
-// compareAtomic wykonuje porównanie wartości (XPath 3.1, 3.7.1) dla wartości, w których xs:untypedAtomic
-// został już zamieniony.
+// compareAtomic performs a value comparison (XPath 3.1, 3.7.1) for values in which xs:untypedAtomic
+// has already been converted.
 func compareAtomic(op int, a, b Atomic, tz int) (bool, *Error) {
 	ra, rb := numericRank(a.typ), numericRank(b.typ)
 	if ra != 0 || rb != 0 {
@@ -123,7 +123,7 @@ func compareAtomic(op int, a, b Atomic, tz int) (bool, *Error) {
 	return false, notComparable(a, b)
 }
 
-// generalCompare wykonuje porównanie ogólne jednej pary (XPath 3.1, 3.7.2).
+// generalCompare performs a general comparison of one pair (XPath 3.1, 3.7.2).
 func generalCompare(op int, a, b Atomic, tz int) (bool, *Error) {
 	ua, ub := a.typ == TypeUntypedAtomic, b.typ == TypeUntypedAtomic
 	var err *Error
@@ -141,7 +141,7 @@ func generalCompare(op int, a, b Atomic, tz int) (bool, *Error) {
 	return compareAtomic(op, a, b, tz)
 }
 
-// castUntypedLike rzutuje xs:untypedAtomic na typ drugiego operandu porównania ogólnego.
+// castUntypedLike casts an xs:untypedAtomic to the type of the other operand of a general comparison.
 func castUntypedLike(u, other Atomic) (Atomic, *Error) {
 	t := other.typ
 	switch {
@@ -162,7 +162,7 @@ func castUntypedLike(u, other Atomic) (Atomic, *Error) {
 
 func divByZero() *Error { return xerr("FOAR0001", "division by zero") }
 
-// arithmetic wykonuje działanie arytmetyczne (XPath 3.1, 3.5).
+// arithmetic performs an arithmetic operation (XPath 3.1, 3.5).
 func arithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 	var err *Error
 	if a.typ == TypeUntypedAtomic {
@@ -249,7 +249,7 @@ func arithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 			return bigInteger(z), nil
 		}
 	}
-	// xs:decimal; także dzielenie liczb całkowitych
+	// xs:decimal; also division of integers
 	if v, ok := smallDecimal(op, a, b); ok {
 		return v, nil
 	}
@@ -281,7 +281,7 @@ func arithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 	return decimalValue(z), nil
 }
 
-// smallInteger wykonuje działanie na int64, gdy wynik się w nim mieści.
+// smallInteger performs the operation on int64 when the result fits in it.
 func smallInteger(op byte, a, b int64) (Atomic, bool) {
 	switch op {
 	case '+':

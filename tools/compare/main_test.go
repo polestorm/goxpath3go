@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Plik wykonywalny testu jest też procesem roboczym: tak test sprawdza ponowne uruchamianie.
+// The test executable is also the worker process: this is how the test checks restarting.
 func TestMain(m *testing.M) {
 	if w := os.Getenv("COMPARE_TEST_WORKER"); w != "" {
 		f := strings.Split(w, "\t")
@@ -29,8 +29,8 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// Proces roboczy, który ginie w trakcie przypadku, daje status crash, a pozostałe przypadki są policzone;
-// po przypadku z pozostawioną gorutyną proces jest uruchamiany od następnego.
+// A worker process that dies during a test case gives status crash, and the remaining test cases are evaluated;
+// after a test case with a goroutine left behind, the process is restarted from the next one.
 func TestWorkerRestart(t *testing.T) {
 	cases := make([]qt3Case, 5)
 	for i := range cases {
@@ -79,7 +79,7 @@ func group(name string, children ...assertion) assertion {
 	return assertion{XMLName: xml.Name{Local: name}, Children: children}
 }
 
-// Sprawdzanie asercji na wynikach syntetycznych: evaluator jest tablicą wyrażenie -> wynik.
+// Checking assertions on synthetic results: the evaluator is a table expression -> result.
 func TestJudge(t *testing.T) {
 	atom := func(s ...string) outcome {
 		o := outcome{}
@@ -204,7 +204,7 @@ func TestBenchDocumentDeterministic(t *testing.T) {
 	}
 }
 
-// Każdy kandydat czyta mały dokument i liczy proste wyrażenia przez adapter narzędzia.
+// Every candidate reads a small document and evaluates simple expressions through the tool's adapter.
 func TestCandidates(t *testing.T) {
 	src := benchDocument(3)
 	for _, c := range candidates {
@@ -243,8 +243,8 @@ func TestCandidates(t *testing.T) {
 				}
 			}
 		}
-		// bez elementu kontekstu wyrażenie, które go nie potrzebuje, daje wynik; ścieżka jest błędem u kandydata,
-		// któremu da się go nie podać
+		// without a context item, an expression that does not need one gives a result; a path is an error for a
+		// candidate that can be run without one
 		compiled, err := c.compile("1 + 1", nil)
 		if err != nil {
 			t.Fatalf("%s: %v", c.name, err)
@@ -282,7 +282,7 @@ func TestGuardedEval(t *testing.T) {
 	}
 }
 
-// Wersje kandydatów są przypięte w go.mod.
+// The candidate versions are pinned in go.mod.
 func TestPinnedVersions(t *testing.T) {
 	b, err := os.ReadFile("go.mod")
 	if err != nil {
@@ -300,7 +300,7 @@ func TestPinnedVersions(t *testing.T) {
 	}
 }
 
-// compare.md powstaje z plików TSV: podsumowanie liczy to, co w nich jest.
+// compare.md is built from the TSV files: the summary counts what is in them.
 func TestSummary(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, text string) {

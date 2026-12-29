@@ -8,7 +8,7 @@ import (
 
 // REQ: FO-016
 func TestRegexFunctions(t *testing.T) {
-	// wiersze zależne od silnika (odwołania wsteczne, wielkie liczniki): regex_re2_test.go, regex_goregexgo_test.go
+	// rows that depend on the engine (back-references, large counters): regex_re2_test.go, regex_goregexgo_test.go
 	runRows(t, nil, CompileOptions{}, engineRegexRows)
 	runRows(t, nil, CompileOptions{}, []row{
 		{`matches("abracadabra", "bra"), matches("abracadabra", "^a.*a$"), matches("abracadabra", "^bra"), matches((), "^$")`, `true true false true`},
@@ -37,7 +37,7 @@ func TestRegexFunctions(t *testing.T) {
 
 // REQ: SAFE-008
 func TestRegexLimits(t *testing.T) {
-	// czas liniowy: wyrażenie, które w silniku z nawrotami jest wykładnicze
+	// linear time: an expression that is exponential in a backtracking engine
 	e, err := Compile(`matches($s, "^(a+)+$")`, CompileOptions{Variables: []Name{{Local: "s"}}})
 	if err != nil {
 		t.Fatal(err)

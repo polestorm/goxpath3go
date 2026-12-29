@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// Wyrażenia, które trzymają naraz dużo wartości, ale mieszczą się w pozostałych limitach domyślnych: przy
-// MaxMemory 8 MiB każde ma skończyć się limitem pamięci (ADR 0011).
+// Expressions that hold many values at once but fit in the other default limits: with
+// MaxMemory 8 MiB each must end with the memory limit (ADR 0011).
 var memoryHeavy = map[string]string{
 	"range":       `count(1 to 500000)`,
 	"for":         `count(for $i in 1 to 200000 return $i * 2)`,
@@ -33,7 +33,7 @@ func TestMaxMemory(t *testing.T) {
 		if got := evalCode(src, small); got != CodeLimitMemory {
 			t.Errorf("%s: got %q, want %s", name, got, CodeLimitMemory)
 		}
-		// bez niskiego limitu to samo wyrażenie się kończy
+		// without a low limit the same expression finishes
 		if got := evalCode(src, EvalOptions{}); got != "" {
 			t.Errorf("%s with the default limits: %s", name, got)
 		}
@@ -46,11 +46,11 @@ func TestMaxMemory(t *testing.T) {
 	if !IsLimit(err) {
 		t.Errorf("IsLimit(%v) = false", err)
 	}
-	// dokument budowany w obliczeniu kończy się limitem pamięci, zanim osiągnie limit węzłów
+	// a document built in the evaluation ends with the memory limit before it reaches the node limit
 	if got := evalCode(`count(parse-xml("<a>" || string-join((1 to 100000) ! "<b/>") || "</a>")//b)`, EvalOptions{MaxMemory: 4 << 20}); got != CodeLimitMemory {
 		t.Errorf("parse-xml at 4 MiB: %q", got)
 	}
-	// małe wyrażenia nie zbliżają się do limitu
+	// small expressions do not come near the limit
 	for _, src := range []string{`count(1 to 1000)`, `string-join((1 to 100) ! string(.), ",")`, `map:size(map:merge((1 to 100) ! map { .: . }))`} {
 		if got := evalCode(src, EvalOptions{MaxMemory: 1 << 20}); got != "" {
 			t.Errorf("%s at 1 MiB: %s", src, got)
@@ -60,7 +60,7 @@ func TestMaxMemory(t *testing.T) {
 
 // REQ: SAFE-013
 func TestMaxMemoryDeterministic(t *testing.T) {
-	// limit pamięci liczy oszacowanie, nie stertę: ten sam próg daje ten sam wynik przy każdym przebiegu
+	// the memory limit counts the estimate, not the heap: the same threshold gives the same result on every run
 	src := `count(for $i in 1 to 200000 return $i * 2)`
 	e, err := Compile(src, CompileOptions{})
 	if err != nil {

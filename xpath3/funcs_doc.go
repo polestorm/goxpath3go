@@ -5,7 +5,7 @@ import (
 	"strconv"
 )
 
-// baseURI daje bazowy URI węzła (XDM 3.1, 5.2): URI dokumentu zmieniany przez xml:base przodków.
+// baseURI gives the base URI of a node (XDM 3.1, 5.2): the URI of the document changed by xml:base of the ancestors.
 func (n *Node) baseURI() string {
 	switch n.kind {
 	case KindNamespace:
@@ -16,7 +16,7 @@ func (n *Node) baseURI() string {
 		}
 		return n.parent.baseURI()
 	}
-	// xml:base od korzenia w dół
+	// xml:base from the root down
 	var chain []string
 	doc := ""
 	for e := n; e != nil; e = e.parent {
@@ -42,7 +42,7 @@ func (n *Node) baseURI() string {
 
 func seqURI(s string) Sequence { return Sequence{Atomic{typ: TypeAnyURI, s: s}} }
 
-// loadDoc: dokument dla fn:doc i fn:doc-available; ten sam URI daje w jednym wyliczeniu ten sam dokument.
+// loadDoc: the document for fn:doc and fn:doc-available; in one evaluation the same URI gives the same document.
 func loadDoc(c *evalCtx, s *staticCtx, href string) (*Document, error) {
 	if !validURIRef(href) {
 		return nil, xerr("FODC0005", "fn:doc: "+strconv.Quote(href)+" is not a valid URI")
@@ -134,8 +134,8 @@ func init() {
 		_, err := loadDoc(c, s, str(a[0]))
 		return seqBool(err == nil), nil
 	})
-	// Kolekcji nie ma: każdy URI jest nieznany (ADR 0001); domyślnej też nie ma, chyba że
-	// EvalOptions.EmptyDefaultCollection robi z niej pustą sekwencję (XSD 1.1, cz. 1, 3.13.4.1).
+	// There are no collections: every URI is unknown (ADR 0001); there is no default one either, unless
+	// EvalOptions.EmptyDefaultCollection makes it the empty sequence (XSD 1.1, part 1, 3.13.4.1).
 	noCollection := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		if len(a) == 0 || len(a[0]) == 0 {
 			if c.d.opts.EmptyDefaultCollection {
@@ -153,7 +153,7 @@ func init() {
 	fn("uri-collection", "", "xs:anyURI*", noCollection)
 	fn("uri-collection", "xs:string?", "xs:anyURI*", noCollection)
 
-	// Zmiennych środowiska nie udostępniamy: biblioteka nie czyta otoczenia procesu.
+	// We do not expose environment variables: the library does not read the environment of the process.
 	fn("environment-variable", "xs:string", "xs:string?", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return nil, nil
 	})
@@ -244,7 +244,7 @@ func init() {
 	fn("idref", "xs:string*", "node()*", idref).focus = true
 	fn("idref", "xs:string*, node()", "node()*", idref)
 
-	// fn:random-number-generator (F&O 16.1.1): ciąg zależy tylko od ziarna, więc wynik jest powtarzalny.
+	// fn:random-number-generator (F&O 16.1.1): the sequence depends only on the seed, so the result is repeatable.
 	rng := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		var seed uint64 = 0x9E3779B97F4A7C15
 		if len(a) > 0 && len(a[0]) > 0 {
@@ -265,7 +265,7 @@ func walkErr(err error, out *Sequence) error {
 	return err
 }
 
-// splitmix64: następny stan i liczba.
+// splitmix64: the next state and number.
 func splitmix64(state uint64) (uint64, uint64) {
 	state += 0x9E3779B97F4A7C15
 	z := state

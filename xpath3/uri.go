@@ -2,8 +2,8 @@ package xpath3
 
 import "strings"
 
-// uriRef to odwołanie URI rozłożone na składniki (RFC 3986, dodatek B). Własny kod zamiast net/url: potrzebny
-// jest tylko podział i składanie odwołań, bez dekodowania i bez zależności od zmian w bibliotece standardowej.
+// uriRef is a URI reference split into components (RFC 3986, appendix B). Own code instead of net/url: only
+// splitting and joining of references is needed, without decoding and without depending on changes in the standard library.
 type uriRef struct {
 	scheme, authority, path, query, fragment string
 	hasAuthority, hasQuery, hasFragment      bool
@@ -103,7 +103,7 @@ func removeDotSegments(p string) string {
 	return strings.Join(out, "")
 }
 
-// resolveURI składa odwołanie z bazowym URI (RFC 3986, 5.2.2). Baza musi być bezwzględna.
+// resolveURI resolves a reference against a base URI (RFC 3986, 5.2.2). The base must be absolute.
 func resolveURI(ref, base string) string {
 	r := splitURI(ref)
 	if r.scheme != "" {
@@ -144,8 +144,8 @@ func resolveURI(ref, base string) string {
 
 func isAbsoluteURI(s string) bool { return splitURI(s).scheme != "" }
 
-// validURIRef: czy napis może być odwołaniem URI albo IRI. Sprawdzamy to, co da się rozstrzygnąć bez
-// schematu: znaki niedozwolone, ucieczki procentowe, pusty schemat.
+// validURIRef: whether the string can be a URI or IRI reference. We check what can be decided without
+// the scheme: disallowed characters, percent escapes, an empty scheme.
 func validURIRef(s string) bool {
 	for i := 0; i < len(s); i++ {
 		switch c := s[i]; {

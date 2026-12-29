@@ -5,9 +5,9 @@ import (
 	"testing"
 )
 
-// Skrót `//` z krokiem dziecka bez predykatów pozycyjnych liczymy jednym krokiem osi descendant (XP-014). Pełny
-// zapis `descendant-or-self::node()/child::` nie jest przepisywany, więc służy za wzorzec: oba zapisy mają dać
-// ten sam wynik, także tam, gdzie predykat pozycyjny odróżnia „n-te dziecko” od „n-tego potomka”.
+// The `//` abbreviation with a child step without positional predicates is evaluated as one step of the descendant axis (XP-014). The full
+// form `descendant-or-self::node()/child::` is not rewritten, so it serves as the reference: both forms must give
+// the same result, also where a positional predicate tells "the n-th child" from "the n-th descendant".
 
 const descendantDoc = `<r a="0"><item n="1"><item n="2"><name>x</name></item><item n="3"/>t1</item>` +
 	`<g><item n="4"><name>y</name><name>z</name></item></g><item n="5"/><!--c--><?pi d?></r>`
@@ -113,7 +113,7 @@ func TestDescendantShortcutRewrite(t *testing.T) {
 	}
 }
 
-// hasDescendantStep: ostatni krok ścieżki to krok osi descendant (po przepisaniu skrótu `//`).
+// hasDescendantStep: the last step of the path is a step of the descendant axis (after rewriting the `//` abbreviation).
 func hasDescendantStep(e expr) bool {
 	p, ok := e.(*pathExpr)
 	if !ok {

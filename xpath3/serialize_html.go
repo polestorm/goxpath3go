@@ -7,9 +7,9 @@ import (
 	"github.com/polestorm/goxpath3go/internal/xnorm"
 )
 
-// Metody html i xhtml (Serialization 3.1, rozdz. 6 i 7). Obie piszą to samo drzewo co metoda xml; różnią się
-// zapisem elementów HTML: elementy puste, atrybuty logiczne, skrypty i style, deklaracja typu dokumentu,
-// element meta z typem treści.
+// The html and xhtml methods (Serialization 3.1, chapters 6 and 7). Both write the same tree as the xml method; they differ
+// in writing HTML elements: empty elements, boolean attributes, scripts and styles, the document type declaration,
+// the meta element with the content type.
 
 const (
 	namespaceXHTML  = "http://www.w3.org/1999/xhtml"
@@ -26,22 +26,22 @@ func nameSet(names string) map[string]bool {
 }
 
 var (
-	// htmlEmpty4: elementy o pustym modelu zawartości w HTML 4 i XHTML 1; htmlVoid5: elementy puste HTML5.
+	// htmlEmpty4: elements with an empty content model in HTML 4 and XHTML 1; htmlVoid5: HTML5 void elements.
 	htmlEmpty4 = nameSet("area base basefont br col embed frame hr img input isindex link meta param")
 	htmlVoid5  = nameSet("area base br col embed hr img input keygen link meta param source track wbr basefont frame isindex")
-	// htmlInline: elementy w tekście; obok nich nie wolno dodawać białych znaków.
+	// htmlInline: elements in text; whitespace must not be added next to them.
 	htmlInline = nameSet("a abbr acronym applet b basefont bdi bdo big br button cite code data del dfn em embed font i iframe img input ins kbd label map mark meter object output progress q rp rt ruby s samp script select small span strike strong sub sup textarea time tt u var video audio wbr")
-	// htmlPreformatted: elementy, w których białe znaki mają znaczenie.
+	// htmlPreformatted: elements in which whitespace is significant.
 	htmlPreformatted = nameSet("pre script style textarea title")
-	// htmlBoolean: atrybuty logiczne (HTML 4 i HTML5).
+	// htmlBoolean: boolean attributes (HTML 4 and HTML5).
 	htmlBoolean = nameSet("allowfullscreen async autofocus autoplay checked compact controls declare default defer disabled formnovalidate hidden inert ismap itemscope loop multiple muted nohref noresize noshade novalidate nowrap open readonly required reversed scoped seamless selected typemustmatch")
-	// htmlURIAttrs: atrybuty, których wartością jest URI.
+	// htmlURIAttrs: attributes whose value is a URI.
 	htmlURIAttrs = nameSet("action archive background cite classid codebase data datasrc formaction href icon longdesc manifest poster profile src usemap")
-	// html5Elements: nazwy elementów HTML5 (rozpoznawanie elementów bez przestrzeni nazw w metodzie xhtml).
+	// html5Elements: the names of HTML5 elements (recognizing elements without a namespace in the xhtml method).
 	html5Elements = nameSet("a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd keygen label legend li link main map mark menu menuitem meta meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script section select small source span strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track u ul var video wbr")
 )
 
-// isHTMLElement: element ma być zapisany jako element HTML.
+// isHTMLElement: the element is to be written as an HTML element.
 func (w *serializer) isHTMLElement(n *Node) bool {
 	v5 := w.p.htmlVersion >= 5
 	if w.p.method == "html" {
@@ -50,7 +50,7 @@ func (w *serializer) isHTMLElement(n *Node) bool {
 	return n.space == namespaceXHTML || v5 && n.space == "" && html5Elements[strings.ToLower(n.local)]
 }
 
-// escapeURIAttr zapisuje znaki spoza ASCII jako oktety UTF-8 z procentem, po normalizacji NFC (F&O 6.4,
+// escapeURIAttr writes characters outside ASCII as percent-encoded UTF-8 octets, after NFC normalization (F&O 6.4,
 // fn:escape-html-uri).
 func escapeURIAttr(s string) string {
 	ascii := true
@@ -75,7 +75,7 @@ func escapeURIAttr(s string) string {
 	return b.String()
 }
 
-// htmlText pisze tekst albo wartość atrybutu metodą html.
+// htmlText writes text or an attribute value with the html method.
 func (w *serializer) htmlText(s string, attr bool) error {
 	return w.chars(s, func(t string) error {
 		for i, r := range t {
@@ -109,7 +109,7 @@ func (w *serializer) htmlText(s string, attr bool) error {
 	})
 }
 
-// isContentTypeMeta: element meta z http-equiv="Content-Type".
+// isContentTypeMeta: a meta element with http-equiv="Content-Type".
 func (w *serializer) isContentTypeMeta(n *Node) bool {
 	if n.kind != KindElement || !strings.EqualFold(n.local, "meta") || !w.isHTMLElement(n) {
 		return false
@@ -125,18 +125,18 @@ func (w *serializer) isContentTypeMeta(n *Node) bool {
 	return ok && strings.EqualFold(strings.Trim(v, " \t\r\n"), "Content-Type")
 }
 
-// markup pisze element metodą html albo xhtml.
+// markup writes an element with the html or xhtml method.
 func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 	html := w.p.method == "html"
 	isHTML := w.isHTMLElement(n)
 	if html && !isHTML {
-		// wyspa XML: element spoza HTML idzie regułami metody xml
+		// an XML island: an element outside HTML goes by the rules of the xml method
 		return w.element(n, top, indent, level)
 	}
 	v5 := w.p.htmlVersion >= 5
 	lname := strings.ToLower(n.local)
 	name := n.QName()
-	// normalizacja prefiksów (HTML5): elementy XHTML, SVG i MathML bez prefiksu, z domyślną przestrzenią
+	// prefix normalization (HTML5): XHTML, SVG and MathML elements without a prefix, with the default namespace
 	normalized := v5 && n.prefix != "" && (n.space == namespaceXHTML || n.space == namespaceSVG || n.space == namespaceMathML)
 	if normalized {
 		name = n.local

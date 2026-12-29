@@ -96,7 +96,7 @@ type environment struct {
 	ContextItem []struct {
 		Select string `xml:"select,attr"`
 	} `xml:"context-item"`
-	// dir: katalog pliku, w którym środowisko jest zapisane (ścieżki plików są względem niego)
+	// dir: the directory of the file the environment is defined in (file paths are relative to it)
 	dir string
 }
 
@@ -171,8 +171,8 @@ var supported = map[string]bool{
 }
 
 // applies reports whether the dependencies allow the test case to run; reason says why not.
-// xpath20: przebieg w trybie XPath 2.0 (-xpath20): przypadki dla XP20 i XP20+, wyrażenie testu kompilowane
-// z CompileOptions.Language równym LanguageXPath20. Wyrażenia asercji zostają w XPath 3.1.
+// xpath20: a run in XPath 2.0 mode (-xpath20): test cases for XP20 and XP20+, the test expression compiled
+// with CompileOptions.Language equal to LanguageXPath20. The assertion expressions stay in XPath 3.1.
 var xpath20 bool
 
 func applies(set, tc []dependency) (ok bool, reason string) {
@@ -558,7 +558,7 @@ func (r *runner) check(a *assertion, result xpath3.Sequence, runErr error, p *pr
 		if a.Code == "*" || errCode(runErr) == a.Code {
 			return true, ""
 		}
-		// kod zapisany jako Q{przestrzeń}nazwa: błąd zgłoszony przez fn:error z własną nazwą
+		// code written as Q{namespace}name: an error raised by fn:error with its own name
 		if rest, ok := strings.CutPrefix(a.Code, "Q{"); ok {
 			var x *xpath3.Error
 			if space, local, ok := strings.Cut(rest, "}"); ok && errors.As(runErr, &x) && x.Space == space && x.Code == local {
@@ -658,7 +658,7 @@ func (r *runner) check(a *assertion, result xpath3.Sequence, runErr error, p *pr
 		if err != nil {
 			return false, "assert-xml: " + err.Error()
 		}
-		// białe znaki wokół oczekiwanego XML-a należą do zapisu testu, nie do wyniku
+		// white space around the expected XML belongs to how the test is written, not to the result
 		text = strings.TrimSpace(text)
 		if got == text {
 			return true, ""

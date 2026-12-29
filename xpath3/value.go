@@ -8,13 +8,13 @@ import (
 // Function is a function item (XDM 3.1, section 2.8.1): a function of the library, an inline function of an
 // expression, or a function with some arguments already given.
 type Function struct {
-	// name: nazwa funkcji; pusta dla funkcji bez nazwy
+	// name: the name of the function; empty for a function without a name
 	name   Name
 	params []seqType
 	ret    seqType
-	// call wykonuje funkcję dla argumentów już sprawdzonych i przekształconych do typów parametrów
+	// call executes the function for arguments already checked and converted to the parameter types
 	call func(c *evalCtx, args []Sequence) (Sequence, error)
-	// raw: argumenty nie są przekształcane przed wywołaniem (funkcja biblioteki robi to sama)
+	// raw: the arguments are not converted before the call (the library function does it itself)
 	raw bool
 }
 
@@ -89,11 +89,11 @@ func (m *Map) Keys() []Atomic {
 
 func newMap(n int) *Map { return &Map{index: make(map[string]int, n)} }
 
-// set dopisuje albo zastępuje wpis; tylko przy budowie mapy, zanim ktokolwiek ją zobaczy.
+// set appends or replaces an entry; only while building a map, before anyone sees it.
 func (m *Map) set(k Atomic, v Sequence) (replaced bool) {
 	key := mapKey(k)
 	if i, ok := m.index[key]; ok {
-		// nowy wpis zastępuje stary razem z kluczem (map:put, map:merge z use-last)
+		// a new entry replaces the old one together with the key (map:put, map:merge with use-last)
 		m.entries[i] = mapEntry{k, v}
 		return true
 	}
@@ -111,7 +111,7 @@ func (m *Map) clone() *Map {
 	return c
 }
 
-// valuesMatch: wartości mapy należą do typu t; optional dopuszcza też pustą sekwencję (mapa jako funkcja).
+// valuesMatch: the values of the map belong to type t; optional also allows the empty sequence (a map as a function).
 func (m *Map) valuesMatch(t *seqType, optional bool) bool {
 	for _, e := range m.entries {
 		if optional && len(e.value) == 0 {
@@ -124,8 +124,8 @@ func (m *Map) valuesMatch(t *seqType, optional bool) bool {
 	return true
 }
 
-// mapKey daje klucz porównania op:same-key (F&O 17.1.1): napisy, liczby o tej samej wartości, wartości
-// logiczne, nazwy, daty i dane binarne trafiają do osobnych przestrzeni.
+// mapKey gives the comparison key of op:same-key (F&O 17.1.1): strings, numbers with the same value, boolean
+// values, names, dates and binary data go to separate spaces.
 func mapKey(k Atomic) string {
 	switch k.typ.primitive() {
 	case TypeString, TypeAnyURI, TypeUntypedAtomic:
@@ -158,10 +158,10 @@ func mapKey(k Atomic) string {
 	return "t" + strconv.Itoa(int(k.typ.primitive())) + temporalKey(k)
 }
 
-// typedValue zwraca wartość typowaną węzła (XDM 5.15): dla węzłów bez typu ze schematu xs:untypedAtomic,
-// dla komentarza, instrukcji przetwarzania i węzła przestrzeni nazw xs:string.
-// Węzeł z typem od wywołującego (NodeType) daje wartość, którą ten podał; element o zawartości tylko
-// elementowej nie ma wartości typowanej (FOTY0012).
+// typedValue returns the typed value of a node (XDM 5.15): for nodes without a type from a schema xs:untypedAtomic,
+// for a comment, a processing instruction and a namespace node xs:string.
+// A node with a type from the caller (NodeType) gives the value the caller gave; an element with element-only
+// content has no typed value (FOTY0012).
 func typedValue(n *Node) (Sequence, *Error) {
 	switch n.kind {
 	case KindComment, KindProcInst, KindNamespace:
@@ -178,16 +178,16 @@ func typedValue(n *Node) (Sequence, *Error) {
 	return Sequence{UntypedAtomic(n.StringValue())}, nil
 }
 
-// atomize zamienia sekwencję na sekwencję wartości atomowych (XPath 3.1, 2.6.2).
+// atomize turns a sequence into a sequence of atomic values (XPath 3.1, 2.6.2).
 func atomize(s Sequence) (Sequence, *Error) {
 	if len(s) == 1 {
 		if n, ok := s[0].(*Node); ok {
-			// jeden węzeł: jego wartość bez kopii (pojemność obcięta, żeby append jej nie nadpisał)
+			// one node: its value without a copy (capacity cut so that append does not overwrite it)
 			tv, err := typedValue(n)
 			return tv[:len(tv):len(tv)], err
 		}
 	}
-	// szybka ścieżka: same wartości atomowe
+	// fast path: only atomic values
 	plain := true
 	for _, it := range s {
 		if _, ok := it.(Atomic); !ok {
@@ -227,7 +227,7 @@ func atomizeInto(out, s Sequence) (Sequence, *Error) {
 	return out, nil
 }
 
-// ebv liczy efektywną wartość logiczną (XPath 3.1, 2.4.3).
+// ebv computes the effective boolean value (XPath 3.1, 2.4.3).
 func ebv(s Sequence) (bool, *Error) {
 	if len(s) == 0 {
 		return false, nil
@@ -252,7 +252,7 @@ func ebv(s Sequence) (bool, *Error) {
 	return false, xerr("FORG0006", "the value has no effective boolean value")
 }
 
-// itemString zwraca wartość napisową elementu sekwencji (fn:string).
+// itemString returns the string value of an item (fn:string).
 func itemString(it Item) (string, *Error) {
 	switch v := it.(type) {
 	case Atomic:
@@ -263,7 +263,7 @@ func itemString(it Item) (string, *Error) {
 	return "", xerr("FOTY0014", "a function, a map or an array has no string value")
 }
 
-// describe opisuje wartość w komunikacie błędu.
+// describe describes a value in an error message.
 func describe(s Sequence) string {
 	if len(s) == 0 {
 		return "an empty sequence"

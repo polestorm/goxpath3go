@@ -7,15 +7,15 @@ import (
 	"strings"
 )
 
-// maxDigits ogranicza liczbę cyfr xs:integer i xs:decimal (rekomendacja wymaga co najmniej 18). Wartość
-// tymczasowa do ADR o limitach: większy wynik daje FOAR0002, większy zapis FOCA0003 albo FOCA0006.
+// maxDigits bounds the number of digits of xs:integer and xs:decimal (the recommendation requires at least 18).
+// A provisional value until the ADR on limits: a larger result gives FOAR0002, a longer form FOCA0003 or FOCA0006.
 const maxDigits = 4096
 
-// divisionDigits to liczba cyfr po przecinku, do której liczymy iloraz xs:decimal, gdy nie jest skończony
-// (F&O 4.2: zależne od implementacji, co najmniej 18).
+// divisionDigits is the number of digits after the decimal point to which we compute an xs:decimal quotient when
+// it is not finite (F&O 4.2: implementation-dependent, at least 18).
 const divisionDigits = 18
 
-// dec to liczba dziesiętna: c × 10^-scale, scale ≥ 0. Wartości dec nie zmieniamy po utworzeniu.
+// dec is a decimal number: c × 10^-scale, scale ≥ 0. We do not change dec values after creation.
 type dec struct {
 	c     *big.Int
 	scale int32
@@ -57,7 +57,7 @@ func (d dec) rescaled(s int32) *big.Int {
 	return new(big.Int).Mul(d.c, pow10(s-d.scale))
 }
 
-// norm usuwa końcowe zera części ułamkowej.
+// norm removes the trailing zeros of the fractional part.
 func (d dec) norm() dec {
 	if d.scale == 0 {
 		return d
@@ -98,16 +98,16 @@ func (d dec) mul(e dec) dec {
 	return dec{new(big.Int).Mul(d.c, e.c), d.scale + e.scale}.norm()
 }
 
-// div dzieli z dokładnością divisionDigits cyfr po przecinku (albo większą, gdy argumenty mają dłuższą część
-// ułamkową), zaokrąglając ostatnią cyfrę do najbliższej (połówka do parzystej). Dzielnik nie może być zerem.
+// div divides with a precision of divisionDigits digits after the decimal point (or more, when the arguments have a
+// longer fractional part), rounding the last digit to the nearest (half to even). The divisor must not be zero.
 func (d dec) div(e dec) dec {
 	s := max(divisionDigits, d.scale, e.scale)
-	// d/e = (d.c × 10^(s + 3 + e.scale - d.scale)) / e.c × 10^-(s+3): trzy cyfry zapasu do zaokrąglenia
+	// d/e = (d.c × 10^(s + 3 + e.scale - d.scale)) / e.c × 10^-(s+3): three spare digits for rounding
 	num := new(big.Int).Mul(d.c, pow10(s+3+e.scale-d.scale))
 	var rem big.Int
 	num.QuoRem(num, e.c, &rem)
 	if rem.Sign() != 0 && new(big.Int).Rem(num, bigTen).Sign() == 0 {
-		// niezerowa reszta poniżej cyfr zapasu nie może zniknąć: psułaby rozstrzyganie połówki
+		// a non-zero remainder below the spare digits must not vanish: it would break the tie-breaking of a half
 		if num.Sign() < 0 || num.Sign() == 0 && (d.c.Sign() < 0) != (e.c.Sign() < 0) {
 			num.Sub(num, bigOne)
 		} else {
@@ -117,19 +117,19 @@ func (d dec) div(e dec) dec {
 	return dec{num, s + 3}.round(s, roundHalfEven).norm()
 }
 
-// idiv to część całkowita ilorazu (obcięcie w stronę zera).
+// idiv is the integer part of the quotient (truncation toward zero).
 func (d dec) idiv(e dec) *big.Int {
 	s := max(d.scale, e.scale)
 	return new(big.Int).Quo(d.rescaled(s), e.rescaled(s))
 }
 
-// mod to reszta ze znakiem dzielnej (F&O 4.2.6).
+// mod is the remainder with the sign of the dividend (F&O 4.2.6).
 func (d dec) mod(e dec) dec {
 	s := max(d.scale, e.scale)
 	return dec{new(big.Int).Rem(d.rescaled(s), e.rescaled(s)), s}.norm()
 }
 
-// trunc zwraca część całkowitą (w stronę zera).
+// trunc returns the integer part (toward zero).
 func (d dec) trunc() *big.Int {
 	if d.scale == 0 {
 		return d.c
@@ -137,15 +137,15 @@ func (d dec) trunc() *big.Int {
 	return new(big.Int).Quo(d.c, pow10(d.scale))
 }
 
-// Tryby zaokrąglania.
+// Rounding modes.
 const (
-	roundFloor    = iota // w stronę -∞
-	roundCeiling         // w stronę +∞
-	roundHalfUp          // połówka w stronę +∞ (fn:round)
-	roundHalfEven        // połówka do parzystej (fn:round-half-to-even)
+	roundFloor    = iota // toward -∞
+	roundCeiling         // toward +∞
+	roundHalfUp          // half toward +∞ (fn:round)
+	roundHalfEven        // half to even (fn:round-half-to-even)
 )
 
-// round zaokrągla do prec cyfr po przecinku; prec ujemne zaokrągla do dziesiątek, setek itd.
+// round rounds to prec digits after the decimal point; a negative prec rounds to tens, hundreds etc.
 func (d dec) round(prec int32, mode int) dec {
 	if prec >= d.scale {
 		return d
@@ -155,13 +155,13 @@ func (d dec) round(prec int32, mode int) dec {
 	}
 	div := pow10(d.scale - prec)
 	var q, r big.Int
-	q.QuoRem(d.c, div, &r) // obcięcie w stronę zera, r ma znak d
+	q.QuoRem(d.c, div, &r) // truncation toward zero, r has the sign of d
 	if r.Sign() != 0 {
 		neg := d.c.Sign() < 0
 		twice := new(big.Int).Abs(&r)
 		twice.Lsh(twice, 1)
-		half := twice.Cmp(div) // -1 poniżej połowy, 0 połowa, 1 powyżej
-		up := false            // czy zwiększyć wartość bezwzględną
+		half := twice.Cmp(div) // -1 below half, 0 half, 1 above
+		up := false            // whether to increase the absolute value
 		switch mode {
 		case roundFloor:
 			up = neg
@@ -186,7 +186,7 @@ func (d dec) round(prec int32, mode int) dec {
 	return dec{&q, prec}.norm()
 }
 
-// String daje zapis kanoniczny xs:decimal: bez wykładnika, bez końcowych zer, bez kropki dla liczby całkowitej.
+// String gives the canonical form of xs:decimal: no exponent, no trailing zeros, no point for an integer.
 func (d dec) String() string {
 	d = d.norm()
 	if d.scale == 0 {
@@ -208,12 +208,12 @@ func (d dec) float64() float64 {
 	if d.scale == 0 && d.c.IsInt64() {
 		return float64(d.c.Int64())
 	}
-	// zapis dziesiętny i ParseFloat dają poprawne zaokrąglenie do najbliższej
+	// the decimal form and ParseFloat give correct rounding to the nearest
 	f, _ := strconv.ParseFloat(d.String(), 64)
 	return f
 }
 
-// parseDec czyta zapis leksykalny xs:decimal (bez wykładnika); s jest już bez białych znaków na brzegach.
+// parseDec reads the lexical form of xs:decimal (without an exponent); s already has no whitespace at the edges.
 func parseDec(s string) (dec, bool) {
 	t := s
 	if t != "" && (t[0] == '+' || t[0] == '-') {
@@ -252,12 +252,12 @@ func parseDec(s string) (dec, bool) {
 	return dec{c, int32(scale)}.norm(), true
 }
 
-// decFromFloat zamienia skończoną liczbę zmiennoprzecinkową na dokładnie tę samą wartość dziesiętną.
+// decFromFloat converts a finite floating-point number to exactly the same decimal value.
 func decFromFloat(f float64) dec {
 	if f == math.Trunc(f) && math.Abs(f) < 1<<62 {
 		return decFromInt(int64(f))
 	}
-	// f = mant × 2^exp dokładnie
+	// f = mant × 2^exp exactly
 	mant, exp := math.Frexp(f)
 	m := int64(mant * (1 << 53))
 	exp -= 53

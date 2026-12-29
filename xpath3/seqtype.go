@@ -2,18 +2,18 @@ package xpath3
 
 import "strings"
 
-// nodeTest to test węzła: test nazwy w kroku ścieżki albo test rodzaju (XPath 3.1, 2.5.5 i 3.3.2.2).
+// nodeTest is a node test: a name test in a path step or a kind test (XPath 3.1, 2.5.5 and 3.3.2.2).
 type nodeTest struct {
-	// kind: wymagany rodzaj węzła; 0 dla node()
+	// kind: the required node kind; 0 for node()
 	kind Kind
-	// nazwa: anyName pomija porównanie; wildSpace to *:local, wildLocal to prefix:*
+	// name: anyName skips the comparison; wildSpace is *:local, wildLocal is prefix:*
 	anyName              bool
 	wildSpace, wildLocal bool
 	space, local         string
-	// typ w element(n, T) i attribute(n, T); hasType, gdy podany
+	// the type in element(n, T) and attribute(n, T); hasType when given
 	hasType bool
 	typ     Type
-	// docElem: test elementu w document-node(element(...))
+	// docElem: the element test in document-node(element(...))
 	docElem *nodeTest
 }
 
@@ -30,13 +30,13 @@ func (t *nodeTest) matches(n *Node) bool {
 		}
 	}
 	if t.hasType {
-		// bez typu od wywołującego element ma xs:untyped, atrybut xs:untypedAtomic
+		// without a type from the caller an element has xs:untyped, an attribute xs:untypedAtomic
 		if !n.TypeAnnotation().DerivesFrom(t.typ) {
 			return false
 		}
 	}
 	if t.docElem != nil {
-		// dokument z dokładnie jednym elementem wśród dzieci (i bez tekstu), który spełnia test
+		// a document with exactly one element among its children (and no text) that passes the test
 		var el *Node
 		for _, c := range n.children {
 			switch c.kind {
@@ -92,29 +92,29 @@ func (t *nodeTest) String() string {
 	return t.kind.String() + "()"
 }
 
-// Rodzaje typów elementu sekwencji.
+// Kinds of item types.
 type itemKind uint8
 
 const (
 	ikItem itemKind = iota // item()
 	ikAtomic
 	ikNode
-	ikFunction // function(*) albo function(T, …) as R
-	ikMap      // map(*) albo map(K, V)
-	ikArray    // array(*) albo array(T)
+	ikFunction // function(*) or function(T, …) as R
+	ikMap      // map(*) or map(K, V)
+	ikArray    // array(*) or array(T)
 )
 
-// seqType to typ sekwencji (XPath 3.1, 2.5.4).
+// seqType is a sequence type (XPath 3.1, 2.5.4).
 type seqType struct {
 	kind itemKind
-	// occ: 0 dokładnie jeden, '?', '*', '+'; 'e' to empty-sequence()
+	// occ: 0 exactly one, '?', '*', '+'; 'e' is empty-sequence()
 	occ    byte
 	atomic Type
 	node   *nodeTest
 	// any: function(*), map(*), array(*)
 	any    bool
 	params []seqType // function(T, …)
-	ret    *seqType  // function(…) as R; typ wartości mapy; typ elementu tablicy
+	ret    *seqType  // function(…) as R; the value type of a map; the member type of an array
 }
 
 var (
@@ -166,7 +166,7 @@ func (t *seqType) String() string {
 	return s
 }
 
-// matchesItem: element sekwencji należy do typu elementu (bez wskaźnika liczności).
+// matchesItem: the item belongs to the item type (without the occurrence indicator).
 func (t *seqType) matchesItem(it Item) bool {
 	switch t.kind {
 	case ikItem:
@@ -186,7 +186,7 @@ func (t *seqType) matchesItem(it Item) bool {
 			if len(f.params) != len(t.params) {
 				return false
 			}
-			// parametry kontrawariantnie, wynik kowariantnie (XPath 3.1, 2.5.6.2)
+			// parameters contravariantly, the result covariantly (XPath 3.1, 2.5.6.2)
 			for i := range t.params {
 				if !subtype(&t.params[i], &f.params[i]) {
 					return false
@@ -197,11 +197,11 @@ func (t *seqType) matchesItem(it Item) bool {
 			if t.any {
 				return true
 			}
-			// mapa jest funkcją function(xs:anyAtomicType) as V?
+			// a map is a function function(xs:anyAtomicType) as V?
 			if len(t.params) != 1 || !subtype(&t.params[0], &seqType{kind: ikAtomic, atomic: TypeAnyAtomic}) {
 				return false
 			}
-			// brak klucza daje pustą sekwencję, więc typ wyniku musi ją dopuszczać
+			// a missing key gives the empty sequence, so the result type must allow it
 			return occBits(t.ret.occ)&1 != 0 && f.valuesMatch(t.ret, true)
 		case *Array:
 			if t.any {
@@ -234,7 +234,7 @@ func (t *seqType) matchesItem(it Item) bool {
 	return false
 }
 
-// matches: sekwencja należy do typu sekwencji.
+// matches: the sequence belongs to the sequence type.
 func (t *seqType) matches(s Sequence) bool {
 	if t.occ == 'e' {
 		return len(s) == 0
@@ -260,7 +260,7 @@ func (t *seqType) matches(s Sequence) bool {
 	return true
 }
 
-// occurs: zbiór liczności dopuszczanych przez wskaźnik jako bity: 1 pusta, 2 jeden, 4 wiele.
+// occurs: the set of occurrences allowed by the indicator as bits: 1 empty, 2 one, 4 many.
 func occBits(occ byte) int {
 	switch occ {
 	case 'e':
@@ -275,10 +275,10 @@ func occBits(occ byte) int {
 	return 2
 }
 
-// subtype: każdy element typu a należy do typu b (XPath 3.1, 2.5.6).
+// subtype: every item of type a belongs to type b (XPath 3.1, 2.5.6).
 func subtype(a, b *seqType) bool {
 	if a.kind == ikAtomic && a.atomic == typeError && a.occ != 0 && a.occ != '+' {
-		// xs:error nie ma wartości, więc xs:error? i xs:error* to pusta sekwencja
+		// xs:error has no values, so xs:error? and xs:error* are the empty sequence
 		a = &seqType{occ: 'e'}
 	}
 	ab, bb := occBits(a.occ), occBits(b.occ)
@@ -327,7 +327,7 @@ func itemSubtype(a, b *seqType) bool {
 			if len(b.params) != 1 || !subtype(&b.params[0], &seqType{kind: ikAtomic, atomic: TypeAnyAtomic}) {
 				return false
 			}
-			// map(K, V) jest function(xs:anyAtomicType) as V?
+			// map(K, V) is function(xs:anyAtomicType) as V?
 			v := seqType{kind: ikItem, occ: '*'}
 			if !a.any {
 				v = *a.ret
@@ -398,7 +398,7 @@ func nodeTestSubtype(a, b *nodeTest) bool {
 		if a.hasType {
 			at = a.typ
 		}
-		// a bez typu dopuszcza każdy typ; wystarczy, że adnotacja węzłów bez schematu pasuje do b
+		// a without a type allows any type; it is enough that the annotation of nodes without a schema matches b
 		if !a.hasType && !ann.DerivesFrom(b.typ) || a.hasType && !at.DerivesFrom(b.typ) {
 			return false
 		}

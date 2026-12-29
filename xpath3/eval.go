@@ -21,7 +21,7 @@ const (
 	DefaultMaxCallDepth = 512
 )
 
-// dynamic to część kontekstu dynamicznego wspólna dla całego obliczenia.
+// dynamic is the part of the dynamic context shared by the whole evaluation.
 type dynamic struct {
 	// counters: counters and limits; shared by evaluations with one Budget and by evaluations nested
 	// through Call.Evaluate (ADR 0013)
@@ -31,14 +31,14 @@ type dynamic struct {
 	ctx context.Context
 	// opts: the part of EvalOptions needed during evaluation (no heap copy of the whole options)
 	opts dynOpts
-	// now: bieżąca chwila (fn:current-dateTime); tz: strefa domyślna w minutach
+	// now: the current time (fn:current-dateTime); tz: the default time zone in minutes
 	now time.Time
 	tz  int
-	// docs: dokumenty już pobrane przez fn:doc (ten sam URI daje ten sam dokument)
+	// docs: documents already loaded by fn:doc (the same URI gives the same document)
 	docs map[string]*Document
-	// regexes: wyrażenia regularne skompilowane w tym obliczeniu (klucz: flagi, znak zerowy, wzorzec)
+	// regexes: regular expressions compiled in this evaluation (key: flags, zero character, pattern)
 	regexes map[string]compiledRegex
-	// texts: zasoby tekstowe już odczytane (klucz: URI i kodowanie)
+	// texts: text resources already read (key: URI and encoding)
 	texts map[string]textResult
 }
 
@@ -82,23 +82,23 @@ func newCounters(opts *EvalOptions) counters {
 	}
 }
 
-// evalCtx to kontekst dynamiczny jednego wyrażenia: ramka zmiennych i fokus.
+// evalCtx is the dynamic context of one expression: the variable frame and the focus.
 type evalCtx struct {
 	d    *dynamic
 	vars []Sequence
-	// item: element kontekstu; nil, gdy go nie ma
+	// item: the context item; nil when there is none
 	item      Item
 	pos, size int
 }
 
-// step dolicza pracę i co jakiś czas sprawdza limit kroków i anulowanie.
+// step adds work and from time to time checks the step limit and cancellation.
 func (c *evalCtx) step(n int) error {
 	d := c.d
 	d.steps += n
 	if d.steps < d.nextCheck {
 		return nil
 	}
-	// następne sprawdzenie za 4096 kroków, ale nie dalej niż tuż za limitem
+	// the next check in 4096 steps, but not further than just past the limit
 	d.nextCheck = min(d.steps+4096, max(d.maxSteps, d.steps)+1)
 	if d.steps > d.maxSteps {
 		return ownErr(CodeLimitSteps, "the evaluation took more than "+strconv.Itoa(d.maxSteps)+" steps")
@@ -111,17 +111,17 @@ func (c *evalCtx) step(n int) error {
 	return nil
 }
 
-// Koszt tekstu (ADR 0008): krok obejmuje też tekst, który obliczenie czyta albo buduje. Bez tego funkcja
-// napisowa na napisie długości limitu kosztowałaby jeden krok, a limit kroków nie ograniczałby czasu.
+// Cost of text (ADR 0008): a step also covers the text that the evaluation reads or builds. Without this a string
+// function on a string of the limit's length would cost one step, and the step limit would not bound the time.
 const (
-	// textBytesPerStep: tyle bajtów napisu liczy się jako jeden krok.
+	// textBytesPerStep: this many bytes of a string count as one step.
 	textBytesPerStep = 8
-	// itemsPerStep: w sekwencji dłuższej niż itemsPerStep tyle elementów liczy się jako jeden krok; opłaca
-	// samo przejrzenie sekwencji przez chargeText.
+	// itemsPerStep: in a sequence longer than itemsPerStep, this many items count as one step; it pays for
+	// the mere scan of the sequence by chargeText.
 	itemsPerStep = 64
 )
 
-// chargeText dolicza kroki za tekst wartości atomowych sekwencji.
+// chargeText adds steps for the text of the atomic values of a sequence.
 func (c *evalCtx) chargeText(s Sequence) error {
 	n := 0
 	if len(s) > itemsPerStep {
@@ -138,7 +138,7 @@ func (c *evalCtx) chargeText(s Sequence) error {
 	return c.step(n)
 }
 
-// chargeBytes dolicza kroki za n bajtów tekstu.
+// chargeBytes adds steps for n bytes of text.
 func (c *evalCtx) chargeBytes(n int) error {
 	if n < textBytesPerStep {
 		return nil
@@ -146,28 +146,28 @@ func (c *evalCtx) chargeBytes(n int) error {
 	return c.step(n / textBytesPerStep)
 }
 
-// Oszacowanie pamięci (ADR 0011). Liczby to bajty na 64-bitowej architekturze, zaokrąglone w górę; licznik
-// jest sumą, nie stanem sterty, więc wynik nie zależy od odśmiecania i jest ten sam przy każdym przebiegu.
+// Memory estimate (ADR 0011). The numbers are bytes on a 64-bit architecture, rounded up; the counter
+// is a sum, not the heap state, so the result does not depend on garbage collection and is the same on every run.
 const (
-	// memSlot: miejsce w sekwencji (interfejs)
+	// memSlot: a slot in a sequence (an interface)
 	memSlot = 16
-	// memItem: miejsce w sekwencji z wartością atomową (Atomic w interfejsie zajmuje 80 bajtów)
+	// memItem: a slot in a sequence with an atomic value (Atomic in an interface takes 80 bytes)
 	memItem = 96
-	// memValue: mapa albo tablica bez wpisów
+	// memValue: a map or an array without entries
 	memValue = 64
-	// memEntry: wpis mapy (klucz, wartość, wpis indeksu)
+	// memEntry: a map entry (key, value, index entry)
 	memEntry = 160
-	// memMember: element tablicy (nagłówek sekwencji)
+	// memMember: an array member (a sequence header)
 	memMember = 24
-	// memNode: węzeł dokumentu zbudowanego w obliczeniu, z krótkim tekstem
+	// memNode: a node of a document built in the evaluation, with a short text
 	memNode = 256
 )
 
-// chargeMem dolicza n bajtów do oszacowania pamięci obliczenia.
+// chargeMem adds n bytes to the memory estimate of the evaluation.
 func (c *evalCtx) chargeMem(n int64) error {
 	d := c.d
 	if d.maxMemory == math.MaxInt64 {
-		// bez limitu pamięci nie liczymy (koszt liczenia: ok. 3% czasu oceny)
+		// without a memory limit we do not count (cost of counting: about 3% of evaluation time)
 		return nil
 	}
 	d.mem += n
@@ -181,8 +181,8 @@ func memoryError(max int64) error {
 	return ownErr(CodeLimitMemory, "the values of the evaluation take more than "+strconv.FormatInt(max, 10)+" bytes")
 }
 
-// checkMem sprawdza, czy n bajtów zmieści się w reszcie limitu pamięci, nie doliczając ich: wartość
-// budowana w funkcji biblioteki dolicza się potem jako jej wynik.
+// checkMem checks whether n bytes fit in the rest of the memory limit, without adding them: a value
+// built in a library function is added later as its result.
 func (c *evalCtx) checkMem(n int64) error {
 	if c.d.mem+n > c.d.maxMemory {
 		return memoryError(c.d.maxMemory)
@@ -190,8 +190,8 @@ func (c *evalCtx) checkMem(n int64) error {
 	return nil
 }
 
-// chargeItems dolicza miejsca sekwencji: wartość atomowa liczy się z miejscem, węzeł, funkcja, mapa
-// i tablica tylko miejscem (mapy, tablice i dokumenty dolicza miejsce, które je buduje).
+// chargeItems adds the slots of a sequence: an atomic value counts with its slot, a node, function, map
+// and array only with the slot (maps, arrays and documents are added by the place that builds them).
 func (c *evalCtx) chargeItems(s Sequence) error {
 	if c.d.maxMemory == math.MaxInt64 {
 		return nil
@@ -210,7 +210,7 @@ func (c *evalCtx) chargeItems(s Sequence) error {
 	return c.chargeMem(n)
 }
 
-// chargeResult dolicza wynik funkcji biblioteki: miejsca i tekst wartości atomowych.
+// chargeResult adds the result of a library function: the slots and the text of atomic values.
 func (c *evalCtx) chargeResult(s Sequence) error {
 	if c.d.maxMemory == math.MaxInt64 {
 		return nil
@@ -229,7 +229,7 @@ func (c *evalCtx) chargeResult(s Sequence) error {
 	return c.chargeItems(s)
 }
 
-// chargeAtom dolicza jedną nową wartość atomową tak jak chargeText i chargeResult jednoelementowej sekwencji.
+// chargeAtom adds one new atomic value the same way as chargeText and chargeResult of a one-item sequence.
 func (c *evalCtx) chargeAtom(a Atomic) error {
 	if err := c.chargeBytes(len(a.s)); err != nil {
 		return err
@@ -245,11 +245,11 @@ func (c *evalCtx) chargeAtom(a Atomic) error {
 	return c.chargeMem(memItem)
 }
 
-// chargeMap dolicza mapę z n wpisami, chargeArray tablicę z n elementami.
+// chargeMap adds a map with n entries, chargeArray an array with n members.
 func (c *evalCtx) chargeMap(n int) error   { return c.chargeMem(memValue + int64(n)*memEntry) }
 func (c *evalCtx) chargeArray(n int) error { return c.chargeMem(memValue + int64(n)*memMember) }
 
-// add dopisuje v do out, sprawdza długość i dolicza pamięć dopisanych elementów.
+// add appends v to out, checks the length and adds the memory of the appended items.
 func (c *evalCtx) add(out, v Sequence) (Sequence, error) {
 	out = append(out, v...)
 	if err := c.checkLen(len(out)); err != nil {
@@ -258,9 +258,9 @@ func (c *evalCtx) add(out, v Sequence) (Sequence, error) {
 	return out, c.chargeItems(v)
 }
 
-// nodeLimit to limit węzłów dokumentu, który buduje obliczenie (parse-xml, json-to-xml, analyze-string):
-// domyślny limit węzłów albo mniej, jeśli tyle węzłów nie zmieściłoby się w reszcie limitu pamięci; byMemory
-// mówi, że decyduje pamięć.
+// nodeLimit is the node limit of a document built by the evaluation (parse-xml, json-to-xml, analyze-string):
+// the default node limit or less, if that many nodes would not fit in the rest of the memory limit; byMemory
+// says that memory decides.
 func (c *evalCtx) nodeLimit() (n int, byMemory bool) {
 	left := (c.d.maxMemory - c.d.mem) / memNode
 	if left < DefaultMaxNodes {
@@ -269,7 +269,7 @@ func (c *evalCtx) nodeLimit() (n int, byMemory bool) {
 	return DefaultMaxNodes, false
 }
 
-// nodesByMemory zamienia błąd limitu węzłów w błąd limitu pamięci, gdy limit węzłów wyznaczyła pamięć.
+// nodesByMemory turns a node limit error into a memory limit error when the node limit was set by memory.
 func (c *evalCtx) nodesByMemory(err error, byMemory bool) error {
 	if e, ok := err.(*Error); ok && byMemory && e.Code == CodeLimitNodes && e.Space == "" {
 		return memoryError(c.d.maxMemory)
@@ -277,14 +277,14 @@ func (c *evalCtx) nodesByMemory(err error, byMemory bool) error {
 	return err
 }
 
-// chargeDocument dolicza dokument zbudowany w obliczeniu.
+// chargeDocument adds a document built in the evaluation.
 func (c *evalCtx) chargeDocument(d *Document) error { return c.chargeMem(int64(d.count) * memNode) }
 
 func (c *evalCtx) checkLen(n int) error {
 	if n > c.d.maxSequence {
 		return ownErr(CodeLimitSequence, "a sequence is longer than "+strconv.Itoa(c.d.maxSequence)+" items")
 	}
-	// sekwencja w budowie: jej miejsca muszą zmieścić się w reszcie limitu pamięci
+	// a sequence being built: its slots must fit in the rest of the memory limit
 	return c.checkMem(int64(n) * memSlot)
 }
 
@@ -295,7 +295,7 @@ func (c *evalCtx) checkString(n int) error {
 	return nil
 }
 
-// focus zwraca kontekst z nowym fokusem i tą samą ramką.
+// focus returns a context with a new focus and the same frame.
 func (c *evalCtx) focus(item Item, pos, size int) evalCtx {
 	return evalCtx{d: c.d, vars: c.vars, item: item, pos: pos, size: size}
 }
@@ -318,7 +318,7 @@ func (c *evalCtx) contextNode() (*Node, error) {
 	return n, nil
 }
 
-// Węzły drzewa wyrażenia.
+// Nodes of the expression tree.
 
 type seqExpr struct{ items []expr }
 
@@ -474,8 +474,8 @@ func evalBool(c *evalCtx, e expr) (bool, error) {
 	return b, nil
 }
 
-// boolExpr: wyrażenie, którego wynik to zawsze jedna wartość logiczna (albo pusta sekwencja, czyli fałsz
-// w efektywnej wartości logicznej); evalBool daje ją bez budowania sekwencji (XP-017).
+// boolExpr: an expression whose result is always one boolean value (or the empty sequence, that is false
+// in the effective boolean value); evalBool gives it without building a sequence (XP-017).
 type boolExpr interface {
 	evalBool(c *evalCtx) (bool, error)
 }
@@ -501,7 +501,7 @@ func (e *logicExpr) evalBool(c *evalCtx) (bool, error) {
 	return evalBool(c, e.r)
 }
 
-// evalAtomized oblicza wyrażenie i atomizuje wynik.
+// evalAtomized evaluates the expression and atomizes the result.
 func evalAtomized(c *evalCtx, e expr) (Sequence, error) {
 	v, err := e.eval(c)
 	if err != nil {
@@ -510,14 +510,14 @@ func evalAtomized(c *evalCtx, e expr) (Sequence, error) {
 	return atomizeCharged(c, v)
 }
 
-// atomizeCharged atomizuje v i dolicza kroki oraz pamięć nowych wartości.
+// atomizeCharged atomizes v and adds the steps and memory of the new values.
 func atomizeCharged(c *evalCtx, v Sequence) (Sequence, error) {
 	a, xe := atomize(v)
 	if xe != nil {
 		return nil, xe
 	}
 	if len(a) > 0 && &a[0] != &v[0] {
-		// atomizacja węzłów (albo tablic) zbudowała nowe napisy
+		// atomizing nodes (or arrays) built new strings
 		if err := c.chargeText(a); err != nil {
 			return nil, err
 		}
@@ -528,7 +528,7 @@ func atomizeCharged(c *evalCtx, v Sequence) (Sequence, error) {
 	return a, nil
 }
 
-// evalOptional oblicza wyrażenie, atomizuje i wymaga najwyżej jednej wartości.
+// evalOptional evaluates the expression, atomizes and requires at most one value.
 func evalOptional(c *evalCtx, e expr, what string) (Atomic, bool, error) {
 	v, err := evalAtomized(c, e)
 	if err != nil {
@@ -603,18 +603,18 @@ func (e *generalCmp) evalBool(c *evalCtx) (bool, error) {
 	return false, nil
 }
 
-// cmpOperand oblicza i atomizuje operand porównania ogólnego. Pojedynczy węzeł bez adnotacji typu daje jedną
-// wartość w *one (wtedy single), bez budowania sekwencji; kroki i pamięć liczą się tak samo jak w evalAtomized.
+// cmpOperand evaluates and atomizes an operand of a general comparison. A single node without a type annotation
+// gives one value in *one (then single), without building a sequence; steps and memory count as in evalAtomized.
 func cmpOperand(c *evalCtx, x expr, one *Atomic) (s Sequence, single bool, err error) {
 	if st, ok := x.(*stepExpr); ok && st.axis == axisAttribute && len(st.preds) == 0 {
-		// @name: atrybut wprost z węzła kontekstu, bez sekwencji z wyniku kroku
+		// @name: the attribute directly from the context node, without a sequence from the step result
 		if n, ok := c.item.(*Node); ok {
 			a, found, err := c.oneAttribute(n, &st.test)
 			switch {
 			case err != nil:
 				return nil, false, err
 			case !found:
-				// dwa i więcej atrybutów (test z symbolem wieloznacznym): zwykła droga
+				// two or more attributes (a test with a wildcard): the usual path
 			case a == nil:
 				return nil, false, nil
 			case a.nodeType() == nil:
@@ -772,7 +772,7 @@ func (e *rangeExpr) eval(c *evalCtx) (Sequence, error) {
 		return nil, nil
 	}
 	if lo.big != nil || hi.big != nil {
-		// granice poza int64: liczymy na dużych liczbach, długość sekwencji i tak jest ograniczona
+		// bounds outside int64: we compute on big numbers, the sequence length is bounded anyway
 		diff := new(big.Int).Sub(hi.bigInt(), lo.bigInt())
 		if !diff.IsInt64() || diff.Int64() >= int64(c.d.maxSequence) {
 			return nil, c.checkLen(c.d.maxSequence + 1)
@@ -857,7 +857,7 @@ func (e *unaryExpr) eval(c *evalCtx) (Sequence, error) {
 	return Sequence{negate(a)}, nil
 }
 
-// promoteBase zamienia typ pochodny liczby na typ podstawowy wyniku działań (xs:integer, xs:decimal, …).
+// promoteBase turns a derived numeric type into the base type of an operation result (xs:integer, xs:decimal, …).
 func promoteBase(a Atomic) Atomic {
 	switch {
 	case a.typ.isInteger():
@@ -983,8 +983,8 @@ type castExpr struct {
 	optional bool
 	castable bool
 	ns       nsLookup
-	// literalOnly: tryb XPath 2.0, cel xs:QName, operand nie jest literałem napisowym: wartość napisowa
-	// albo xs:untypedAtomic nie daje się rzutować
+	// literalOnly: XPath 2.0 mode, target xs:QName, the operand is not a string literal: a string value
+	// or xs:untypedAtomic cannot be cast
 	literalOnly bool
 }
 
@@ -1019,7 +1019,7 @@ func (e *castExpr) eval(c *evalCtx) (Sequence, error) {
 	return out, nil
 }
 
-// castSequence rzutuje zatomizowaną sekwencję na typ prosty: atomowy, unię xs:numeric albo typ listowy.
+// castSequence casts an atomized sequence to a simple type: atomic, the xs:numeric union or a list type.
 func castSequence(v Sequence, t Type, optional bool, ns nsLookup) (Sequence, *Error) {
 	switch len(v) {
 	case 0:
@@ -1111,7 +1111,7 @@ func (e *pathExpr) eval(c *evalCtx) (Sequence, error) {
 			return v, err
 		}
 		if _, ok := e.r.(*stepExpr); ok {
-			return v, nil // krok osi z jednego węzła: już w kolejności dokumentu, bez powtórzeń
+			return v, nil // an axis step from one node: already in document order, without duplicates
 		}
 		return pathResult(v)
 	}
@@ -1135,8 +1135,8 @@ func (e *pathExpr) eval(c *evalCtx) (Sequence, error) {
 	return pathResult(out)
 }
 
-// pathResult: wynik ostatniego kroku to albo same węzły (kolejność dokumentu, bez powtórzeń), albo same
-// wartości niebędące węzłami (kolejność obliczenia).
+// pathResult: the result of the last step is either only nodes (document order, without duplicates), or only
+// values that are not nodes (evaluation order).
 func pathResult(v Sequence) (Sequence, error) {
 	nodes := 0
 	for _, it := range v {
@@ -1168,7 +1168,7 @@ func (e *filterExpr) eval(c *evalCtx) (Sequence, error) {
 	return filter(c, v, e.pred)
 }
 
-// filter stosuje predykat do sekwencji; pozycje liczone od 1 w kolejności sekwencji.
+// filter applies a predicate to a sequence; positions counted from 1 in sequence order.
 func filter(c *evalCtx, v Sequence, pred expr) (Sequence, error) {
 	var lit Sequence
 	switch x := pred.(type) {
@@ -1178,7 +1178,7 @@ func filter(c *evalCtx, v Sequence, pred expr) (Sequence, error) {
 		lit = x.v
 	}
 	if len(lit) == 1 {
-		// stała liczbowa: wybór pozycji bez obliczania predykatu dla każdego elementu
+		// a numeric constant: choosing the position without evaluating the predicate for each item
 		if a, ok := lit[0].(Atomic); ok && a.typ.isNumeric() {
 			f := a.Float64()
 			if f >= 1 && f <= float64(len(v)) && f == math.Trunc(f) {
@@ -1189,15 +1189,15 @@ func filter(c *evalCtx, v Sequence, pred expr) (Sequence, error) {
 	}
 	if call, ok := pred.(*callExpr); ok && len(call.args) == 0 && call.f.name.Space == NamespaceFn &&
 		call.f.name.Local == "last" {
-		// [last()]: ostatni element (XP-015)
+		// [last()]: the last item (XP-015)
 		if len(v) == 0 {
 			return nil, nil
 		}
 		return v[len(v)-1 : len(v) : len(v)], nil
 	}
 	var out Sequence
-	// jeden kontekst na cały filtr: kopia przy każdym elemencie uciekałaby na stertę (funkcja zależna od
-	// fokusu zapamiętuje jego kopię, nie wskaźnik)
+	// one context for the whole filter: a copy for each item would escape to the heap (a function dependent on the
+	// focus keeps a copy of it, not a pointer)
 	var fc evalCtx
 	if b, ok := pred.(boolExpr); ok {
 		for i, it := range v {
@@ -1235,7 +1235,7 @@ func filter(c *evalCtx, v Sequence, pred expr) (Sequence, error) {
 	return out, nil
 }
 
-// predicateTruth: liczba jako wynik predykatu znaczy „pozycja równa tej liczbie”, reszta to wartość logiczna.
+// predicateTruth: a number as the predicate result means "the position equal to this number", the rest is a boolean.
 func predicateTruth(r Sequence, pos int) (bool, *Error) {
 	if len(r) == 1 {
 		if a, ok := r[0].(Atomic); ok && a.typ.isNumeric() {
@@ -1248,7 +1248,7 @@ func predicateTruth(r Sequence, pos int) (bool, *Error) {
 	return ebv(r)
 }
 
-// Osie.
+// Axes.
 type axis uint8
 
 const (
@@ -1296,7 +1296,7 @@ func (e *stepExpr) eval(c *evalCtx) (Sequence, error) {
 		return nil, err
 	}
 	out := w.out
-	// predykaty liczą pozycje w kolejności osi
+	// predicates count positions in axis order
 	for _, pred := range e.preds {
 		v, err := filter(c, out, pred)
 		if err != nil {
@@ -1315,9 +1315,9 @@ func (e *stepExpr) eval(c *evalCtx) (Sequence, error) {
 	return out, nil
 }
 
-// oneAttribute przechodzi oś atrybutów n jak stepExpr.eval i daje jej wynik, gdy ma najwyżej jeden węzeł
-// (found; a == nil dla pustego); kroki i pamięć liczy tak samo. Przy dwóch i więcej węzłach found jest fałszem
-// i nic nie jest doliczone.
+// oneAttribute walks the attribute axis of n like stepExpr.eval and gives its result when it has at most one node
+// (found; a == nil for none); it counts steps and memory the same way. With two or more nodes found is false
+// and nothing is added.
 func (c *evalCtx) oneAttribute(n *Node, test *nodeTest) (a *Node, found bool, err error) {
 	visited := 0
 	if test.kind == KindAttribute || test.kind == 0 {
@@ -1343,7 +1343,7 @@ func (c *evalCtx) oneAttribute(n *Node, test *nodeTest) (a *Node, found bool, er
 	return a, true, c.chargeMem(memSlot)
 }
 
-// walker zbiera węzły osi spełniające test, w kolejności osi.
+// walker collects the nodes of an axis that pass the test, in axis order.
 type walker struct {
 	test    *nodeTest
 	out     Sequence
@@ -1366,7 +1366,7 @@ func (w *walker) descendants(n *Node) {
 	}
 }
 
-// reverseSubtree dodaje poddrzewo w odwrotnej kolejności dokumentu: potomkowie od końca, potem sam węzeł.
+// reverseSubtree adds a subtree in reverse document order: the descendants from the end, then the node itself.
 func (w *walker) reverseSubtree(n *Node) {
 	for i := len(n.children) - 1; i >= 0; i-- {
 		w.reverseSubtree(n.children[i])
@@ -1421,7 +1421,7 @@ func (w *walker) walk(n *Node, ax axis) {
 	case axisFollowing:
 		cur := n
 		if n.kind == KindAttribute || n.kind == KindNamespace {
-			// dzieci elementu są po jego atrybutach i nie są ich potomkami
+			// the children of an element come after its attributes and are not their descendants
 			cur = n.parent
 			if cur == nil {
 				return

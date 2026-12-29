@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// Katalog zestawu QT3: te same typy i ten sam filtr zależności co w tools/qt3run (narzędzia są osobnymi
-// modułami, więc kod jest skopiowany, nie importowany). Katalogów drivers/ i tools/ zestawu nie czytamy.
+// Catalog of the QT3 suite: the same types and the same dependency filter as in tools/qt3run (the tools are separate
+// modules, so the code is copied, not imported). We do not read the drivers/ and tools/ directories of the suite.
 
 type dependency struct {
 	Type      string `xml:"type,attr"`
@@ -45,11 +45,11 @@ type environment struct {
 	Formats     []struct{} `xml:"decimal-format"`
 	Collations  []struct{} `xml:"collation"`
 	ContextItem []struct{} `xml:"context-item"`
-	// dir: katalog pliku, w którym środowisko jest zapisane (ścieżki plików są względem niego)
+	// dir: the directory of the file the environment is defined in (file paths are relative to it)
 	dir string
 }
 
-// assertion to jeden węzeł drzewa pod <result>.
+// assertion is one node of the tree under <result>.
 type assertion struct {
 	XMLName  xml.Name
 	Code     string      `xml:"code,attr"`
@@ -109,7 +109,7 @@ func unmarshal(data []byte, v any) error {
 	return d.Decode(v)
 }
 
-// Cechy zestawu, które ma goxpath3go; przypadek wymagający innej cechy nie jest wybierany (jak w qt3run).
+// Features of the suite that goxpath3go has; a test case requiring another feature is not selected (as in qt3run).
 var supported = map[string]bool{
 	"higherOrderFunctions":            true,
 	"namespace-axis":                  true,
@@ -119,7 +119,7 @@ var supported = map[string]bool{
 	"serialization":                   true,
 }
 
-// applies mówi, czy zależności pozwalają uruchomić przypadek; reason podaje, dlaczego nie (kopia z qt3run).
+// applies reports whether the dependencies allow running the test case; reason says why not (copied from qt3run).
 func applies(set, tc []dependency) (ok bool, reason string) {
 	var specs []string
 	for _, d := range tc {
@@ -189,18 +189,18 @@ func applies(set, tc []dependency) (ok bool, reason string) {
 	return true, ""
 }
 
-// qt3Case to wybrany przypadek w postaci, którą dostaje każdy kandydat.
+// qt3Case is a selected test case in the form every candidate gets.
 type qt3Case struct {
 	Set, Name string
 	Expr      string
-	Doc       string            // plik dokumentu kontekstu (ścieżka w systemie plików) albo ""
-	NS        map[string]string // przestrzenie nazw środowiska
+	Doc       string            // file of the context document (file system path) or ""
+	NS        map[string]string // namespaces of the environment
 	Assert    assertion
 }
 
-// Asercje, które sprawdzamy tak samo u każdego kandydata. Pozostałe (assert, assert-xml, assert-permutation,
-// assert-serialization-error, serialization-matches) wymagają zmiennej $result albo serializacji, których
-// nie każdy kandydat ma: przypadek z taką asercją nie jest wybierany.
+// Assertions we check the same way for every candidate. The others (assert, assert-xml, assert-permutation,
+// assert-serialization-error, serialization-matches) need the $result variable or serialization, which not
+// every candidate has: a test case with such an assertion is not selected.
 var checkable = map[string]bool{
 	"all-of": true, "any-of": true, "not": true, "assert-true": true, "assert-false": true, "assert-empty": true,
 	"assert-count": true, "assert-string-value": true, "assert-eq": true, "assert-deep-eq": true,
@@ -219,7 +219,7 @@ func assertionCheckable(a *assertion) bool {
 	return true
 }
 
-// environmentFair mówi, czy środowisko da się podać każdemu kandydatowi; reason podaje, dlaczego nie.
+// environmentFair reports whether the environment can be given to every candidate; reason says why not.
 func environmentFair(env *environment) (ok bool, reason string) {
 	switch {
 	case len(env.Params) > 0:
@@ -259,13 +259,13 @@ func environmentFair(env *environment) (ok bool, reason string) {
 
 type selection struct {
 	cases    []qt3Case
-	total    int            // przypadki w katalogu
-	rejected map[string]int // powód -> liczba
-	commit   string         // commit zestawu z manifestu
+	total    int            // test cases in the catalog
+	rejected map[string]int // reason -> count
+	commit   string         // commit of the suite from the manifest
 }
 
-// selectCases czyta katalog i wybiera przypadki: filtr zależności z qt3run oraz to, co da się uczciwie podać
-// każdemu kandydatowi.
+// selectCases reads the catalog and selects test cases: the dependency filter of qt3run and what can fairly be
+// given to every candidate.
 func selectCases(root string) (*selection, error) {
 	file := func(p string) string { return filepath.Join(root, "suite", filepath.FromSlash(p)) }
 	data, err := os.ReadFile(file("catalog.xml"))
@@ -282,7 +282,7 @@ func selectCases(root string) (*selection, error) {
 	}
 	sel := &selection{rejected: map[string]int{}, commit: manifestCommit(root)}
 	reject := func(reason string) {
-		// powody z wartościami (cecha, wersja) sprowadzamy do rodzaju, żeby nagłówek był krótki
+		// reasons with values (feature, version) are reduced to their kind, so that the header stays short
 		if strings.HasPrefix(reason, "environment: ") || strings.HasPrefix(reason, "assertion") {
 			sel.rejected[reason]++
 		} else {
@@ -356,7 +356,7 @@ func selectCases(root string) (*selection, error) {
 	return sel, nil
 }
 
-// manifestCommit czyta commit zestawu z drugiego wiersza testdata/qt3/manifest.tsv.
+// manifestCommit reads the commit of the suite from the second line of testdata/qt3/manifest.tsv.
 func manifestCommit(root string) string {
 	b, err := os.ReadFile(filepath.Join(root, "manifest.tsv"))
 	if err != nil {

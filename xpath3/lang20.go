@@ -1,12 +1,12 @@
 package xpath3
 
-// Tryb XPath 2.0 (CompileOptions.Language, ADR 0007): tablica funkcji F&O 2.0 i sprawdzenie podzbioru dla
-// alternatyw typu XSD 1.1.
+// XPath 2.0 mode (CompileOptions.Language, ADR 0007): the table of F&O 2.0 functions and the subset check for
+// XSD 1.1 type alternatives.
 
-// arities20: funkcje przestrzeni fn z rekomendacji „XQuery 1.0 and XPath 2.0 Functions and Operators (Second
-// Edition)" z 14 grudnia 2010 r. z dopuszczalnymi liczbami argumentów, spisane z sygnatur w jej tekście.
-// fn:concat (co najmniej dwa argumenty) jest obsłużone osobno. fn:id z zerem argumentów, które wyszło
-// z automatycznego odczytu, nie istnieje w rekomendacji i tu go nie ma.
+// arities20: the functions of the fn namespace from the recommendation "XQuery 1.0 and XPath 2.0 Functions and Operators (Second
+// Edition)" of 14 December 2010 with the allowed numbers of arguments, taken from the signatures in its text.
+// fn:concat (at least two arguments) is handled separately. fn:id with zero arguments, which came out
+// of the automatic extraction, does not exist in the recommendation and is not here.
 var arities20 = map[string][]int{
 	"QName":                       {2},
 	"abs":                         {1},
@@ -126,7 +126,7 @@ type funcKey20 struct {
 	arity int
 }
 
-// functions20: arities20 jako zbiór par (nazwa, liczba argumentów).
+// functions20: arities20 as a set of pairs (name, number of arguments).
 var functions20 = func() map[funcKey20]bool {
 	m := map[funcKey20]bool{}
 	for name, arities := range arities20 {
@@ -137,12 +137,12 @@ var functions20 = func() map[funcKey20]bool {
 	return m
 }()
 
-// functions20Missing: funkcje F&O 2.0, których biblioteka nie ma (poza zakresem, ADR 0001); w trybie 2.0 ich
-// wywołanie jest błędem XPST0017 jak w trybie 3.1.
+// functions20Missing: F&O 2.0 functions that the library does not have (out of scope, ADR 0001); in 2.0 mode a
+// call of them is the error XPST0017 as in 3.1 mode.
 var functions20Missing = map[string]bool{}
 
-// inXPath20: funkcja o tej nazwie i liczbie argumentów należy do XPath 2.0: funkcja przestrzeni fn z tablicy
-// albo konstruktor typu wbudowanego (XSD 1.1 wymaga konstruktorów także typów dodanych w XSD 1.1).
+// inXPath20: the function with this name and number of arguments belongs to XPath 2.0: a function of the fn namespace from the table
+// or a constructor of a built-in type (XSD 1.1 requires constructors also of the types added in XSD 1.1).
 func inXPath20(name Name, arity int) bool {
 	switch name.Space {
 	case NamespaceFn:
@@ -154,9 +154,9 @@ func inXPath20(name Name, arity int) bool {
 	return false
 }
 
-// signature20 zwraca funkcję z sygnaturą F&O 2.0 tam, gdzie F&O 3.0 ją zmieniło (porównanie sygnatur obu
-// rekomendacji): fn:error z jednym argumentem wymagał xs:QName (potem xs:QName?), a fn:string-join przyjmował
-// xs:string* (potem xs:anyAtomicType*).
+// signature20 returns the function with the F&O 2.0 signature where F&O 3.0 changed it (a comparison of the signatures of both
+// recommendations): fn:error with one argument required xs:QName (later xs:QName?), and fn:string-join accepted
+// xs:string* (later xs:anyAtomicType*).
 func signature20(f *builtin) *builtin {
 	if f.name.Space != NamespaceFn {
 		return f
@@ -176,15 +176,15 @@ func signature20(f *builtin) *builtin {
 	return f
 }
 
-// notInSubset to błąd wyrażenia spoza podzbioru alternatyw typu.
+// notInSubset is the error of an expression outside the type alternative subset.
 func notInSubset(what string) *Error {
 	return ownErr(CodeSubset, what+" is outside the subset of XPath that XML Schema 1.1 requires for type alternatives")
 }
 
-// checkTypeAlternative sprawdza, czy drzewo wyrażenia należy do wymaganego podzbioru XPath z XSD 1.1,
-// część 1, 3.12.6 (produkcja Test): or, and, nawiasy, fn:not(Test), porównania ogólne wartości, z których
-// każda to atrybut albo literał, opcjonalnie rzutowany na typ wbudowany operatorem cast as albo funkcją
-// konstruktora. Nawiasy nie zostawiają śladu w drzewie, więc sprawdzenie jest na drzewie, nie na tekście.
+// checkTypeAlternative checks whether the expression tree belongs to the required XPath subset of XSD 1.1,
+// part 1, 3.12.6 (production Test): or, and, parentheses, fn:not(Test), general comparisons of values, each of
+// which is an attribute or a literal, optionally cast to a built-in type with the cast as operator or a
+// constructor function. Parentheses leave no trace in the tree, so the check is on the tree, not on the text.
 func checkTypeAlternative(e expr) *Error {
 	switch v := e.(type) {
 	case *logicExpr:
@@ -205,7 +205,7 @@ func checkTypeAlternative(e expr) *Error {
 	return checkAlternativeValue(e)
 }
 
-// checkAlternativeValue: produkcja ValueExpr.
+// checkAlternativeValue: the production ValueExpr.
 func checkAlternativeValue(e expr) *Error {
 	switch v := e.(type) {
 	case *castExpr:
@@ -222,7 +222,7 @@ func checkAlternativeValue(e expr) *Error {
 	return checkAlternativeSimple(e)
 }
 
-// checkAlternativeSimple: produkcja SimpleValue, czyli atrybut elementu kontekstu albo literał.
+// checkAlternativeSimple: the production SimpleValue, that is, an attribute of the context element or a literal.
 func checkAlternativeSimple(e expr) *Error {
 	switch v := e.(type) {
 	case *literalExpr:

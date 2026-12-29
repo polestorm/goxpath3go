@@ -37,7 +37,7 @@ type DecimalFormat struct {
 	NaN string
 }
 
-// withDefaults uzupełnia pola zerowe i sprawdza format (F&O 4.7.1).
+// withDefaults fills in zero fields and checks the format (F&O 4.7.1).
 func (f DecimalFormat) withDefaults() (*DecimalFormat, *Error) {
 	def := func(r *rune, d rune) {
 		if *r == 0 {
@@ -77,7 +77,7 @@ func (f DecimalFormat) withDefaults() (*DecimalFormat, *Error) {
 	return &f, nil
 }
 
-// decimalFormats przygotowuje formaty z opcji kompilacji; format bez nazwy jest zawsze.
+// decimalFormats prepares the formats from the compile options; the unnamed format is always there.
 func decimalFormats(in map[Name]DecimalFormat) (map[Name]*DecimalFormat, *Error) {
 	out := make(map[Name]*DecimalFormat, len(in)+1)
 	for name, f := range in {
@@ -95,7 +95,7 @@ func decimalFormats(in map[Name]DecimalFormat) (map[Name]*DecimalFormat, *Error)
 
 func numberPictureErr(msg string) *Error { return xerr("FODF1310", msg) }
 
-// subPicture to zmienne z analizy jednego podobrazu (F&O 4.7.4).
+// subPicture is the variables from the analysis of one sub-picture (F&O 4.7.4).
 type subPicture struct {
 	prefix, suffix   string
 	intGroups        []int
@@ -189,7 +189,7 @@ func (f *DecimalFormat) analyze(pic []rune) (*subPicture, *Error) {
 	if places == 0 {
 		return nil, numberPictureErr("the picture has no digit")
 	}
-	// część całkowita: pozycje separatorów liczone od prawej
+	// integer part: the positions of separators counted from the right
 	total := 0
 	for _, r := range intPart {
 		if r != f.GroupingSeparator {
@@ -258,7 +258,7 @@ func (f *DecimalFormat) analyze(pic []rune) (*subPicture, *Error) {
 	return sp, nil
 }
 
-// scale10 mnoży liczbę dziesiętną przez 10^k.
+// scale10 multiplies a decimal number by 10^k.
 func (d dec) scale10(k int) dec {
 	s := int64(d.scale) - int64(k)
 	if s >= 0 {
@@ -267,7 +267,7 @@ func (d dec) scale10(k int) dec {
 	return dec{new(big.Int).Mul(d.c, new(big.Int).Exp(bigTen, big.NewInt(-s), nil)), 0}
 }
 
-// formatNumber: fn:format-number dla wartości liczbowej a (NaN, gdy empty).
+// formatNumber: fn:format-number for the numeric value a (NaN when empty).
 func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (string, *Error) {
 	pics := [][]rune{nil}
 	for _, r := range picture {
@@ -304,7 +304,7 @@ func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (stri
 		if math.Signbit(a.f) {
 			sp = negative
 		}
-		// mnożenie w typie liczby: przepełnienie daje nieskończoność
+		// multiplication in the type of the number: overflow gives infinity
 		v := a.f
 		switch {
 		case sp.percent:
@@ -318,7 +318,7 @@ func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (stri
 		if math.IsInf(v, 0) {
 			return sp.prefix + f.Infinity + sp.suffix, nil
 		}
-		// najkrótszy zapis, który wraca do tej samej liczby
+		// the shortest form that round-trips to the same number
 		bits := 64
 		if a.typ.primitive() == TypeFloat {
 			bits = 32
@@ -339,7 +339,7 @@ func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (stri
 	}
 	exponent := 0
 	if sp.minExp > 0 && d.sign() != 0 {
-		// liczba cyfr przed przecinkiem (ujemna albo zero dla ułamków)
+		// the number of digits before the decimal point (negative or zero for fractions)
 		magnitude := len(d.c.String()) - int(d.scale)
 		exponent = magnitude - sp.scaling
 		d = d.scale10(-exponent)
@@ -369,7 +369,7 @@ func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (stri
 	}
 	for i := 0; i < len(intDigits); i++ {
 		digit(intDigits[i])
-		// po tej cyfrze zostaje rest cyfr części całkowitej
+		// after this digit rest digits of the integer part remain
 		if rest := len(intDigits) - 1 - i; rest > 0 {
 			switch {
 			case g > 0:
@@ -385,9 +385,9 @@ func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (stri
 			}
 		}
 	}
-	// Separator znika, gdy nie ma cyfr po nim. Litera rekomendacji usuwa go także wtedy, gdy obraz go nie ma;
-	// to dotyczy tylko obrazu w rodzaju #e0, gdzie cyfry po przecinku dodaje sama analiza, i dawałoby "02e0"
-	// dla 0.2, więc separator zostaje (tak też QT3 po zgłoszeniu W3C 28845).
+	// The separator disappears when there are no digits after it. The letter of the recommendation removes it also when the picture has none;
+	// that concerns only a picture like #e0, where the digits after the point are added by the analysis itself, and would give "02e0"
+	// for 0.2, so the separator stays (as QT3 does too after W3C bug 28845).
 	if fracDigits != "" {
 		b.WriteRune(f.DecimalSeparator)
 	}
@@ -419,7 +419,7 @@ func (f *DecimalFormat) formatNumber(a Atomic, empty bool, picture string) (stri
 	return b.String(), nil
 }
 
-// formatByName znajduje format dziesiętny po nazwie z trzeciego argumentu.
+// formatByName finds a decimal format by the name from the third argument.
 func (s *staticCtx) formatByName(name string) (*DecimalFormat, *Error) {
 	name = strings.Trim(name, " \t\n\r")
 	bad := func() *Error {

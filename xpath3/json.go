@@ -7,13 +7,13 @@ import (
 	"unicode/utf8"
 )
 
-// JSON (F&O 3.1, 17.4 i 17.5): czytanie tekstu JSON (RFC 7159) do map i tablic albo do drzewa XML oraz zapis
-// drzewa XML jako JSON.
+// JSON (F&O 3.1, 17.4 and 17.5): reading JSON text (RFC 7159) into maps and arrays or into an XML tree, and writing
+// an XML tree as JSON.
 
-// maxJSONDepth: tyle poziomów zagnieżdżenia tablic i obiektów czyta parse-json (json-to-xml ogranicza drzewo).
+// maxJSONDepth: parse-json reads this many levels of nesting of arrays and objects (json-to-xml bounds the tree).
 const maxJSONDepth = DefaultMaxTreeDepth
 
-// jsonOptions to opcje parse-json i json-to-xml.
+// jsonOptions are the options of parse-json and json-to-xml.
 type jsonOptions struct {
 	liberal    bool
 	duplicates string // reject, use-first, use-last, retain
@@ -21,14 +21,14 @@ type jsonOptions struct {
 	fallback   Item
 }
 
-// Typy opcji: wartość opcji przechodzi reguły konwersji argumentów funkcji (zły typ to XPTY0004).
+// Option types: an option value goes through the conversion rules for function arguments (a wrong type is XPTY0004).
 var (
 	optBooleanType  = &mustSeqTypes("xs:boolean")[0]
 	optStringType   = &mustSeqTypes("xs:string")[0]
 	optFallbackType = &mustSeqTypes("function(xs:string) as xs:string")[0]
 )
 
-// option czyta opcję z mapy opcji (F&O 1.5) i sprowadza ją do typu t.
+// option reads an option from an options map (F&O 1.5) and converts it to type t.
 func option(c *evalCtx, m *Map, name string, t *seqType) (Sequence, bool, error) {
 	v, ok := m.Get(String(name))
 	if !ok {
@@ -38,7 +38,7 @@ func option(c *evalCtx, m *Map, name string, t *seqType) (Sequence, bool, error)
 	return v, err == nil, err
 }
 
-// optionBool czyta opcję logiczną.
+// optionBool reads a boolean option.
 func optionBool(c *evalCtx, m *Map, name string, def bool) (bool, error) {
 	v, ok, err := option(c, m, name, optBooleanType)
 	if !ok {
@@ -47,7 +47,7 @@ func optionBool(c *evalCtx, m *Map, name string, def bool) (bool, error) {
 	return v[0].(Atomic).Bool(), nil
 }
 
-// optionString czyta opcję napisową; allowed to dopuszczone wartości, inna daje błąd code.
+// optionString reads a string option; allowed are the permitted values, another one gives the error code.
 func optionString(c *evalCtx, m *Map, name, def, code string, allowed ...string) (string, error) {
 	v, ok, err := option(c, m, name, optStringType)
 	if !ok {
@@ -62,7 +62,7 @@ func optionString(c *evalCtx, m *Map, name, def, code string, allowed ...string)
 	return "", xerr(code, "the option "+name+" has the value "+strconv.Quote(got)+", which is not one of "+strings.Join(allowed, ", "))
 }
 
-// readJSONOptions czyta opcje wspólne parse-json i json-to-xml; toXML wybiera zbiór wartości duplicates.
+// readJSONOptions reads the options shared by parse-json and json-to-xml; toXML selects the set of duplicates values.
 func readJSONOptions(c *evalCtx, a []Sequence, toXML bool) (*jsonOptions, error) {
 	o := &jsonOptions{duplicates: "use-first"}
 	if toXML {
@@ -108,16 +108,16 @@ func readJSONOptions(c *evalCtx, a []Sequence, toXML bool) (*jsonOptions, error)
 	return o, nil
 }
 
-// jsonSink odbiera zdarzenia czytania JSON-u.
+// jsonSink receives the events of reading JSON.
 type jsonSink interface {
 	begin(object bool) error
 	end(object bool) error
 	key(k string) error
-	// scalar: kind to 's' (napis), 'n' (liczba, zapis z wejścia), 't', 'f' albo 'z' (null)
+	// scalar: kind is 's' (string), 'n' (number, the lexical form from the input), 't', 'f' or 'z' (null)
 	scalar(kind byte, s string) error
 }
 
-// jsonDiscard pomija wartość (powtórzony klucz przy use-first).
+// jsonDiscard skips a value (a repeated key with use-first).
 type jsonDiscard struct{}
 
 func (jsonDiscard) begin(bool) error          { return nil }
@@ -148,7 +148,7 @@ func (p *jsonReader) space() {
 	}
 }
 
-// readJSON czyta cały tekst JSON i przekazuje go do sink.
+// readJSON reads the whole JSON text and passes it to sink.
 func readJSON(c *evalCtx, s string, o *jsonOptions, sink jsonSink) error {
 	if err := c.step(len(s)/8 + 1); err != nil {
 		return err
@@ -216,7 +216,7 @@ func (p *jsonReader) digits() bool {
 	return p.i > start
 }
 
-// number sprawdza zapis liczby: -? (0 | [1-9][0-9]*) (. [0-9]+)? ([eE] [+-]? [0-9]+)?
+// number checks the lexical form of a number: -? (0 | [1-9][0-9]*) (. [0-9]+)? ([eE] [+-]? [0-9]+)?
 func (p *jsonReader) number() error {
 	if p.s[p.i] == '-' {
 		p.i++
@@ -334,14 +334,14 @@ func (p *jsonReader) object(sink jsonSink) error {
 	}
 }
 
-// jsonSpecial: znak, który opcja escape zapisuje ucieczką.
+// jsonSpecial: a character that the escape option writes as an escape.
 func jsonSpecial(r rune) bool {
 	return r <= 0x1F || r >= 0x7F && r <= 0x9F || r == '\\' || !isXMLChar(r)
 }
 
 const upperHex = "0123456789ABCDEF"
 
-// jsonEscape daje ucieczkę JSON znaku: dwuznakową, gdy jest, inaczej \uHHHH.
+// jsonEscape gives the JSON escape of a character: a two-character one when there is one, otherwise \uHHHH.
 func jsonEscape(r rune) string {
 	switch r {
 	case '\b':
@@ -381,11 +381,11 @@ func hex4(s string) (rune, bool) {
 	return v, true
 }
 
-// str czyta napis JSON od cudzysłowu i zwraca go po rozwinięciu ucieczek według opcji.
+// str reads a JSON string from the quotation mark and returns it after expanding escapes according to the options.
 func (p *jsonReader) str() (string, error) {
 	p.i++
 	start := p.i
-	// szybka ścieżka: bez ucieczek i znaków szczególnych
+	// fast path: without escapes and special characters
 	for p.i < len(p.s) {
 		c := p.s[p.i]
 		if c == '"' {
@@ -493,7 +493,7 @@ func (p *jsonReader) str() (string, error) {
 	}
 }
 
-// jsonValues buduje wartość XDM: mapy, tablice, napisy, liczby xs:double, wartości logiczne (parse-json).
+// jsonValues builds an XDM value: maps, arrays, strings, xs:double numbers, booleans (parse-json).
 type jsonValues struct {
 	c      *evalCtx
 	stack  []jsonFrame
@@ -565,7 +565,7 @@ func (v *jsonValues) scalar(kind byte, s string) error {
 	return v.put(nil)
 }
 
-// jsonTree buduje zapis XML (F&O 17.4.2) dla json-to-xml.
+// jsonTree builds the XML representation (F&O 17.4.2) for json-to-xml.
 type jsonTree struct {
 	b      *Builder
 	escape bool
@@ -635,7 +635,7 @@ func (t *jsonTree) scalar(kind byte, s string) error {
 	return t.b.EndElement()
 }
 
-// jsonWriter zapisuje drzewo XML jako JSON (fn:xml-to-json).
+// jsonWriter writes an XML tree as JSON (fn:xml-to-json).
 type jsonWriter struct {
 	c *evalCtx
 	b strings.Builder
@@ -645,7 +645,7 @@ func invalidJSONTree(msg string) error {
 	return xerr("FOJS0006", "fn:xml-to-json: "+msg)
 }
 
-// xsBoolean czyta zapis xs:boolean z białymi znakami na brzegach.
+// xsBoolean reads the lexical form of xs:boolean with white space at the edges.
 func xsBoolean(s string) (value, ok bool) {
 	switch collapse(s) {
 	case "true", "1":
@@ -656,8 +656,8 @@ func xsBoolean(s string) (value, ok bool) {
 	return false, false
 }
 
-// element zapisuje element n; where: 't' korzeń (klucz dozwolony), 'm' dziecko mapy (klucz wymagany),
-// 'a' dziecko tablicy (klucz niedozwolony).
+// element writes element n; where: 't' the root (key allowed), 'm' a child of a map (key required),
+// 'a' a child of an array (key not allowed).
 func (w *jsonWriter) element(n *Node, where byte) error {
 	if err := w.c.step(1); err != nil {
 		return err
@@ -788,7 +788,7 @@ func badJSONEscape(s string) error {
 	return xerr("FOJS0007", "fn:xml-to-json: an invalid escape sequence in "+strconv.Quote(s))
 }
 
-// escapeLen sprawdza ucieczkę JSON na początku s (po ukośniku) i daje jej długość.
+// escapeLen checks a JSON escape at the start of s (after the backslash) and gives its length.
 func escapeLen(s string) (int, bool) {
 	if len(s) < 2 {
 		return 0, false
@@ -804,8 +804,8 @@ func escapeLen(s string) (int, bool) {
 	return 0, false
 }
 
-// jsonUnescape rozwija ucieczki JSON w kluczu (klucz znormalizowany, F&O 17.5.4); samotny surogat zostaje
-// zapisem \uHHHH wielkimi literami.
+// jsonUnescape expands JSON escapes in a key (the normalized key, F&O 17.5.4); a lone surrogate stays
+// as \uHHHH in upper case.
 func jsonUnescape(s string) (string, error) {
 	if !strings.Contains(s, `\`) {
 		return s, nil
@@ -853,7 +853,7 @@ func jsonUnescape(s string) (string, error) {
 	return b.String(), nil
 }
 
-// str zapisuje napis w cudzysłowach; escaped: napis ma już ucieczki JSON.
+// str writes a string in quotation marks; escaped: the string already has JSON escapes.
 func (w *jsonWriter) str(s string, escaped bool) error {
 	w.b.WriteByte('"')
 	for i := 0; i < len(s); {
@@ -878,8 +878,8 @@ func (w *jsonWriter) str(s string, escaped bool) error {
 		case r == '"':
 			w.b.WriteString(`\"`)
 		case r == '/':
-			// Reguła dla napisu bez ucieczek nie wymienia ukośnika, ale lista zmian rekomendacji (błąd
-			// 29665) i QT3 każą go poprzedzać ukośnikiem wstecznym w obu postaciach (ADR 0005).
+			// The rule for a string without escapes does not list the slash, but the recommendation's errata (bug
+			// 29665) and QT3 require it to be preceded by a backslash in both forms (ADR 0005).
 			w.b.WriteString(`\/`)
 		case r <= 0x1F || r >= 0x7F && r <= 0x9F:
 			w.b.WriteString(jsonEscape(r))

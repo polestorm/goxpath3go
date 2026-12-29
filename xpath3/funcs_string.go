@@ -8,18 +8,18 @@ import (
 	"unicode/utf8"
 )
 
-// Kolacje (F&O 5.3).
+// Collations (F&O 5.3).
 const (
 	collationCodepoint = "http://www.w3.org/2005/xpath-functions/collation/codepoint"
 	collationHTMLASCII = "http://www.w3.org/2005/xpath-functions/collation/html-ascii-case-insensitive"
 	collationUCA       = "http://www.w3.org/2013/collation/UCA"
 )
 
-// collator porównuje napisy według kolacji; key daje napis, który jest równy dla napisów równych w kolacji.
+// collator compares strings by a collation; key gives a string that is equal for strings equal in the collation.
 type collator struct {
 	compare func(a, b string) int
 	key     func(s string) string
-	// substring: kolacja pozwala szukać podnapisów (contains, starts-with, …)
+	// substring: the collation allows searching for substrings (contains, starts-with, …)
 	codepoint bool
 }
 
@@ -45,8 +45,8 @@ var htmlASCIICollator = &collator{
 	key:     asciiLower,
 }
 
-// findCollation zwraca kolację o podanym URI. Rodzinę UCA zastępuje kolacja punktów kodowych, chyba że URI
-// zabrania zastąpienia (fallback=no): prawdziwego UCA nie ma (ADR 0001, pkt 4).
+// findCollation returns the collation with the given URI. The UCA family is replaced by the codepoint collation
+// unless the URI forbids the replacement (fallback=no): there is no real UCA (ADR 0001, point 4).
 func findCollation(uri string) (*collator, *Error) {
 	switch uri {
 	case collationCodepoint:
@@ -69,7 +69,7 @@ func findCollation(uri string) (*collator, *Error) {
 	return nil, xerr("FOCH0002", "unknown collation "+strconv.Quote(uri))
 }
 
-// collationArg zwraca kolację z argumentu o numerze i (jeśli funkcję wywołano z tym argumentem) albo domyślną.
+// collationArg returns the collation from argument number i (if the function was called with it) or the default.
 func collationArg(s *staticCtx, a []Sequence, i int) (*collator, error) {
 	if len(a) <= i {
 		return codepointCollator, nil
@@ -85,7 +85,7 @@ func collationArg(s *staticCtx, a []Sequence, i int) (*collator, error) {
 	return coll, nil
 }
 
-// substringCollation: jak collationArg, ale kolacja musi pozwalać na szukanie podnapisów.
+// substringCollation: like collationArg, but the collation must allow searching for substrings.
 func substringCollation(s *staticCtx, a []Sequence, i int) (*collator, error) {
 	coll, err := collationArg(s, a, i)
 	if err != nil {
@@ -94,20 +94,20 @@ func substringCollation(s *staticCtx, a []Sequence, i int) (*collator, error) {
 	return coll, nil
 }
 
-// isXMLChar: znak dozwolony w XML 1.0.
+// isXMLChar: a character allowed in XML 1.0.
 func isXMLChar(r rune) bool {
 	return r == 0x9 || r == 0xA || r == 0xD || r >= 0x20 && r <= 0xD7FF || r >= 0xE000 && r <= 0xFFFD || r >= 0x10000 && r <= 0x10FFFF
 }
 
 func normalizeSpace(s string) string { return collapse(s) }
 
-// xmlFields dzieli napis na części rozdzielone białymi znakami XML (spacja, tabulator, koniec wiersza).
+// xmlFields splits a string into parts separated by XML white space (space, tab, end of line).
 func xmlFields(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == '\t' || r == '\n' || r == '\r' })
 }
 
-// foldCollator porównuje bez rozróżniania wielkości liter: zastępuje kolację UCA o sile primary albo
-// secondary (prawdziwego UCA nie ma; znaki diakrytyczne są nadal rozróżniane).
+// foldCollator compares case-insensitively: it replaces the UCA collation with strength primary or
+// secondary (there is no real UCA; diacritics are still distinguished).
 var foldCollator = &collator{
 	compare: func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) },
 	key:     strings.ToLower,
@@ -130,7 +130,7 @@ func init() {
 		if in == "" {
 			return nil, nil
 		}
-		// długość i pamięć wyniku sprawdzamy przed budową
+		// we check the length and memory of the result before building it
 		n := utf8.RuneCountInString(in)
 		if err := c.checkLen(n); err != nil {
 			return nil, err
@@ -186,7 +186,7 @@ func init() {
 		if bounded {
 			end = start + roundHalf(a[2][0].(Atomic).f)
 		}
-		// znaki na pozycjach p, dla których start <= p (i p < end)
+		// the characters at positions p for which start <= p (and p < end)
 		if start != start || bounded && end != end {
 			return seqStr(""), nil
 		}
@@ -277,7 +277,7 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		// klucz kolacji to napis, którego bajty UTF-8 porządkują się tak jak napisy w tej kolacji
+		// the collation key is a string whose UTF-8 bytes sort the same way as the strings in this collation
 		return Sequence{Atomic{typ: TypeBase64Binary, s: coll.key(str(a[0]))}}, nil
 	}
 	fn("collation-key", "xs:string", "xs:base64Binary", collationKey)
@@ -285,7 +285,7 @@ func init() {
 	fn("upper-case", "xs:string?", "xs:string", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		in := str(a[0])
 		if strings.ContainsRune(in, 'ß') {
-			// jedyne mapowanie pełne, które tu mamy; reszta SpecialCasing czeka na własne tablice Unicode
+			// the only full mapping we have here; the rest of SpecialCasing waits for our own Unicode tables
 			in = strings.ReplaceAll(in, "ß", "SS")
 		}
 		return seqStr(strings.ToUpper(in)), nil
@@ -311,7 +311,7 @@ func init() {
 			return r
 		}, str(a[0]))), nil
 	})
-	// Funkcje szukające podnapisów: kolacja html-ascii porównuje po zamianie liter ASCII na małe.
+	// Functions that search for substrings: the html-ascii collation compares after lowercasing ASCII letters.
 	sub := func(f func(in, pat string, fold bool, at, n int) Sequence) implFunc {
 		return func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 			coll, err := substringCollation(s, a, 2)
@@ -320,8 +320,8 @@ func init() {
 			}
 			in, pat := str(a[0]), str(a[1])
 			if coll == foldCollator {
-				// wynik substring-before i substring-after bierzemy z napisu po zamianie liter: długości
-				// mogą się różnić od oryginału tylko dla kilku znaków spoza ASCII
+				// the result of substring-before and substring-after is taken from the string after the letter conversion:
+				// the lengths may differ from the original only for a few characters outside ASCII
 				if li, lp := strings.ToLower(in), strings.ToLower(pat); len(li) == len(in) {
 					i := strings.Index(li, lp)
 					return f(in, pat, false, i, len(lp)), nil
@@ -410,7 +410,7 @@ func init() {
 	fn("contains-token", "xs:string*, xs:string", "xs:boolean", containsToken)
 	fn("contains-token", "xs:string*, xs:string, xs:string", "xs:boolean", containsToken)
 
-	// Adresy (F&O 6).
+	// Addresses (F&O 6).
 	escape := func(keep func(c byte) bool) implFunc {
 		return func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 			in := str(a[0])
@@ -436,7 +436,7 @@ func init() {
 	}))
 	fn("escape-html-uri", "xs:string?", "xs:string", escape(func(c byte) bool { return c >= 0x20 && c < 0x7F }))
 
-	// Nazwy (F&O 10).
+	// Names (F&O 10).
 	fn("QName", "xs:string?, xs:string", "xs:QName", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		uri, lex := str(a[0]), str(a[1])
 		prefix, local, found := strings.Cut(lex, ":")
@@ -501,7 +501,7 @@ func init() {
 		return out, nil
 	})
 
-	// Węzły (F&O 13 i 14.5).
+	// Nodes (F&O 13 and 14.5).
 	nodeString := func(f func(n *Node) string) (implFunc, implFunc) {
 		return func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 				n, err := c.contextNode()
@@ -609,7 +609,7 @@ func init() {
 	}
 	fn("generate-id", "", "xs:string", generateID).focus = true
 	fn("generate-id", "node()?", "xs:string", generateID)
-	// innermost i outermost: węzły bez potomka (przodka) w tej samej sekwencji
+	// innermost and outermost: nodes without a descendant (ancestor) in the same sequence
 	filterNodes := func(keep func(n *Node, in map[*Node]bool) bool) implFunc {
 		return func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 			nodes := make([]*Node, len(a[0]))
@@ -639,7 +639,7 @@ func init() {
 		return true
 	}))
 	fn("innermost", "node()*", "node()*", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
-		// węzeł odpada, gdy jest przodkiem innego węzła sekwencji
+		// a node is dropped when it is an ancestor of another node of the sequence
 		anc := map[*Node]bool{}
 		nodes := make([]*Node, len(a[0]))
 		for i, it := range a[0] {

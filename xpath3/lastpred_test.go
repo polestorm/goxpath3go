@@ -2,8 +2,8 @@ package xpath3
 
 import "testing"
 
-// Predykat `[last()]` wybiera ostatni element bez obliczania predykatu dla każdego elementu (XP-015). Wzorcem jest
-// `[position() = last()]`, którego skrót nie dotyczy.
+// The predicate `[last()]` selects the last item without evaluating the predicate for every item (XP-015). The reference is
+// `[position() = last()]`, to which the shortcut does not apply.
 
 // REQ: XP-005 XP-015
 func TestLastPredicate(t *testing.T) {

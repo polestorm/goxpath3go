@@ -16,10 +16,10 @@ import (
 	"testing"
 )
 
-// prefixRow to wiersz tabeli prefiksów w requirements/README.md, np. "| `XP` | `xpath.md` | ...".
+// prefixRow is a row of the prefix table in requirements/README.md, e.g. "| `XP` | `xpath.md` | ...".
 var prefixRow = regexp.MustCompile("^\\| `([A-Z]{2,5})` \\|")
 
-// anyID to wszystko, co wygląda jak identyfikator wymagania.
+// anyID is anything that looks like a requirement identifier.
 var anyID = regexp.MustCompile(`\b[A-Z]{2,5}-\d{3}\b`)
 
 func readText(t *testing.T, path string) string {
@@ -31,8 +31,8 @@ func readText(t *testing.T, path string) string {
 	return string(b)
 }
 
-// TestRequirementsCovered: każde przyjęte wymaganie z requirements/ ma test, a każde odwołanie „REQ:” wskazuje
-// istniejące wymaganie (wzór: gozipgo, goxmlgo, goxsltgo).
+// TestRequirementsCovered: every accepted requirement in requirements/ has a test, and every "REQ:" reference points to
+// an existing requirement (model: gozipgo, goxmlgo, goxsltgo).
 // REQ: API-001
 func TestRequirementsCovered(t *testing.T) {
 	prefixes := map[string]bool{}
@@ -120,8 +120,8 @@ func TestRequirementsCovered(t *testing.T) {
 	t.Logf("requirements: %d accepted, %d in total; %d referenced", n, len(ids), len(used))
 }
 
-// TestErrorCatalog: każda stała Code* jest w docs/errors.md z tą samą wartością i każdy wiersz katalogu ma
-// stałą; kody mają przedrostek xpath3-.
+// TestErrorCatalog: every Code* constant is in docs/errors.md with the same value and every row of the catalogue has
+// a constant; the codes have the prefix xpath3-.
 // REQ: API-002
 func TestErrorCatalog(t *testing.T) {
 	catalog := readText(t, filepath.Join("..", "docs", "errors.md"))
@@ -148,8 +148,8 @@ func TestErrorCatalog(t *testing.T) {
 	}
 }
 
-// TestModule: zależności modułu to goxmlgo i goregexgo (domyślny silnik wyrażeń regularnych, ADR 0010),
-// każdy go.mod ma go 1.26 (bez cgo sprawdza CI:
+// TestModule: the dependencies of the module are goxmlgo and goregexgo (the default regular expression engine, ADR 0010),
+// every go.mod has go 1.26 (CI checks the absence of cgo:
 // CGO_ENABLED=0 go build).
 // REQ: API-003
 func TestModule(t *testing.T) {
@@ -182,8 +182,8 @@ func TestModule(t *testing.T) {
 	}
 }
 
-// TestImports: biblioteka nie importuje pakietów wejścia i wyjścia, sieci, procesów ani cgo; poza biblioteką
-// standardową tylko goxmlgo (i goregexgo w regex_goregexgo.go).
+// TestImports: the library imports no packages for input and output, network, processes or cgo; outside the standard
+// library only goxmlgo (and goregexgo in regex_goregexgo.go).
 // REQ: SAFE-005, API-003
 func TestImports(t *testing.T) {
 	forbidden := []string{"os", "net", "syscall", "unsafe", "C", "plugin", "io/ioutil", "embed", "runtime/cgo", "reflect"}
@@ -207,7 +207,7 @@ func TestImports(t *testing.T) {
 				}
 			}
 			if name == "regex_goregexgo.go" && path == "github.com/polestorm/goregexgo/regex" {
-				// domyślny silnik wyrażeń regularnych (ADR 0006, ADR 0010)
+				// the default regular expression engine (ADR 0006, ADR 0010)
 				continue
 			}
 			if strings.Contains(path, ".") && !strings.HasPrefix(path, "github.com/polestorm/goxmlgo/") && !strings.HasPrefix(path, "github.com/polestorm/goxpath3go/internal/") {
@@ -220,7 +220,7 @@ func TestImports(t *testing.T) {
 	}
 }
 
-// TestExportedDocs: każdy eksportowany identyfikator ma komentarz dokumentacyjny, a pakiet ma przykład.
+// TestExportedDocs: every exported identifier has a doc comment, and the package has an example.
 // REQ: API-004
 func TestExportedDocs(t *testing.T) {
 	fset := token.NewFileSet()

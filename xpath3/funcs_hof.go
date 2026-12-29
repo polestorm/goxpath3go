@@ -15,7 +15,7 @@ func mathFn(local string, f func(float64) float64) {
 	})
 }
 
-// call1 wywołuje funkcję z argumentów funkcji wyższego rzędu.
+// call1 calls a function from the arguments of a higher-order function.
 func call(c *evalCtx, f Sequence, args ...Sequence) (Sequence, error) {
 	return callItem(c, f[0], args)
 }
@@ -23,7 +23,7 @@ func call(c *evalCtx, f Sequence, args ...Sequence) (Sequence, error) {
 func one(it Item) Sequence { return Sequence{it} }
 
 func init() {
-	// Funkcje matematyczne (F&O 4.8).
+	// Mathematical functions (F&O 4.8).
 	reg(NamespaceMath, "pi", "", "xs:double", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return Sequence{Double(math.Pi)}, nil
 	})
@@ -46,11 +46,11 @@ func init() {
 			return nil, nil
 		}
 		x, y := a[0][0].(Atomic).f, a[1][0].(Atomic).Float64()
-		// F&O: pow(1, y) i pow(-1, ±INF) dają 1 także dla NaN, jak w IEEE 754-2008
+		// F&O: pow(1, y) and pow(-1, ±INF) give 1 also for NaN, as in IEEE 754-2008
 		return Sequence{Double(math.Pow(x, y))}, nil
 	})
 
-	// Funkcje wyższego rzędu (F&O 16).
+	// Higher-order functions (F&O 16).
 	fn("function-lookup", "xs:QName, xs:integer", "function(*)?", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		q := a[0][0].(Atomic).qname()
 		ar := a[1][0].(Atomic)
@@ -189,7 +189,7 @@ func init() {
 	fn("sort", "item()*, xs:string?", "item()*", sortFn)
 	fn("sort", "item()*, xs:string?, function(item()) as xs:anyAtomicType*", "item()*", sortFn)
 
-	// Mapy (F&O 17.1).
+	// Maps (F&O 17.1).
 	mp := func(local, params, ret string, impl implFunc) { reg(NamespaceMap, local, params, ret, impl) }
 	mp("size", "map(*)", "xs:integer", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return seqInt(len(a[0][0].(*Map).entries)), nil
@@ -330,10 +330,10 @@ func init() {
 		return Sequence{&Array{found}}, nil
 	})
 
-	// Tablice (F&O 17.3).
+	// Arrays (F&O 17.3).
 	ar := func(local, params, ret string, impl implFunc) { reg(NamespaceArray, local, params, ret, impl) }
 	arr := func(a Sequence) []Sequence { return a[0].(*Array).members }
-	// pos zamienia xs:integer na indeks 0…n-1 (albo 0…n, gdy end); poza zakresem FOAY0001
+	// pos turns an xs:integer into an index 0…n-1 (or 0…n when end); out of range FOAY0001
 	pos := func(a Sequence, n int, end bool) (int, error) {
 		v := a[0].(Atomic)
 		limit := int64(n)
@@ -602,8 +602,8 @@ func init() {
 	})
 }
 
-// sortByKeys sortuje stabilnie elementy według kluczy (fn:sort, F&O 16.2.5): klucze porównywane leksykograficznie,
-// pusta sekwencja i NaN przed innymi wartościami, wartości nieporównywalne dają XPTY0004.
+// sortByKeys sorts items stably by keys (fn:sort, F&O 16.2.5): keys compared lexicographically,
+// the empty sequence and NaN before other values, incomparable values give XPTY0004.
 func sortByKeys(c *evalCtx, items Sequence, keys []Sequence, coll *collator) (Sequence, error) {
 	idx := make([]int, len(items))
 	for i := range idx {

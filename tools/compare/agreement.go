@@ -17,41 +17,41 @@ import (
 	"time"
 )
 
-// Zgodność: każdy wybrany przypadek zestawu W3C QT3 idzie do każdego kandydata, a wynik sprawdzamy asercjami
-// przypadku. Sprawdzanie jest to samo dla każdego kandydata, także dla goxpath3go (wynik własny nie pochodzi
-// z qt3run): asercje o wartości (assert-eq, assert-deep-eq, assert-type) liczy sam kandydat jako wyrażenie
-// zbudowane z wyrażenia testu, reszta czyta wynik w postaci wspólnej.
+// Agreement: every selected test case of the W3C QT3 suite goes to every candidate, and the result is checked with
+// the assertions of the test case. The check is the same for every candidate, goxpath3go included (its own result
+// does not come from qt3run): value assertions (assert-eq, assert-deep-eq, assert-type) are computed by the
+// candidate itself as an expression built from the test expression, the rest read the result in the common form.
 
-// Statusy jednego przypadku.
+// Statuses of one test case.
 const (
-	statusPass    = "pass"    // wynik spełnia asercje
-	statusFail    = "fail"    // wartość, która asercji nie spełnia
-	statusError   = "error"   // błąd tam, gdzie przypadek oczekuje wartości
-	statusPanic   = "panic"   // panika biblioteki (odzyskana)
-	statusTimeout = "timeout" // brak wyniku w limicie czasu
-	statusCrash   = "crash"   // proces nie przeżył przypadku: błąd krytyczny środowiska Go albo limit pamięci
+	statusPass    = "pass"    // the result satisfies the assertions
+	statusFail    = "fail"    // a value that does not satisfy the assertions
+	statusError   = "error"   // an error where the test case expects a value
+	statusPanic   = "panic"   // a panic of the library (recovered)
+	statusTimeout = "timeout" // no result within the time limit
+	statusCrash   = "crash"   // the process did not survive the test case: a fatal Go runtime error or the memory limit
 )
 
 var statuses = []string{statusPass, statusFail, statusError, statusPanic, statusTimeout, statusCrash}
 
-// outcome to wynik jednego wartościowania: elementy albo status ("error", "panic", "timeout") z opisem.
+// outcome is the result of one evaluation: items or a status ("error", "panic", "timeout") with a description.
 type outcome struct {
 	items  []item
 	status string
 	detail string
 }
 
-// evaluator wartościuje wyrażenie tym samym kandydatem i w tym samym kontekście co wyrażenie testu.
+// evaluator evaluates an expression with the same candidate and in the same context as the test expression.
 type evaluator func(expr string) outcome
 
-// checker sprawdza asercje jednego przypadku; pamięta, czy któreś wartościowanie skończyło się paniką albo
-// przekroczeniem czasu.
+// checker checks the assertions of one test case; it remembers whether any evaluation ended in a panic or a
+// timeout.
 type checker struct {
 	expr           string
 	ev             evaluator
 	res            outcome
 	panic, timeout bool
-	why            string // pierwsza niespełniona asercja
+	why            string // the first unsatisfied assertion
 }
 
 func (c *checker) run(expr string) outcome {
@@ -102,7 +102,7 @@ func showItems(items []item) string {
 	return b.String()
 }
 
-// derived liczy wyrażenie zbudowane z wyrażenia testu i oczekuje pojedynczej wartości true.
+// derived evaluates an expression built from the test expression and expects a single value true.
 func (c *checker) derived(kind, expr string) bool {
 	o := c.run(expr)
 	if isTrue(o) {
@@ -143,7 +143,7 @@ func (c *checker) check(a *assertion) bool {
 		}
 		return true
 	case "error":
-		// liczy się każdy błąd; kodu nie porównujemy (kandydaci nie mają wspólnego sposobu jego podania)
+		// any error counts; the code is not compared (the candidates have no common way of reporting it)
 		if c.res.status == statusError {
 			return true
 		}
@@ -206,7 +206,7 @@ func (c *checker) check(a *assertion) bool {
 	return false
 }
 
-// judge wartościuje wyrażenie testu i sprawdza asercje: status przypadku i powód, gdy nie jest to pass.
+// judge evaluates the test expression and checks the assertions: the status of the test case and the reason when it is not pass.
 func judge(a *assertion, expr string, ev evaluator) (status, detail string) {
 	c := &checker{expr: expr, ev: ev}
 	c.res = c.run(expr)
@@ -224,9 +224,9 @@ func judge(a *assertion, expr string, ev evaluator) (status, detail string) {
 	return statusFail, c.why
 }
 
-// guardedEval woła f z odzyskaniem po panice i z limitem czasu. Kontekst kończy się po limicie; kandydat,
-// który go nie słucha, dostaje jeszcze sekundę, potem przypadek jest przekroczeniem czasu, a gorutyna zostaje
-// (leaked): proces roboczy kończy się wtedy po zapisaniu wyniku, żeby nie zajmowała procesora.
+// guardedEval calls f with panic recovery and a time limit. The context ends after the limit; a candidate that
+// ignores it gets one more second, then the test case is a timeout and the goroutine stays behind (leaked): the
+// worker process then exits after writing the result, so that the goroutine does not occupy the CPU.
 func guardedEval(limit time.Duration, f func(ctx context.Context) ([]item, error)) (o outcome, leaked bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
@@ -265,13 +265,13 @@ func oneLine(s string) string {
 	return s
 }
 
-// ---- proces roboczy
+// ---- worker process
 
-// Kandydat liczy przypadki w osobnym procesie: błąd krytyczny środowiska Go (przepełnienie stosu, brak
-// pamięci) nie jest paniką do odzyskania i zabiłby cały przebieg. Proces roboczy wypisuje po wierszu na
-// przypadek; proces główny uruchamia go od następnego przypadku, gdy ten się skończy przed czasem.
+// A candidate evaluates the test cases in a separate process: a fatal Go runtime error (stack overflow, out of
+// memory) is not a recoverable panic and would kill the whole run. The worker process prints one line per test
+// case; the main process restarts it from the next test case when it exits early.
 
-const memoryLimit = 4 << 30 // bajty sterty, po których proces roboczy kończy przypadek jako crash
+const memoryLimit = 4 << 30 // heap bytes after which the worker process ends the test case as crash
 
 func heapBytes() uint64 {
 	s := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
@@ -279,8 +279,8 @@ func heapBytes() uint64 {
 	return s[0].Value.Uint64()
 }
 
-// worker liczy przypadki od indeksu from i wypisuje „indeks, status, powód”. Po przypadku, który zostawił
-// działającą gorutynę albo przekroczył limit pamięci, wypisuje wiersz „exit” i kończy proces.
+// worker evaluates the test cases from index from and prints "index, status, reason". After a test case that left
+// a running goroutine or exceeded the memory limit, it prints the line "exit" and ends the process.
 func worker(cand *candidate, casesFile string, from int, limit time.Duration) error {
 	cases, err := readCases(casesFile)
 	if err != nil {
@@ -293,7 +293,7 @@ func worker(cand *candidate, casesFile string, from int, limit time.Duration) er
 		mu.Lock()
 		defer mu.Unlock()
 		if i != current {
-			return // przypadek już zapisany
+			return // test case already written
 		}
 		current = -1
 		fmt.Fprintf(out, "%d\t%s\t%s\n", i, status, oneLine(detail))
@@ -329,8 +329,8 @@ func worker(cand *candidate, casesFile string, from int, limit time.Duration) er
 		mu.Unlock()
 		leakedAny := false
 		if fault := os.Getenv("COMPARE_TEST_FAULT"); fault != "" {
-			// tylko dla testu ponownego uruchamiania: „indeks:exit” kończy proces w trakcie przypadku,
-			// „indeks:leak” udaje gorutynę, która została po przekroczeniu czasu
+			// only for the restart test: "index:exit" ends the process in the middle of a test case,
+			// "index:leak" fakes a goroutine left behind after a timeout
 			switch fault {
 			case strconv.Itoa(i) + ":exit":
 				fmt.Fprintln(os.Stderr, "fatal error: simulated")
@@ -377,7 +377,7 @@ func worker(cand *candidate, casesFile string, from int, limit time.Duration) er
 			return o
 		}
 		if d != nil && d.err != "" {
-			// kandydat nie przeczytał dokumentu kontekstu: błąd także wtedy, gdy przypadek oczekuje błędu
+			// the candidate did not read the context document: an error even when the test case expects an error
 			report(i, statusError, d.err, false)
 			continue
 		}
@@ -392,9 +392,9 @@ var (
 	emptyDocsMu sync.Mutex
 )
 
-// emptyDocument to dokument dla kandydata, któremu nie da się nie podać elementu kontekstu (absent ==
-// false): przypadek bez dokumentu dostaje wtedy pusty element. Pozostali dostają brak elementu kontekstu
-// i dokumentu nie potrzebują.
+// emptyDocument is the document for a candidate that cannot be run without a context item (absent ==
+// false): a test case without a document then gets an empty element. The others get no context item
+// and do not need a document.
 func emptyDocument(cand *candidate) any {
 	if cand.absent {
 		return nil
@@ -431,21 +431,21 @@ func readCases(path string) ([]qt3Case, error) {
 	return cases, err
 }
 
-// ---- proces główny
+// ---- main process
 
 type agreement struct {
 	sel    *selection
-	status [][]string // [kandydat][przypadek]
+	status [][]string // [candidate][test case]
 	detail [][]string
 	limit  time.Duration
 }
 
-// workerCommand składa polecenie procesu roboczego; test podmienia je na własny plik wykonywalny.
+// workerCommand builds the worker process command; the test replaces it with its own executable.
 var workerCommand = func(exe, cand, casesFile string, from int, limit time.Duration) *exec.Cmd {
 	return exec.Command(exe, "-timeout", limit.String(), "worker", cand, casesFile, strconv.Itoa(from))
 }
 
-// runWorkers liczy wszystkie przypadki jednym kandydatem, uruchamiając proces roboczy tyle razy, ile trzeba.
+// runWorkers evaluates all test cases with one candidate, starting the worker process as many times as needed.
 func runWorkers(cand *candidate, casesFile string, n int, limit time.Duration) (status, detail []string, err error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -476,7 +476,7 @@ func runWorkers(cand *candidate, casesFile string, n int, limit time.Duration) (
 			f := strings.SplitN(line, "\t", 3)
 			i, convErr := strconv.Atoi(f[0])
 			if convErr != nil || len(f) != 3 || i != next {
-				// biblioteka kandydata pisze na standardowe wyjście: taki wiersz pomijamy
+				// the candidate's library writes to standard output: such a line is skipped
 				continue
 			}
 			status[i], detail[i] = f[1], f[2]
@@ -487,7 +487,7 @@ func runWorkers(cand *candidate, casesFile string, n int, limit time.Duration) (
 			break
 		}
 		if waitErr != nil && !clean {
-			// proces zginął w trakcie przypadku next
+			// the process died during test case next
 			status[next], detail[next] = statusCrash, oneLine(fatalLine(stderr.String(), waitErr))
 			next++
 		} else if !clean {
@@ -499,7 +499,7 @@ func runWorkers(cand *candidate, casesFile string, n int, limit time.Duration) (
 	return status, detail, nil
 }
 
-// tail zachowuje początek tego, co proces roboczy wypisał na wyjście błędów (tam jest powód błędu krytycznego).
+// tail keeps the start of what the worker process wrote to standard error (the reason for a fatal error is there).
 type tail struct {
 	max int
 	buf *bytes.Buffer

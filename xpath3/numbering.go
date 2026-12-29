@@ -7,27 +7,27 @@ import (
 	"unicode/utf8"
 )
 
-// Numeracja: fn:format-integer (F&O 3.1, 4.6) i modyfikatory prezentacji w fn:format-dateTime (9.8.4).
+// Numbering: fn:format-integer (F&O 3.1, 4.6) and the presentation modifiers in fn:format-dateTime (9.8.4).
 //
-// Ciągi słowne i porządkowe są dla języka angielskiego i polskiego (numbering_pl.go); inny język dostaje
-// angielski, a żądanie, którego nie obsługujemy, liczby dziesiętne, tak jak przewiduje rekomendacja (to nie błąd).
+// Word and ordinal sequences exist for English and Polish (numbering_pl.go); another language gets English,
+// and a request we do not support gets decimal numbers, as the recommendation provides (this is not an error).
 
 func pictureErr(msg string) *Error { return xerr("FODF1310", msg) }
 
-// numToken to rozpoznany żeton formatu.
+// numToken is a recognized format token.
 type numToken struct {
-	// kind: 'd' wzorzec cyfr, 'a' i 'A' litery, 'i' i 'I' liczby rzymskie, 'w', 'W', 'T' (Ww) słowa
+	// kind: 'd' a digit pattern, 'a' and 'A' letters, 'i' and 'I' Roman numerals, 'w', 'W', 'T' (Ww) words
 	kind byte
-	// wzorzec cyfr: zero rodziny cyfr, liczba cyfr obowiązkowych, separatory grup
+	// digit pattern: the zero of the digit family, the number of mandatory digits, the grouping separators
 	zero      rune
 	mandatory int
-	// width: liczba znaków cyfr we wzorcu (obowiązkowych i #)
+	// width: the number of digit characters in the pattern (mandatory and #)
 	width   int
 	seps    []groupSep
 	regular bool
-	// ordinal: modyfikator o
+	// ordinal: the o modifier
 	ordinal bool
-	// lang: "pl" albo angielski
+	// lang: "pl" or English
 	lang string
 }
 
@@ -36,7 +36,7 @@ type groupSep struct {
 	c   rune
 }
 
-// digitZero zwraca zero rodziny cyfr, do której należy r (kategoria Nd); ok fałszywe, gdy r nie jest cyfrą.
+// digitZero returns the zero of the digit family that r belongs to (category Nd); ok is false when r is not a digit.
 func digitZero(r rune) (rune, bool) {
 	if !unicode.IsDigit(r) {
 		return 0, false
@@ -50,7 +50,7 @@ func digitZero(r rune) (rune, bool) {
 
 func isAlphanumeric(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }
 
-// parseNumToken rozpoznaje podstawowy żeton formatu; żeton nieznany daje wzorzec "1".
+// parseNumToken recognizes the primary format token; an unknown token gives the pattern "1".
 func parseNumToken(primary string) (numToken, *Error) {
 	hasDigit := false
 	for _, r := range primary {
@@ -70,7 +70,7 @@ func parseNumToken(primary string) (numToken, *Error) {
 	}
 	tok := numToken{kind: 'd'}
 	runes := []rune(primary)
-	digits := 0 // cyfry i znaki # dotąd
+	digits := 0 // digits and # characters so far
 	prevSep := true
 	for _, r := range runes {
 		switch z, isDigit := digitZero(r); {
@@ -102,7 +102,7 @@ func parseNumToken(primary string) (numToken, *Error) {
 		return tok, pictureErr("the picture " + quoteShort(primary) + " ends with a grouping separator")
 	}
 	tok.width = digits
-	// pozycje liczone od prawej
+	// positions counted from the right
 	for i := range tok.seps {
 		tok.seps[i].pos = digits - tok.seps[i].pos
 	}
@@ -114,7 +114,7 @@ func parseNumToken(primary string) (numToken, *Error) {
 				tok.regular = false
 			}
 		}
-		// każda wielokrotność G mniejsza od liczby znaków wzorca musi mieć separator
+		// every multiple of G smaller than the number of pattern characters must have a separator
 		if tok.regular && g*(n+1) < digits {
 			tok.regular = false
 		}
@@ -129,7 +129,7 @@ func quoteShort(s string) string {
 	return `"` + s + `"`
 }
 
-// splitPicture dzieli obraz fn:format-integer na żeton podstawowy i modyfikator, i sprawdza modyfikator.
+// splitPicture splits the picture of fn:format-integer into the primary token and the modifier, and checks it.
 func splitPicture(picture string) (primary string, ordinal bool, err *Error) {
 	primary, modifier := picture, ""
 	if i := strings.LastIndexByte(picture, ';'); i >= 0 {
@@ -175,7 +175,7 @@ func formatIntegerPicture(v *big.Int, picture, lang string) (string, *Error) {
 	return tok.format(v), nil
 }
 
-// format zapisuje liczbę nieujemną.
+// format writes a non-negative number.
 func (t numToken) format(v *big.Int) string {
 	switch t.kind {
 	case 'a', 'A':
@@ -232,7 +232,7 @@ func (t numToken) format(v *big.Int) string {
 	return b.String()
 }
 
-// separatorAt: separator stojący przed cyfrą, która ma pos cyfr po prawej (łącznie z nią).
+// separatorAt: the separator standing before the digit that has pos digits to its right (including itself).
 func (t numToken) separatorAt(pos int) (rune, bool) {
 	if len(t.seps) == 0 {
 		return 0, false
@@ -297,7 +297,7 @@ var (
 		"eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
 )
 
-// englishWords zapisuje liczbę słowami po angielsku (z „and” po setkach, jak w przykładzie rekomendacji).
+// englishWords writes a number in English words (with "and" after hundreds, as in the recommendation's example).
 func englishWords(v *big.Int, ordinal bool) (string, bool) {
 	digits := v.String()
 	if len(digits) > 3*len(englishScales) {
@@ -329,7 +329,7 @@ func englishWords(v *big.Int, ordinal bool) (string, bool) {
 						small += "-" + englishOnes[r%10]
 					}
 				}
-				// „and” po setkach, a w ostatniej grupie także po tysiącach (one thousand and one)
+				// "and" after hundreds, and in the last group also after thousands (one thousand and one)
 				if len(p) > 0 || g == groups-1 && len(parts) > 0 {
 					p = append(p, "and")
 				}
@@ -345,7 +345,7 @@ func englishWords(v *big.Int, ordinal bool) (string, bool) {
 	if !ordinal {
 		return words, true
 	}
-	// liczebnik porządkowy: zmienia się ostatnie słowo
+	// an ordinal numeral: the last word changes
 	cut := strings.LastIndexAny(words, " -") + 1
 	last := words[cut:]
 	switch o, ok := englishOrdinals[last]; {
@@ -359,7 +359,7 @@ func englishWords(v *big.Int, ordinal bool) (string, bool) {
 	return words[:cut] + last, true
 }
 
-// englishOrdinalSuffix: st, nd, rd, th dla zapisu dziesiętnego.
+// englishOrdinalSuffix: st, nd, rd, th for the decimal form.
 func englishOrdinalSuffix(digits string) string {
 	n := len(digits)
 	if n >= 2 && digits[n-2] == '1' {
@@ -376,7 +376,7 @@ func englishOrdinalSuffix(digits string) string {
 	return "th"
 }
 
-// titleCase: wielka pierwsza litera każdego słowa poza „and”.
+// titleCase: a capital first letter of every word except "and".
 func titleCase(s string) string {
 	var b strings.Builder
 	start := true

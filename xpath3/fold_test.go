@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Zwijanie wyrażeń stałych (XP-016): wynik i kod błędu mają być te same co bez zwijania.
+// Constant folding (XP-016): the result and the error code must be the same as without folding.
 
 var foldExprs = []string{
 	`1 + 2`,
@@ -72,7 +72,7 @@ func TestConstantFolding(t *testing.T) {
 
 // REQ: XP-016 SAFE-003
 func TestConstantFoldingLimits(t *testing.T) {
-	// złożony napis podlega limitowi długości tak samo jak liczony przy obliczaniu
+	// a folded string is subject to the length limit just like one computed during evaluation
 	for _, src := range []string{
 		`"abcdef" || "ghijkl"`,
 		`concat("abcdef", "ghijkl")`,
@@ -126,7 +126,7 @@ func TestConstantFoldingRewrite(t *testing.T) {
 			t.Errorf("%s: folded %v, want %v", tc.src, got, tc.fold)
 		}
 	}
-	// część stała wyrażenia z kontekstem
+	// the constant part of an expression with a context
 	e, err := compile(`@a lt 2 * 3`, CompileOptions{}, true)
 	if err != nil {
 		t.Fatal(err)
@@ -136,7 +136,7 @@ func TestConstantFoldingRewrite(t *testing.T) {
 	} else if _, ok := c.r.(*constExpr); !ok {
 		t.Errorf("@a lt 2 * 3: right operand %T, want a constant", c.r)
 	}
-	// w trybie alternatyw typów XSD 1.1 sprawdzenie podzbioru widzi wyrażenie, jak je napisano
+	// in the XSD 1.1 type alternative mode the subset check sees the expression as it was written
 	for _, src := range []string{`@a = 1 + 2`, `@a = -1`, `@a = xs:integer("1")`} {
 		_, ferr := compile(src, CompileOptions{Language: LanguageXSDTypeAlternative}, true)
 		_, uerr := compile(src, CompileOptions{Language: LanguageXSDTypeAlternative}, false)
@@ -144,7 +144,7 @@ func TestConstantFoldingRewrite(t *testing.T) {
 			t.Errorf("%s in the type alternative subset: folded %s, unfolded %s", src, code(ferr), code(uerr))
 		}
 	}
-	// w XPath 2.0 rzutowanie na xs:QName wymaga literału, nie wyrażenia stałego
+	// in XPath 2.0 a cast to xs:QName requires a literal, not a constant expression
 	for _, src := range []string{`xs:QName(concat("a", "b"))`, `xs:QName("a")`} {
 		_, ferr := compile(src, CompileOptions{Language: LanguageXPath20}, true)
 		_, uerr := compile(src, CompileOptions{Language: LanguageXPath20}, false)

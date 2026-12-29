@@ -4,11 +4,11 @@ import (
 	"strings"
 )
 
-// fn:parse-xml i fn:parse-xml-fragment (F&O 3.1, 14.7.1 i 14.7.2): czytnik goxmlgo z jego limitami, bez
-// encji zewnętrznych i bez walidacji.
+// fn:parse-xml and fn:parse-xml-fragment (F&O 3.1, 14.7.1 and 14.7.2): the goxmlgo reader with its limits, without
+// external entities and without validation.
 
-// declAttr czyta pseudoatrybut deklaracji: białe znaki, nazwę, znak równości i wartość w cudzysłowach.
-// Zwraca wartość, jej położenie w s i resztę; ok=false, gdy na początku s nie ma takiego pseudoatrybutu.
+// declAttr reads a pseudo-attribute of a declaration: whitespace, the name, an equals sign and the value in quotes.
+// It returns the value, its position in s and the rest; ok=false when s does not start with such a pseudo-attribute.
 func declAttr(s, name string, at int) (value string, start, end int, rest string, ok bool) {
 	t := strings.TrimLeft(s, " \t\r\n")
 	if len(t) == len(s) || !strings.HasPrefix(t, name) {
@@ -30,8 +30,8 @@ func declAttr(s, name string, at int) (value string, start, end int, rest string
 	return t[1 : 1+i], start, start + i, t[i+2:], true
 }
 
-// neutralEncoding zastępuje kodowanie z deklaracji XML przez utf-8: napis nie ma kodowania, a czytnik
-// dostaje go jako UTF-8 (F&O 14.7.1, uwaga). Deklarację niepoprawną zostawia czytnikowi.
+// neutralEncoding replaces the encoding from the XML declaration with utf-8: a string has no encoding, and the reader
+// gets it as UTF-8 (F&O 14.7.1, note). An invalid declaration is left to the reader.
 func neutralEncoding(s string) string {
 	if !strings.HasPrefix(s, "<?xml") || len(s) < 6 || !isXMLSpace(s[5]) {
 		return s
@@ -52,8 +52,8 @@ func neutralEncoding(s string) string {
 	return s[:from] + "utf-8" + s[to:]
 }
 
-// stripTextDecl zdejmuje deklarację tekstu z początku encji (XML 1.0, produkcja TextDecl); ok=false, gdy
-// napis zaczyna się od deklaracji niepoprawnej.
+// stripTextDecl removes the text declaration from the start of an entity (XML 1.0, production TextDecl); ok=false when
+// the string starts with an invalid declaration.
 func stripTextDecl(s string) (string, bool) {
 	if !strings.HasPrefix(s, "<?xml") || len(s) < 6 || !isXMLSpace(s[5]) {
 		return s, true
@@ -88,8 +88,8 @@ func init() {
 			if !ok {
 				return nil, xerr("FODC0006", what+": the text declaration is not valid")
 			}
-			// Zawartość encji czytamy jako zawartość jednego elementu; znacznik końcowy w tekście, który
-			// zamknąłby ten element za wcześnie, zostawia nasz znacznik końcowy bez pary, czyli błąd.
+			// We read the content of the entity as the content of one element; an end tag in the text that
+			// would close this element too early leaves our end tag unmatched, that is, an error.
 			text = "<w>" + body + "</w>"
 		} else {
 			text = neutralEncoding(text)
@@ -100,7 +100,7 @@ func init() {
 		if err != nil {
 			e, _ := err.(*Error)
 			if e != nil && e.Code != CodeDocument {
-				// limit drzewa
+				// tree limit
 				return nil, c.nodesByMemory(err, byMemory)
 			}
 			x := xerr("FODC0006", what+": "+err.Error())

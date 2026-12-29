@@ -1,22 +1,22 @@
-# Wymagania: bezpieczeństwo i zasoby
+# Requirements: safety and resources
 
 Status: przyjęte
 
-Źródło: ADR 0001, pkt 10; ADR 0002. Przyjęte 2026-12-14 (etap 1). Wartości domyślne limitów są tymczasowe
-(`docs/adr/open-questions.md`): budżet czasu i pamięci wyznaczy pomiar w etapie 5.
+Source: ADR 0001, item 10; ADR 0002. Accepted 2026-12-14 (stage 1). The default values of the limits are temporary
+(`docs/adr/open-questions.md`): the time and memory budget will be set by a measurement in stage 5.
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| SAFE-001 | Zagnieżdżenie wyrażenia (nawiasy, predykaty, argumenty, konstruktory, typy sekwencji) ogranicza `CompileOptions.MaxDepth`; przekroczenie daje `xpath3-limit-expr-depth`, a nie przepełnienie stosu. |
-| SAFE-002 | Praca jednego obliczenia jest liczona w krokach i ograniczona `EvalOptions.MaxSteps` (`xpath3-limit-steps`); anulowanie albo termin kontekstu przerywa obliczenie w krótkim czasie (`xpath3-canceled`, `errors.Is` widzi błąd kontekstu). |
-| SAFE-003 | Długość sekwencji ogranicza `EvalOptions.MaxSequence` (`xpath3-limit-sequence`), długość budowanego napisu `EvalOptions.MaxStringLength` (`xpath3-limit-string`), zagnieżdżenie wywołań funkcji `EvalOptions.MaxCallDepth` (`xpath3-limit-call-depth`); liczba cyfr `xs:integer` i `xs:decimal` jest ograniczona (kody W3C `FOAR0002` i `FOCA0003`). |
-| SAFE-004 | Dokument ma limit liczby węzłów (`xpath3-limit-nodes`) i zagnieżdżenia elementów (`xpath3-limit-tree-depth`) w `Parse`, `ReadDocument`, `FromTree` i `Builder`; `Parse` stosuje limity czytnika goxmlgo. Limitu nie da się wyłączyć: zero i wartość ujemna znaczą wartość domyślną. |
-| SAFE-005 | Biblioteka nie otwiera plików ani połączeń: nie importuje pakietów wejścia i wyjścia systemu, sieci, `reflect` ani `unsafe`. |
-| SAFE-006 | Wyrażenie nie sięga poza to, co dał wywołujący: `fn:doc` dostaje dokumenty tylko z `EvalOptions.Doc` (ten sam URI to ten sam węzeł w jednym obliczeniu), kolekcji i zmiennych środowiska nie ma. |
-| SAFE-007 | Fuzzery `FuzzCompile`, `FuzzEvaluate` i `FuzzParseDocument`: dowolne wejście kończy się wynikiem albo `*Error` z kodem, bez paniki i w granicach limitów; obliczenie jest powtarzalne. |
-| SAFE-008 | Dopasowanie wyrażenia regularnego jest liniowe względem długości napisu (silnik bez nawrotów); wyrażenie za duże po rozwinięciu liczników daje `xpath3-limit-regex`, a wyniki `replace` i `tokenize` podlegają limitom napisu i sekwencji (ADR 0004). |
-| SAFE-009 | Funkcje etapu 4 nie otwierają plików ani połączeń: zasoby tekstowe daje tylko `EvalOptions.Text`, a `parse-xml` nie czyta encji zewnętrznych (`FODC0006`); czytnik JSON i serializator podlegają limitom kroków, napisu i zagnieżdżenia. |
-| SAFE-010 | W domyślnym wariancie (goregexgo, ADR 0010; nie ze znacznikiem `stdregexp`) praca dopasowania wyrażenia regularnego jest odliczana od `EvalOptions.MaxSteps`; przekroczenie daje `xpath3-limit-steps` (a limit stanów silnika `xpath3-limit-regex`), nigdy odpowiedź „nie pasuje” (ADR 0006). |
-| SAFE-011 | Krok obliczenia obejmuje tekst: każde 8 bajtów napisu, który wyrażenie czyta albo buduje (argumenty i wynik funkcji, porównania, `\|\|`, atomizacja węzłów), liczy się jako krok, więc powtarzana praca na długim napisie kończy się `xpath3-limit-steps` (ADR 0008). |
-| SAFE-012 | `BuildOptions.MaxText` ogranicza łączną długość tekstu i wartości atrybutów podanych budowniczemu (kod `xpath3-limit-text`); domyślnie bez limitu. |
-| SAFE-013 | `EvalOptions.MaxMemory` ogranicza oszacowanie pamięci wartości utworzonych w obliczeniu (sekwencje, napisy, mapy, tablice, dokumenty z `parse-xml` i `json-to-xml`; kod `xpath3-limit-memory`, ADR 0011); domyślnie bez limitu; oszacowanie jest sumą, nie stanem sterty, więc ten sam próg daje ten sam wynik. |
+| SAFE-001 | The nesting of an expression (parentheses, predicates, arguments, constructors, sequence types) is limited by `CompileOptions.MaxDepth`; exceeding it gives `xpath3-limit-expr-depth`, not a stack overflow. |
+| SAFE-002 | The work of one evaluation is counted in steps and limited by `EvalOptions.MaxSteps` (`xpath3-limit-steps`); cancellation or a deadline of the context stops the evaluation within a short time (`xpath3-canceled`, `errors.Is` sees the context error). |
+| SAFE-003 | The length of a sequence is limited by `EvalOptions.MaxSequence` (`xpath3-limit-sequence`), the length of a string being built by `EvalOptions.MaxStringLength` (`xpath3-limit-string`), the nesting of function calls by `EvalOptions.MaxCallDepth` (`xpath3-limit-call-depth`); the number of digits of `xs:integer` and `xs:decimal` is limited (W3C codes `FOAR0002` and `FOCA0003`). |
+| SAFE-004 | A document has a limit on the number of nodes (`xpath3-limit-nodes`) and on element nesting (`xpath3-limit-tree-depth`) in `Parse`, `ReadDocument`, `FromTree` and `Builder`; `Parse` applies the limits of the goxmlgo reader. A limit cannot be switched off: zero and a negative value mean the default value. |
+| SAFE-005 | The library does not open files or connections: it does not import the system input and output packages, network packages, `reflect` or `unsafe`. |
+| SAFE-006 | An expression does not reach beyond what the caller gave: `fn:doc` gets documents only from `EvalOptions.Doc` (the same URI is the same node within one evaluation), there are no collections and no environment variables. |
+| SAFE-007 | Fuzzers `FuzzCompile`, `FuzzEvaluate` and `FuzzParseDocument`: any input ends with a result or an `*Error` with a code, without a panic and within the limits; evaluation is repeatable. |
+| SAFE-008 | Matching a regular expression is linear in the length of the string (an engine without backtracking); an expression too large after expanding the quantifiers gives `xpath3-limit-regex`, and the results of `replace` and `tokenize` are subject to the string and sequence limits (ADR 0004). |
+| SAFE-009 | The stage 4 functions do not open files or connections: text resources come only from `EvalOptions.Text`, and `parse-xml` does not read external entities (`FODC0006`); the JSON reader and the serializer are subject to the step, string and nesting limits. |
+| SAFE-010 | In the default variant (goregexgo, ADR 0010; not with the build tag `stdregexp`) the work of matching a regular expression is counted against `EvalOptions.MaxSteps`; exceeding it gives `xpath3-limit-steps` (and the engine's state limit `xpath3-limit-regex`), never the answer "does not match" (ADR 0006). |
+| SAFE-011 | An evaluation step covers text: every 8 bytes of a string that the expression reads or builds (arguments and result of a function, comparisons, `\|\|`, atomization of nodes) count as a step, so repeated work on a long string ends with `xpath3-limit-steps` (ADR 0008). |
+| SAFE-012 | `BuildOptions.MaxText` limits the total length of text and attribute values given to the builder (code `xpath3-limit-text`); no limit by default. |
+| SAFE-013 | `EvalOptions.MaxMemory` limits the memory estimate of the values created in an evaluation (sequences, strings, maps, arrays, documents from `parse-xml` and `json-to-xml`; code `xpath3-limit-memory`, ADR 0011); no limit by default; the estimate is a sum, not the state of the heap, so the same threshold gives the same result. |

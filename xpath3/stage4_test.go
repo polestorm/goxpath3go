@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// uu wstawia ucieczkę JSON w miejsce {U}: zapis z ukośnikiem i literą u w źródle testu byłby mylący.
+// uu inserts a JSON escape in place of {U}: writing a backslash and the letter u in the test source would be confusing.
 func uu(s string) string { return strings.ReplaceAll(s, "{U}", `\`+"u") }
 
 func uuRows(rows []row) []row {
@@ -50,7 +50,7 @@ func TestJSON(t *testing.T) {
 		{`xml-to-json(parse-xml('<x/>'))`, `error FOJS0006`},
 		{`xml-to-json(parse-xml('<string xmlns="http://www.w3.org/2005/xpath-functions" escaped="true">\x</string>'))`, `error FOJS0007`},
 	}))
-	// zagnieżdżenie ponad limit
+	// nesting above the limit
 	e, err := Compile(`parse-json($s)`, CompileOptions{Variables: []Name{{Local: "s"}}})
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestTextResources(t *testing.T) {
 			t.Errorf("%s\n got  %s\n want %s", tc.src, got, tc.want)
 		}
 	}
-	// ten sam zasób w jednym obliczeniu jest pobierany raz
+	// the same resource is fetched once in one evaluation
 	calls = 0
 	e, err := Compile(`unparsed-text("a.txt") eq unparsed-text("a.txt") and unparsed-text-available("a.txt")`, CompileOptions{BaseURI: "http://example.org/"})
 	if err != nil {
@@ -124,7 +124,7 @@ func TestTextResources(t *testing.T) {
 	if _, err := e.Evaluate(context.Background(), nil, opts); err != nil || calls != 1 {
 		t.Errorf("one resource read %d times, error %v", calls, err)
 	}
-	// bez funkcji Text i bez bazowego URI zasobów nie ma: pakiet sam niczego nie otwiera
+	// without a Text function and without a base URI there are no resources: the package itself opens nothing
 	runRows(t, nil, CompileOptions{}, []row{
 		{`unparsed-text("file:///etc/passwd")`, `error FOUT1170`},
 		{`unparsed-text("relative.txt")`, `error FOUT1170`},
@@ -216,7 +216,7 @@ func TestSerialize(t *testing.T) {
 
 // REQ: FO-021
 func TestSerializeUndeclaredPrefix(t *testing.T) {
-	// drzewo, w którym dziecko odwiązuje prefiks, powstaje tylko przez Builder (czytnik to XML 1.0)
+	// a tree in which a child unbinds a prefix can only be made by a Builder (the reader is XML 1.0)
 	b := NewBuilder(BuildOptions{})
 	steps := []error{
 		b.StartElement("", "a", "", []Binding{{Prefix: "p", URI: "urn:p"}}),
@@ -252,7 +252,7 @@ func TestSerializeHTML(t *testing.T) {
 	}
 	nl := "\n"
 	runRows(t, nil, CompileOptions{}, []row{
-		// elementy puste, atrybuty logiczne, skrypt bez ucieczek, deklaracja typu HTML5, meta z typem treści
+		// empty elements, boolean attributes, a script without escapes, the HTML5 type declaration, meta with the content type
 		{h(`<html><head><title>t</title></head><body><br/><BR></BR><p/><input disabled="disabled" checked="x"/><option selected="SELECTED"/></body></html>`, ``),
 			`"<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>t</title></head><body><br><BR><p></p><input disabled checked="x"><option selected></option></body></html>"`},
 		{h(`<script a="&lt;&amp;">if (a &lt; b &amp;&amp; c) x()</script>`, ``), `"<script a="<&amp;">if (a < b && c) x()</script>"`},
@@ -260,23 +260,23 @@ func TestSerializeHTML(t *testing.T) {
 		{h(`<head><meta HTTP-EQUIV=" content-type " content="x"/><meta name="k"/></head>`, `, "media-type":"text/x", "encoding":"us-ascii"`), `"<head><meta http-equiv="Content-Type" content="text/x; charset=us-ascii"><meta name="k"></head>"`},
 		{h(`<head/>`, `, "include-content-type":false()`), `"<head></head>"`},
 		{h(`<a href="é x" title="é"/>`, ``) + `, ` + h(`<a href="é"/>`, `, "escape-uri-attributes":false()`), `"<a href="%C3%A9 x" title="é"></a>" "<a href="é"></a>"`},
-		// deklaracja typu dokumentu
+		// the document type declaration
 		{h(`<html/>`, `, "html-version":4.01`) + `, ` + h(`<HTML/>`, `, "doctype-public":"-//W3C//DTD HTML 4.01//EN"`) + `, ` + h(`<x/>`, `, "doctype-system":"s.dtd"`),
 			`"<html></html>" "<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN"><HTML></HTML>" "<!DOCTYPE html SYSTEM "s.dtd"><x></x>"`},
 		{h(`<html/>`, `, "version":"4.0"`) + `, ` + h(`<html/>`, `, "version":"5.0"`), `"<html></html>" "<!DOCTYPE html><html></html>"`},
-		// wyspa XML i elementy XHTML w metodzie html
+		// an XML island and XHTML elements in the html method
 		{h(`<p><x:a xmlns:x="urn:x" b="&lt;"/><br/></p>`, ``), `"<p><x:a xmlns:x="urn:x" b="&lt;"/><br></p>"`},
 		{h(`<h:p xmlns:h="http://www.w3.org/1999/xhtml"><h:br/></h:p>`, ``) + `, ` + h(`<h:br xmlns:h="http://www.w3.org/1999/xhtml"/>`, `, "html-version":4.0`),
 			`"<p xmlns="http://www.w3.org/1999/xhtml"><br></p>" "<h:br xmlns:h="http://www.w3.org/1999/xhtml"/>"`},
-		// instrukcje przetwarzania i znaki sterujące
+		// processing instructions and control characters
 		{h(`<p><?pi d?></p>`, ``), `"<p><?pi d></p>"`},
 		{h(`<p><?pi a>b?></p>`, ``), `error SERE0015`},
 		{h(`<p>&#x80;</p>`, `, "html-version":4.0`), `error SERE0014`},
 		{h(`<p>&#x80;</p>`, ``), `"<p>&#x80;</p>"`},
 		{h(`<p/>`, `, "html-version":6.0`), `error SESU0013`},
-		// wcięcia: nie obok elementów w tekście i nie w pre
+		// indentation: not next to elements in text and not in pre
 		{h(`<div><p>a<b>c</b></p><ul><li>x</li></ul><p><i>k</i></p><pre><div/></pre></div>`, `, "indent":true()`) + ` eq "<div>` + nl + `  <p>a<b>c</b></p>` + nl + `  <ul>` + nl + `    <li>x</li>` + nl + `  </ul>` + nl + `  <p><i>k</i></p>` + nl + `  <pre><div></div></pre>` + nl + `</div>"`, `true`},
-		// xhtml: elementy puste ze spacją (przed HTML5), niepuste w pełnej postaci, reszta jak xml
+		// xhtml: empty elements with a space (before HTML5), non-empty ones in full form, the rest as xml
 		{xh(`<html `+x+`><head/><body><br/><p/><x xmlns=""/></body></html>`, `, "html-version":4.0`),
 			`"<html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /></head><body><br /><p></p><x xmlns=""/></body></html>"`},
 		{xh(`<html `+x+`><body><br/><p a="&lt;">&lt;</p></body></html>`, ``),

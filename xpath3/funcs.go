@@ -9,8 +9,8 @@ import (
 
 type implFunc = func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error)
 
-// reg rejestruje funkcję biblioteki. params to typy parametrów rozdzielone przecinkami, ret typ wyniku,
-// oba w składni typów sekwencji XPath.
+// reg registers a library function. params are the parameter types separated by commas, ret the result type,
+// both in the syntax of XPath sequence types.
 func reg(space, local, params, ret string, impl implFunc) *builtin {
 	f := &builtin{name: Name{space, local}, params: mustSeqTypes(params), impl: impl}
 	f.ret = mustSeqTypes(ret)[0]
@@ -26,7 +26,7 @@ func fn(local, params, ret string, impl implFunc) *builtin {
 	return reg(NamespaceFn, local, params, ret, impl)
 }
 
-// mustSeqTypes czyta listę typów sekwencji z tekstu (sygnatury funkcji biblioteki).
+// mustSeqTypes reads a list of sequence types from text (the signatures of library functions).
 func mustSeqTypes(s string) []seqType {
 	if strings.TrimSpace(s) == "" {
 		return nil
@@ -57,7 +57,7 @@ func seqBool(b bool) Sequence  { return Sequence{Boolean(b)} }
 func seqStr(s string) Sequence { return Sequence{String(s)} }
 func seqInt(i int) Sequence    { return Sequence{Integer(int64(i))} }
 
-// str zwraca napis z argumentu xs:string?; pusta sekwencja to napis pusty.
+// str returns the string from an xs:string? argument; the empty sequence is the empty string.
 func str(a Sequence) string {
 	if len(a) == 0 {
 		return ""
@@ -65,7 +65,7 @@ func str(a Sequence) string {
 	return a[0].(Atomic).s
 }
 
-// focusItem zwraca element kontekstu albo argument funkcji, która bez argumentu działa na elemencie kontekstu.
+// focusItem returns the context item or the argument of a function that without an argument uses the context item.
 func focusNode(c *evalCtx, a []Sequence) (*Node, bool, error) {
 	if len(a) == 0 {
 		n, err := c.contextNode()
@@ -77,7 +77,7 @@ func focusNode(c *evalCtx, a []Sequence) (*Node, bool, error) {
 	return a[0][0].(*Node), true, nil
 }
 
-// constructorFunction robi funkcję konstruktora typu (F&O 18): xs:T($arg) działa jak "$arg cast as xs:T?".
+// constructorFunction makes the constructor function of a type (F&O 18): xs:T($arg) works like "$arg cast as xs:T?".
 func constructorFunction(t Type, ns nsLookup) *builtin {
 	return &builtin{
 		name:   Name{NamespaceXS, t.Local()},
@@ -117,7 +117,7 @@ func fnConcat(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 }
 
 func init() {
-	// Akcesory (F&O 2).
+	// Accessors (F&O 2).
 	nodeName := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		n, ok, err := focusNode(c, a)
 		if err != nil || !ok {
@@ -194,7 +194,7 @@ func init() {
 	fn("document-uri", "", "xs:anyURI?", documentURI).focus = true
 	fn("document-uri", "node()?", "xs:anyURI?", documentURI)
 
-	// Błędy i śledzenie (F&O 3).
+	// Errors and tracing (F&O 3).
 	raise := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		e := &Error{Code: "FOER0000", Space: NamespaceErrors, Offset: -1, Message: "error raised by fn:error"}
 		if len(a) > 0 {
@@ -219,7 +219,7 @@ func init() {
 	fn("trace", "item()*", "item()*", trace)
 	fn("trace", "item()*, xs:string", "item()*", trace)
 
-	// Wartości logiczne (F&O 7).
+	// Booleans (F&O 7).
 	fn("true", "", "xs:boolean", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) { return seqBool(true), nil })
 	fn("false", "", "xs:boolean", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) { return seqBool(false), nil })
 	fn("boolean", "item()*", "xs:boolean", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
@@ -237,7 +237,7 @@ func init() {
 		return seqBool(!b), nil
 	})
 
-	// Liczby (F&O 4).
+	// Numbers (F&O 4).
 	fn("abs", "xs:numeric?", "xs:numeric?", numericUnary(math.Abs, func(d dec) dec { return d.abs() }))
 	fn("ceiling", "xs:numeric?", "xs:numeric?", numericUnary(math.Ceil, func(d dec) dec { return d.round(0, roundCeiling) }))
 	fn("floor", "xs:numeric?", "xs:numeric?", numericUnary(math.Floor, func(d dec) dec { return d.round(0, roundFloor) }))
@@ -270,7 +270,7 @@ func init() {
 		return number(a[0]), nil
 	})
 
-	// Kontekst (F&O 15).
+	// Context (F&O 15).
 	fn("position", "", "xs:integer", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		if c.item == nil {
 			return nil, xerr("XPDY0002", "there is no context item")
@@ -296,7 +296,7 @@ func init() {
 		return Sequence{Atomic{typ: TypeLanguage, s: "en"}}, nil
 	})
 
-	// Sekwencje (F&O 14).
+	// Sequences (F&O 14).
 	fn("empty", "item()*", "xs:boolean", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return seqBool(len(a[0]) == 0), nil
 	})
@@ -357,7 +357,7 @@ func init() {
 		if len(a) > 2 {
 			end = start + roundHalf(a[2][0].(Atomic).f)
 		}
-		// elementy na pozycjach p, dla których start <= p < end; NaN daje pustą sekwencję
+		// the items at positions p for which start <= p < end; NaN gives the empty sequence
 		if math.IsNaN(start) || math.IsNaN(end) {
 			return nil, nil
 		}
@@ -405,8 +405,8 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		// Równość eq nie jest przechodnia dla liczb różnych typów (xs:decimal 1.2 eq xs:float 1.2), więc liczby
-		// trafiają do kubełków według wartości xs:float, a w kubełku rozstrzyga porównanie parami.
+		// Equality eq is not transitive for numbers of different types (xs:decimal 1.2 eq xs:float 1.2), so numbers
+		// go into buckets by their xs:float value, and within a bucket a pairwise comparison decides.
 		seen := make(map[string][]Atomic, len(a[0]))
 		var out Sequence
 		for _, it := range a[0] {
@@ -420,10 +420,10 @@ func init() {
 				if f != f {
 					key = "nNaN"
 				} else {
-					key = "n" + formatDouble(f+0, 32) // +0 skleja -0 z 0
+					key = "n" + formatDouble(f+0, 32) // +0 merges -0 with 0
 				}
 			case isTemporal(v.typ.primitive()) && v.typ.primitive() != TypeDuration:
-				// równość dat liczy strefę domyślną, inaczej niż op:same-key
+				// date equality takes the default time zone into account, unlike op:same-key
 				key = "t" + strconv.Itoa(int(v.typ.primitive())) + strconv.FormatInt(v.dateTime().instant(c.d.tz), 10)
 			default:
 				key = mapKey(v)
@@ -480,7 +480,7 @@ func init() {
 	fn("deep-equal", "item()*, item()*", "xs:boolean", deepEqual)
 	fn("deep-equal", "item()*, item()*, xs:string", "xs:boolean", deepEqual)
 
-	// Agregacje (F&O 14.4).
+	// Aggregates (F&O 14.4).
 	fn("sum", "xs:anyAtomicType*", "xs:anyAtomicType", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return sum(c, a[0], Sequence{Integer(0)})
 	})
@@ -507,7 +507,7 @@ func init() {
 	fn("max", "xs:anyAtomicType*, xs:string", "xs:anyAtomicType?", extreme(opGt))
 }
 
-// roundHalf zaokrągla jak fn:round dla xs:double: połówka w stronę +∞.
+// roundHalf rounds like fn:round for xs:double: half toward +∞.
 func roundHalf(f float64) float64 {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return f
@@ -522,7 +522,7 @@ func roundHalf(f float64) float64 {
 	return r
 }
 
-// clampPos zamienia xs:integer na pozycję w zakresie [0, max].
+// clampPos turns an xs:integer into a position in the range [0, max].
 func clampPos(a Atomic, max int) int {
 	if a.big != nil {
 		if a.big.Sign() < 0 {
@@ -539,7 +539,7 @@ func clampPos(a Atomic, max int) int {
 	return int(a.i)
 }
 
-// numericUnary robi funkcję jednej liczby, która zachowuje typ (abs, ceiling, floor).
+// numericUnary makes a function of one number that keeps the type (abs, ceiling, floor).
 func numericUnary(ff func(float64) float64, fd func(dec) dec) implFunc {
 	return func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		if len(a[0]) == 0 {
@@ -613,7 +613,7 @@ func roundFunc(mode int) implFunc {
 	}
 }
 
-// atomicEqual: porównanie eq, w którym wartości nieporównywalne są różne, a NaN nie równa się niczemu.
+// atomicEqual: an eq comparison in which incomparable values are different, and NaN equals nothing.
 func atomicEqual(a, b Atomic, coll *collator, tz int) bool {
 	if a.typ.isStringLike() && b.typ.isStringLike() {
 		return coll.compare(a.s, b.s) == 0
@@ -628,7 +628,7 @@ func atomicEqual(a, b Atomic, coll *collator, tz int) bool {
 	return err == nil && eq
 }
 
-// sum dodaje wartości; zero to wynik dla pustej sekwencji (nil: brak).
+// sum adds the values; zero is the result for the empty sequence (nil: none).
 func sum(c *evalCtx, in, zero Sequence) (Sequence, error) {
 	if len(in) == 0 {
 		return zero, nil
@@ -668,7 +668,7 @@ func sum(c *evalCtx, in, zero Sequence) (Sequence, error) {
 	return Sequence{total}, nil
 }
 
-// extreme robi fn:min (op == opLt) i fn:max (op == opGt).
+// extreme makes fn:min (op == opLt) and fn:max (op == opGt).
 func extreme(op int) implFunc {
 	return func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		coll, err := collationArg(s, a, 1)
@@ -702,7 +702,7 @@ func extreme(op int) implFunc {
 			hasURI = hasURI || v.typ.primitive() == TypeAnyURI
 		}
 		if hasString && hasURI {
-			// xs:anyURI jest promowane do xs:string
+			// xs:anyURI is promoted to xs:string
 			for i, v := range vals {
 				if v.typ.primitive() == TypeAnyURI {
 					vals[i] = String(v.s)
@@ -711,7 +711,7 @@ func extreme(op int) implFunc {
 		}
 		best := vals[0]
 		if rank > 0 {
-			// liczby: wspólny typ po promocji; NaN wygrywa
+			// numbers: the common type after promotion; NaN wins
 			for i, v := range vals {
 				if !v.typ.isNumeric() {
 					return nil, xerr("FORG0006", "fn:min and fn:max are called with values of different types")
@@ -743,7 +743,7 @@ func extreme(op int) implFunc {
 				}
 			}
 			if rank <= 2 {
-				// wynik ma typ pierwotny wartości wybranej, nie typ po promocji
+				// the result has the primitive type of the chosen value, not the type after promotion
 				for _, v := range vals {
 					if eq, _ := compareAtomic(opEq, v, best, c.d.tz); eq {
 						return Sequence{v}, nil
@@ -768,7 +768,7 @@ func extreme(op int) implFunc {
 				best = v
 			}
 		}
-		// jedna wartość musi być porównywalna sama ze sobą (np. xs:QName nie ma porządku)
+		// a single value must be comparable with itself (e.g. xs:QName has no ordering)
 		if _, xe := compareAtomic(op, best, best, c.d.tz); xe != nil {
 			return nil, xerr("FORG0006", "fn:min and fn:max are called with a value of type "+best.typ.String())
 		}
@@ -776,7 +776,7 @@ func extreme(op int) implFunc {
 	}
 }
 
-// isTextType: xs:string albo xs:anyURI (porównywane kolacją).
+// isTextType: xs:string or xs:anyURI (compared by collation).
 func isTextType(t Type) bool {
 	p := t.primitive()
 	return p == TypeString || p == TypeAnyURI
@@ -873,7 +873,7 @@ func deepEqualNode(a, b *Node, coll *collator) bool {
 			}
 		}
 	}
-	// dzieci bez komentarzy i instrukcji przetwarzania
+	// children without comments and processing instructions
 	i, j := 0, 0
 	skip := func(n *Node) bool { return n.kind == KindComment || n.kind == KindProcInst }
 	for {

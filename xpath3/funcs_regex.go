@@ -5,19 +5,19 @@ import (
 	"strings"
 )
 
-// Funkcje z wyrażeniami regularnymi (F&O 3.1, 5.6): matches, replace, tokenize, analyze-string. Wyrażenie
-// kompiluje i dopasowuje silnik wybrany przy kompilacji (regex_engine.go).
+// Functions with regular expressions (F&O 3.1, 5.6): matches, replace, tokenize, analyze-string. The expression
+// is compiled and matched by the engine chosen at compile time (regex_engine.go).
 
-// maxCachedRegexes: tyle skompilowanych wyrażeń pamięta jedno obliczenie.
+// maxCachedRegexes: this many compiled expressions are remembered by one evaluation.
 const maxCachedRegexes = 256
 
-// regex kompiluje wyrażenie z flagami albo bierze je z pamięci obliczenia.
+// regex compiles an expression with flags or takes it from the memory of the evaluation.
 func (c *evalCtx) regex(pattern, flags string) (compiledRegex, error) {
 	key := flags + "\x00" + pattern
 	if re, ok := c.d.regexes[key]; ok {
 		return re, nil
 	}
-	// kompilacja jest liniowa względem długości wzorca
+	// compilation is linear in the length of the pattern
 	if err := c.step(len(pattern)/8 + 1); err != nil {
 		return nil, err
 	}
@@ -32,7 +32,7 @@ func (c *evalCtx) regex(pattern, flags string) (compiledRegex, error) {
 	return re, nil
 }
 
-// regexArgs: wyrażenie z argumentu 1 i flag z argumentu flagsAt (gdy jest), z kosztem przejścia po wejściu.
+// regexArgs: the expression from argument 1 and the flags from argument flagsAt (when present), with the cost of a pass over the input.
 func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty bool) (compiledRegex, error) {
 	flags := ""
 	if len(a) > flagsAt {
@@ -57,13 +57,13 @@ func regexArgs(c *evalCtx, a []Sequence, flagsAt int, input string, nonEmpty boo
 	return re, nil
 }
 
-// replacement to zastępnik rozłożony na kawałki: tekst albo numer grupy (group ≥ 0).
+// replacement is a replacement string split into pieces: text or a group number (group ≥ 0).
 type replacementPart struct {
 	text  string
 	group int
 }
 
-// parseReplacement rozkłada zastępnik fn:replace (F&O 5.6.4); groups to liczba grup wyrażenia.
+// parseReplacement splits the replacement string of fn:replace (F&O 5.6.4); groups is the number of groups of the expression.
 func parseReplacement(s string, groups int) ([]replacementPart, *Error) {
 	var parts []replacementPart
 	var text strings.Builder
@@ -89,7 +89,7 @@ func parseReplacement(s string, groups int) ([]replacementPart, *Error) {
 			if j == i+1 {
 				return nil, xerr("FORX0004", "a $ in the replacement string is not followed by a digit")
 			}
-			// najdłuższa liczba, która jest numerem grupy; jedna cyfra jest numerem zawsze
+			// the longest number that is a group number; one digit is always a number
 			end := i + 2
 			n := int(s[i+1] - '0')
 			for end < j {
@@ -237,9 +237,9 @@ func init() {
 			if err := element("match"); err != nil {
 				return nil, err
 			}
-			// Grupy są zagnieżdżone tak jak ich nawiasy: open to stos numerów otwartych grup. Grupa, która nie
-			// brała udziału albo której zapamiętany fragment leży poza grupą nadrzędną (pozostałość po
-			// wcześniejszym powtórzeniu), nie ma elementu.
+			// Groups are nested as their parentheses are: open is the stack of numbers of open groups. A group that did not
+			// take part, or whose remembered substring lies outside the enclosing group (a leftover from an
+			// earlier repetition), has no element.
 			pos := m[0]
 			var open []int
 			emitted := make([]bool, re.Groups()+1)
@@ -263,7 +263,7 @@ func init() {
 				if start < 0 || parent != 0 && (!emitted[parent] || start < m[2*parent] || end > m[2*parent+1]) {
 					continue
 				}
-				// po zamknięciu rodzeństwa pozycja nie może wyprzedzać początku grupy
+				// after siblings are closed the position must not be ahead of the start of the group
 				limit := pos
 				for i := len(open) - 1; i >= 0 && open[i] != parent; i-- {
 					limit = m[2*open[i]+1]

@@ -1,13 +1,13 @@
-// Package xregex tłumaczy wyrażenia regularne XPath 3.1 (F&O 3.1, 5.6.1: składnia XML Schema z kotwicami,
-// leniwymi licznikami i grupami przechwytującymi) na składnię RE2 pakietu regexp i dopasowuje nimi napisy
-// w czasie liniowym.
+// Package xregex translates XPath 3.1 regular expressions (F&O 3.1, 5.6.1: the XML Schema syntax with anchors,
+// lazy quantifiers and capturing groups) into the RE2 syntax of the regexp package and matches strings with them
+// in linear time.
 //
-// Klasy znaków liczymy jawnie jako zbiory przedziałów (odejmowanie klas, dopełnienia względem znaków XML,
-// kategorie i bloki Unicode, warianty wielkości liter przy fladze i), więc do RE2 trafiają wyłącznie klasy
-// z przedziałami, grupy, liczniki i kotwice. RE2 nie robi nawrotów, więc nie ma odwołań wstecznych: wyrażenie
-// z \1 jest poprawne, ale ten silnik go nie obsługuje (CodeBackReference).
+// Character classes are computed explicitly as sets of ranges (class subtraction, complements relative to XML
+// characters, Unicode categories and blocks, case variants with flag i), so only classes made of ranges, groups,
+// quantifiers and anchors reach RE2. RE2 does not backtrack, so there are no back-references: an expression
+// with \1 is valid, but this engine does not support it (CodeBackReference).
 //
-// Tłumacz i zbiory przedziałów pochodzą z goxsdgo (internal/regex); patrz docs/provenance.md.
+// The translator and the range sets come from goxsdgo (internal/regex); see docs/provenance.md.
 package xregex
 
 import (
@@ -24,36 +24,36 @@ import (
 	"github.com/polestorm/goxmlgo/xmlchars"
 )
 
-// Kody błędów kompilacji wyrażenia.
+// Error codes of expression compilation.
 const (
-	// CodeSyntax: wyrażenie nie jest poprawnym wyrażeniem regularnym XPath (FORX0002).
+	// CodeSyntax: the expression is not a valid XPath regular expression (FORX0002).
 	CodeSyntax = "syntax"
-	// CodeTooLarge: wyrażenie poprawne, którego RE2 nie przyjmuje z powodu rozmiaru po rozwinięciu liczników.
+	// CodeTooLarge: a valid expression that RE2 does not accept because of its size after expanding quantifiers.
 	CodeTooLarge = "too-large"
-	// CodeBackReference: wyrażenie poprawne z odwołaniem wstecznym, którego ten silnik nie obsługuje.
+	// CodeBackReference: a valid expression with a back-reference, which this engine does not support.
 	CodeBackReference = "back-reference"
 )
 
-// maxRepeat to największy licznik {n,m}, jaki przyjmuje regexp/syntax z biblioteki standardowej.
+// maxRepeat is the largest quantifier {n,m} that regexp/syntax from the standard library accepts.
 const maxRepeat = 1000
 
-// maxExpansion ogranicza długość wyrażenia RE2 po rozwinięciu dużych liczników (1 MiB tekstu).
+// maxExpansion limits the length of the RE2 expression after expanding large quantifiers (1 MiB of text).
 const maxExpansion = 1 << 20
 
-// maxProgram ogranicza szacowany rozmiar programu RE2 (liczbę instrukcji po rozwinięciu liczników). Długość
-// tekstu nie wystarcza: tekst X{1000} jest krótki, a program ma 1000 kopii X (goxsdgo, KI-15).
+// maxProgram limits the estimated size of the RE2 program (the number of instructions after expanding quantifiers).
+// The text length is not enough: the text X{1000} is short, but the program has 1000 copies of X (goxsdgo, KI-15).
 const maxProgram = 1 << 20
 
-// Error to błąd kompilacji wyrażenia.
+// Error is an expression compilation error.
 type Error struct {
 	Code    string
-	Offset  int // przesunięcie w bajtach we wzorcu (po usunięciu białych znaków flagi x)
+	Offset  int // byte offset in the pattern (after removing white space for flag x)
 	Message string
 }
 
 func (e *Error) Error() string { return e.Message }
 
-// Flags to flagi z F&O 5.6.2.
+// Flags are the flags of F&O 5.6.2.
 type Flags struct {
 	DotAll          bool // s
 	MultiLine       bool // m
@@ -62,7 +62,7 @@ type Flags struct {
 	Literal         bool // q
 }
 
-// ParseFlags czyta napis flag; fałsz, gdy jest w nim znak, który flagą nie jest (FORX0001).
+// ParseFlags reads a flags string; false when it contains a character that is not a flag (FORX0001).
 func ParseFlags(s string) (Flags, bool) {
 	var f Flags
 	for i := 0; i < len(s); i++ {
@@ -84,14 +84,14 @@ func ParseFlags(s string) (Flags, bool) {
 	return f, true
 }
 
-// Regexp to skompilowane wyrażenie.
+// Regexp is a compiled expression.
 type Regexp struct {
 	re      *regexp.Regexp
 	parents []int
 	empty   bool
 }
 
-// Compile kompiluje wyrażenie XPath z flagami.
+// Compile compiles an XPath expression with flags.
 func Compile(pattern string, flags Flags) (*Regexp, *Error) {
 	re2, parents, err := translate(pattern, flags)
 	if err != nil {
@@ -111,8 +111,8 @@ func Compile(pattern string, flags Flags) (*Regexp, *Error) {
 	return &Regexp{re: re, parents: parents, empty: re.MatchString("")}, nil
 }
 
-// programSize szacuje od góry liczbę instrukcji programu RE2 dla drzewa re: licznik {n,m} to m kopii
-// poddrzewa (n+1 bez górnej granicy), konkatenacja i alternatywa to suma. Wynik nasyca się powyżej maxProgram.
+// programSize gives an upper estimate of the RE2 instruction count for tree re: a quantifier {n,m} is m copies of
+// the subtree (n+1 with no upper bound), concatenation and alternation are a sum. The result saturates above maxProgram.
 func programSize(re *syntax.Regexp) int {
 	add := func(a, b int) int { return min(a+b, maxProgram+1) }
 	mul := func(a, n int) int {
@@ -142,29 +142,29 @@ func programSize(re *syntax.Regexp) int {
 	return 1
 }
 
-// MatchString mówi, czy jakiś fragment s pasuje do wyrażenia.
+// MatchString reports whether some part of s matches the expression.
 func (r *Regexp) MatchString(s string) bool { return r.re.MatchString(s) }
 
-// MatchesEmpty mówi, czy wyrażenie pasuje do napisu pustego (FORX0003 w replace, tokenize, analyze-string).
+// MatchesEmpty reports whether the expression matches the empty string (FORX0003 in replace, tokenize, analyze-string).
 func (r *Regexp) MatchesEmpty() bool { return r.empty }
 
-// Groups zwraca liczbę grup przechwytujących.
+// Groups returns the number of capturing groups.
 func (r *Regexp) Groups() int { return len(r.parents) }
 
-// Parent zwraca numer grupy przechwytującej, w której bezpośrednio leży grupa n (od 1); 0, gdy w żadnej.
+// Parent returns the number of the capturing group that directly contains group n (from 1); 0 when there is none.
 func (r *Regexp) Parent(n int) int { return r.parents[n-1] }
 
-// FindAll zwraca kolejne nienakładające się dopasowania w s: dla każdego pary indeksów bajtów całego
-// dopasowania i grup (−1, gdy grupa nie brała udziału).
+// FindAll returns the successive non-overlapping matches in s: for each, pairs of byte indexes of the whole
+// match and of the groups (−1 when a group did not take part).
 func (r *Regexp) FindAll(s string) [][]int { return r.re.FindAllStringSubmatchIndex(s, -1) }
 
-// Translate zwraca wyrażenie RE2 równoważne wyrażeniu XPath.
+// Translate returns an RE2 expression equivalent to the XPath expression.
 func Translate(pattern string, flags Flags) (string, *Error) {
 	re2, _, err := translate(pattern, flags)
 	return re2, err
 }
 
-// translate zwraca też dla każdej grupy przechwytującej numer grupy nadrzędnej (0, gdy jej nie ma).
+// translate also returns, for each capturing group, the number of its parent group (0 when there is none).
 func translate(pattern string, flags Flags) (string, []int, *Error) {
 	if !utf8.ValidString(pattern) {
 		return "", nil, &Error{Code: CodeSyntax, Message: "the regular expression is not valid UTF-8"}
@@ -192,7 +192,7 @@ func translate(pattern string, flags Flags) (string, []int, *Error) {
 	return b.String(), p.parents, nil
 }
 
-// stripSpace usuwa białe znaki poza wyrażeniami klas znaków (flaga x).
+// stripSpace removes white space outside character class expressions (flag x).
 func stripSpace(s string) string {
 	var b strings.Builder
 	depth := 0
@@ -222,10 +222,10 @@ type parser struct {
 	pos   int
 	depth int
 	flags Flags
-	// groups: liczba grup przechwytujących otwartych dotąd; closed[n]: grupa n jest już zamknięta
+	// groups: the number of capturing groups opened so far; closed[n]: group n is already closed
 	groups int
 	closed []bool
-	// parents[n-1]: grupa nadrzędna grupy n; open: stos otwartych grup przechwytujących
+	// parents[n-1]: the parent group of group n; open: the stack of open capturing groups
 	parents []int
 	open    []int
 }
@@ -257,7 +257,7 @@ func (p *parser) next() rune {
 	return c
 }
 
-// decode czyta znak na pozycji pos; zwraca -1 na końcu.
+// decode reads the character at position pos; returns -1 at the end.
 func (p *parser) decode(pos int) (rune, int) {
 	if pos >= len(p.src) {
 		return -1, 0
@@ -265,8 +265,8 @@ func (p *parser) decode(pos int) (rune, int) {
 	return utf8.DecodeRuneInString(p.src[pos:])
 }
 
-// regExp ::= branch ( '|' branch )*. Zwraca największy iloczyn liczników zagnieżdżonych w wyrażeniu
-// (regexp/syntax odrzuca iloczyn większy niż 1000).
+// regExp ::= branch ( '|' branch )*. Returns the largest product of quantifiers nested in the expression
+// (regexp/syntax rejects a product greater than 1000).
 func (p *parser) regExp(b *strings.Builder) (int, *Error) {
 	prod, err := p.branch(b)
 	if err != nil {
@@ -336,7 +336,7 @@ func (p *parser) piece(b *strings.Builder) (int, *Error) {
 		if max > min {
 			count = max
 		}
-		// rozwinięcie przez kopie powieliłoby grupy przechwytujące, więc z grupami go nie robimy
+		// expanding by copies would duplicate capturing groups, so we do not do it with groups
 		captures := p.groups > groupsBefore && count*prod > maxRepeat
 		if captures || !repeatFits(len(x), prod, min, max) || b.Len() > maxExpansion {
 			return 0, &Error{Code: CodeTooLarge, Offset: start, Message: "a quantifier of the regular expression is too large"}
@@ -347,7 +347,7 @@ func (p *parser) piece(b *strings.Builder) (int, *Error) {
 	return prod, nil
 }
 
-// quantity czyta '{' quantity '}': {n}, {n,} albo {n,m} z n <= m. max == -1 oznacza brak górnej granicy.
+// quantity reads '{' quantity '}': {n}, {n,} or {n,m} with n <= m. max == -1 means no upper bound.
 func (p *parser) quantity() (int, int, *Error) {
 	p.next() // '{'
 	num := func() (int, *Error) {
@@ -386,7 +386,7 @@ func (p *parser) quantity() (int, int, *Error) {
 	return n, m, nil
 }
 
-// repeatFits mówi, czy rozwinięcie X{n,m} przez emitRepeat zmieści się w maxExpansion.
+// repeatFits reports whether the expansion of X{n,m} by emitRepeat fits in maxExpansion.
 func repeatFits(size, inner, n, m int) bool {
 	count := max(n, m)
 	if count == 0 || count*inner <= maxRepeat {
@@ -406,9 +406,9 @@ func repeatFits(size, inner, n, m int) bool {
 	return copies <= maxExpansion/(size+8)
 }
 
-// emitRepeat zapisuje X{n,m} w składni przyjmowanej przez RE2; lazy to "?" dla licznika leniwego. Liczniki
-// do 1000 przechodzą wprost. Większe dzielimy na odcinki: X{0,2500} ≡ X{0,1000}X{0,1000}X{0,500}. Gdy X sam
-// zawiera licznik i iloczyn przekroczyłby 1000, rozwijamy zewnętrzny licznik na konkatenację kopii X.
+// emitRepeat writes X{n,m} in the syntax RE2 accepts; lazy is "?" for a lazy quantifier. Quantifiers up to 1000
+// pass through directly. Larger ones are split: X{0,2500} ≡ X{0,1000}X{0,1000}X{0,500}. When X itself contains a
+// quantifier and the product would exceed 1000, the outer quantifier is expanded into a concatenation of copies of X.
 func emitRepeat(b *strings.Builder, x string, inner, n, m int, lazy string) int {
 	g := "(?:" + x + ")"
 	count := n
@@ -416,7 +416,7 @@ func emitRepeat(b *strings.Builder, x string, inner, n, m int, lazy string) int 
 		count = m
 	}
 	if count == 0 {
-		// X{0} i X{0,0}: tylko pusty napis.
+		// X{0} and X{0,0}: only the empty string.
 		b.WriteString("(?:)")
 		return 1
 	}
@@ -557,12 +557,12 @@ func (p *parser) atom(b *strings.Builder) (int, *Error) {
 	return 1, nil
 }
 
-// backReference czyta \N i sprawdza je (F&O 5.6.1.4); wynik jest zawsze błędem: składni albo braku obsługi.
+// backReference reads \N and checks it (F&O 5.6.1.4); the result is always an error: syntax or unsupported.
 func (p *parser) backReference() *Error {
 	start := p.pos
 	p.next() // '\'
 	n := int(p.next() - '0')
-	// dalsze cyfry należą do odwołania, dopóki grupa o takim numerze jest już otwarta
+	// further digits belong to the reference as long as a group with that number is already open
 	for !p.eof() && p.peek() >= '0' && p.peek() <= '9' {
 		if m := n*10 + int(p.peek()-'0'); m <= p.groups {
 			n = m
@@ -578,8 +578,8 @@ func (p *parser) backReference() *Error {
 	return &Error{Code: CodeBackReference, Offset: start, Message: "back-references are not supported by this regular expression engine"}
 }
 
-// escape czyta charClassEsc po '\'. Dla pojedynczego znaku (SingleCharEsc) zwraca go w single, dla klas
-// zwraca zbiór i single == -1.
+// escape reads charClassEsc after '\'. For a single character (SingleCharEsc) it returns it in single, for
+// classes it returns the set and single == -1.
 func (p *parser) escape() (rangeSet, rune, *Error) {
 	p.next() // '\'
 	if p.eof() {
@@ -638,10 +638,10 @@ func (p *parser) escape() (rangeSet, rune, *Error) {
 	return nil, 0, p.fail("unknown escape \\%c", c)
 }
 
-// charClassExpr ::= '[' charGroup ']'; '[' już przeczytany.
+// charClassExpr ::= '[' charGroup ']'; '[' already read.
 // charGroup ::= posCharGroup | negCharGroup | charClassSub
 //
-// Przy fladze i warianty wielkości liter dostają znaki i przedziały (chars), a klasy z ucieczek nie (F&O 5.6.2).
+// With flag i, characters and ranges (chars) get case variants, classes from escapes do not (F&O 5.6.2).
 func (p *parser) charClassExpr() (rangeSet, *Error) {
 	negative := false
 	if p.peek() == '^' {
@@ -676,7 +676,7 @@ func (p *parser) charClassExpr() (rangeSet, *Error) {
 		if c == '-' {
 			switch next := p.peekAt(1); {
 			case next == '[' && !first:
-				// charClassSub: grupa '-' charClassExpr ']'
+				// charClassSub: group '-' charClassExpr ']'
 				p.next()
 				p.next()
 				sub, err := p.charClassExpr()
@@ -688,13 +688,13 @@ func (p *parser) charClassExpr() (rangeSet, *Error) {
 				}
 				return finish().subtract(sub), nil
 			case first || next == ']' || (next == '-' && p.peekAt(2) == '['):
-				// '-' jest zwykłym znakiem tylko na początku albo na końcu grupy (także tuż przed odejmowaniem)
+				// '-' is an ordinary character only at the start or at the end of a group (also just before a subtraction)
 				p.next()
 				chars = append(chars, struct{ lo, hi rune }{'-', '-'})
 				first = false
 				continue
 			default:
-				// '-' po przedziale albo po klasie nie może zaczynać przedziału, więc jest znakiem (XSD 1.1)
+				// '-' after a range or after a class cannot start a range, so it is a character (XSD 1.1)
 				p.next()
 				chars = append(chars, struct{ lo, hi rune }{'-', '-'})
 				continue
@@ -723,7 +723,7 @@ func (p *parser) charClassExpr() (rangeSet, *Error) {
 			lo = c
 		}
 		hi := lo
-		// seRange ::= charOrEsc '-' charOrEsc, chyba że '-' kończy grupę albo zaczyna odejmowanie.
+		// seRange ::= charOrEsc '-' charOrEsc, unless '-' ends the group or starts a subtraction.
 		if p.peek() == '-' && p.peekAt(1) != ']' && p.peekAt(1) != '[' && p.peekAt(1) != -1 {
 			p.next()
 			e := p.peek()
@@ -756,7 +756,7 @@ func (p *parser) charClassExpr() (rangeSet, *Error) {
 
 var spaceSet = rangeSet{{'\t', '\n'}, {'\r', '\r'}, {' ', ' '}}
 
-// charSet to zbiór jednego znaku, przy fladze i z jego wariantami wielkości liter.
+// charSet is the set of one character, with flag i together with its case variants.
 func charSet(c rune, fold bool) rangeSet {
 	s := rangeSet{{c, c}}
 	if fold {
@@ -770,11 +770,11 @@ func charSet(c rune, fold bool) rangeSet {
 
 var (
 	foldOnce sync.Once
-	foldable []rune // rosnąco: znaki, które mają inny wariant wielkości liter
+	foldable []rune // ascending: characters that have another case variant
 )
 
-// caseClosure dodaje do zbioru warianty wielkości liter jego znaków (F&O 5.6.2, flaga i). Wariantami są
-// znaki z tej samej orbity prostego zwijania wielkości liter (unicode.SimpleFold).
+// caseClosure adds to the set the case variants of its characters (F&O 5.6.2, flag i). The variants are the
+// characters in the same orbit of simple case folding (unicode.SimpleFold).
 func caseClosure(s rangeSet) rangeSet {
 	foldOnce.Do(func() {
 		for c := rune(0); c <= unicode.MaxRune; c++ {
@@ -808,7 +808,7 @@ func names() {
 	})
 }
 
-// nameStart to \i, nameChar to \c: znaki nazw według XML 1.0 Fifth Edition (produkcje [4] i [4a]).
+// nameStart is \i, nameChar is \c: name characters according to XML 1.0 Fifth Edition (productions [4] and [4a]).
 func nameStart() rangeSet { names(); return nameStart5 }
 func nameChar() rangeSet  { names(); return nameChar5 }
 
@@ -825,8 +825,8 @@ func wordSet() rangeSet {
 	return xmlChars.subtract(category("P").union(category("Z")).union(category("C")))
 }
 
-// category zwraca zbiór znaków kategorii ogólnej Unicode według tablic biblioteki standardowej Go. "C"
-// i "Cn" liczymy sami: znaków nieprzypisanych (Cn) starsze wersje Go nie mają w tablicach.
+// category returns the set of characters of a Unicode general category according to the tables of Go's standard
+// library. "C" and "Cn" we compute ourselves: older Go versions do not have unassigned characters (Cn) in the tables.
 func category(name string) rangeSet {
 	categoryOnce.Do(func() {
 		categoryCache = map[string]rangeSet{}
@@ -862,7 +862,7 @@ func computeCategory(name string) rangeSet {
 	return fromTable(t).intersect(xmlChars)
 }
 
-// categoryNames to wartości IsCategory z XML Schema Part 2, dodatek F.
+// categoryNames are the IsCategory values of XML Schema Part 2, appendix F.
 var categoryNames = map[string]bool{
 	"L": true, "Lu": true, "Ll": true, "Lt": true, "Lm": true, "Lo": true,
 	"M": true, "Mn": true, "Mc": true, "Me": true,
@@ -878,14 +878,14 @@ func property(name string) (rangeSet, bool) {
 		return category(name), true
 	}
 	if block, ok := strings.CutPrefix(name, "Is"); ok {
-		// bloki surogatów są puste, bo ich znaki nie występują w napisach XPath
+		// surrogate blocks are empty, because their characters do not occur in XPath strings
 		set, ok := unicodeBlocks[block]
 		return set.intersect(xmlChars), ok
 	}
 	return nil, false
 }
 
-// writeSet zapisuje zbiór jako klasę RE2 z jawnymi przedziałami. Pusty zbiór nie pasuje do niczego.
+// writeSet writes the set as an RE2 class with explicit ranges. An empty set matches nothing.
 func writeSet(b *strings.Builder, s rangeSet) {
 	if len(s) == 0 {
 		b.WriteString(`[^\x00-\x{10FFFF}]`)

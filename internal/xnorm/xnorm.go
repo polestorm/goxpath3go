@@ -1,5 +1,5 @@
-// Package xnorm normalizuje napisy Unicode (UAX #15): postaci NFC, NFD, NFKC i NFKD. Tablice powstają z danych
-// Unicode w wersji, którą ma pakiet unicode z Go (gentables.go); algorytm jest napisany z UAX #15.
+// Package xnorm normalizes Unicode strings (UAX #15): forms NFC, NFD, NFKC and NFKD. The tables are built from the
+// Unicode data in the version of Go's unicode package (gentables.go); the algorithm is written from UAX #15.
 package xnorm
 
 import (
@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 )
 
-// Form to postać normalizacji.
+// Form is a normalization form.
 type Form uint8
 
 const (
@@ -26,7 +26,7 @@ type cccRange struct {
 	class  uint8
 }
 
-// class daje klasę łączenia znaku (Canonical_Combining_Class).
+// class returns the combining class of a character (Canonical_Combining_Class).
 func class(r rune) uint8 {
 	if r < 0x300 {
 		return 0
@@ -38,7 +38,7 @@ func class(r rune) uint8 {
 	return 0
 }
 
-// Sylaby hangul składa się i rozkłada rachunkiem (rozdz. 3.12 standardu Unicode).
+// Hangul syllables are composed and decomposed arithmetically (section 3.12 of the Unicode Standard).
 const (
 	hangulS, hangulL, hangulV, hangulT = 0xAC00, 0x1100, 0x1161, 0x11A7
 	hangulLCount, hangulVCount         = 19, 21
@@ -47,7 +47,7 @@ const (
 	hangulSCount                       = hangulLCount * hangulNCount
 )
 
-// decompose dopisuje do out pełny rozkład znaku.
+// decompose appends the full decomposition of a character to out.
 func decompose(out []rune, r rune, compat bool) []rune {
 	if r < 0xA0 {
 		return append(out, r)
@@ -74,7 +74,7 @@ func decompose(out []rune, r rune, compat bool) []rune {
 	return append(out, r)
 }
 
-// composePair daje znak złożony z pary albo 0.
+// composePair returns the character composed from a pair, or 0.
 func composePair(a, b rune) rune {
 	switch {
 	case a >= hangulL && a < hangulL+hangulLCount && b >= hangulV && b < hangulV+hangulVCount:
@@ -90,7 +90,7 @@ func composePair(a, b rune) rune {
 	return 0
 }
 
-// String zwraca napis w postaci f. Bajty, które nie są poprawnym UTF-8, stają się znakiem U+FFFD.
+// String returns the string in form f. Bytes that are not valid UTF-8 become the character U+FFFD.
 func String(s string, f Form) string {
 	ascii := true
 	for i := 0; i < len(s); i++ {
@@ -102,12 +102,12 @@ func String(s string, f Form) string {
 	if ascii {
 		return s
 	}
-	// rozkład
+	// decomposition
 	runes := make([]rune, 0, len(s))
 	for _, r := range s {
 		runes = decompose(runes, r, f.compat())
 	}
-	// porządek kanoniczny: znaki o klasie innej niż 0 układamy stabilnie według klasy
+	// canonical ordering: characters with a class other than 0 are sorted stably by class
 	classes := make([]uint8, len(runes))
 	for i, r := range runes {
 		classes[i] = class(r)
@@ -121,7 +121,7 @@ func String(s string, f Form) string {
 		for j < len(runes) && classes[j] != 0 {
 			j++
 		}
-		// przebiegi są krótkie: sortowanie przez wstawianie, stabilne
+		// runs are short: insertion sort, stable
 		for a := i + 1; a < j; a++ {
 			r, c := runes[a], classes[a]
 			b := a
@@ -134,11 +134,11 @@ func String(s string, f Form) string {
 		i = j
 	}
 	if f.compose() && len(runes) > 0 {
-		// składanie kanoniczne (UAX #15, 1.3): znak łączy się z ostatnim znakiem o klasie 0, gdy między nimi
-		// nie stoi znak o klasie 0 ani o klasie nie mniejszej niż jego własna
+		// canonical composition (UAX #15, 1.3): a character combines with the last character of class 0 when no
+		// character of class 0 or of a class not lower than its own stands between them
 		out := runes[:0]
-		starter := -1 // pozycja ostatniego znaku o klasie 0 w out
-		last := 0     // klasa ostatniego dopisanego znaku; 0 znaczy, że jest nim znak początkowy
+		starter := -1 // position of the last character of class 0 in out
+		last := 0     // class of the last appended character; 0 means it is a starter
 		for i, r := range runes {
 			c := int(classes[i])
 			if starter >= 0 && (last < c || last == 0) {

@@ -9,15 +9,15 @@ import (
 	"strings"
 )
 
-// Rozmiar: dla każdego kandydata ten sam mały program (size/<katalog>: czyta plik XML, liczy jedno wyrażenie,
-// wypisuje wynik), budowany jak do wydania. Od rozmiaru odejmujemy program bazowy, który tylko czyta plik.
+// Size: for every candidate the same small program (size/<directory>: reads an XML file, evaluates one expression,
+// prints the result), built as for a release. The size of a baseline program that only reads the file is subtracted.
 
 type sizeResult struct {
 	cand   string
 	bytes  int64
-	added  int64    // bytes minus program bazowy
-	deps   []string // moduły spoza biblioteki standardowej inne niż moduł kandydata
-	output string   // wynik programu (sprawdzenie, że działa)
+	added  int64    // bytes minus the baseline program
+	deps   []string // modules outside the standard library other than the candidate's module
+	output string   // output of the program (a check that it works)
 }
 
 const (
@@ -26,7 +26,7 @@ const (
 	toolPath  = "github.com/polestorm/goxpath3go/tools/compare"
 )
 
-// moduleDir to katalog tego modułu (tools/compare); go build i go list biegną w nim.
+// moduleDir is the directory of this module (tools/compare); go build and go list run in it.
 func moduleDir() (string, error) {
 	b, err := exec.Command("go", "env", "GOMOD").Output()
 	if err != nil {
@@ -39,8 +39,8 @@ func moduleDir() (string, error) {
 	return filepath.Dir(gomod), nil
 }
 
-// build buduje program tak jak do wydania (bez cgo, -trimpath, bez tablic symboli i DWARF), uruchamia go
-// i zwraca rozmiar oraz to, co program wypisał.
+// build builds the program as for a release (without cgo, -trimpath, without symbol tables and DWARF), runs it
+// and returns the size and what the program printed.
 func build(dir, tmp, pkg, doc string) (int64, string, error) {
 	bin := filepath.Join(tmp, "prog-"+pkg)
 	cmd := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", bin, "./size/"+pkg)

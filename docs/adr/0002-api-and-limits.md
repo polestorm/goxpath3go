@@ -1,81 +1,86 @@
-# ADR 0002: API pakietu i limity
+# ADR 0002: package API and limits
 
-Status: **przyjęta** przez właściciela 2026-12-14 (etap 1). Opisuje to, co jest w kodzie; kształt można zmienić w
-API przed v0.1.0 bez kosztów zgodności, bo wydania jeszcze nie ma.
+Status: **accepted** by the owner 2026-12-14 (stage 1). Describes what is in the code; the shape can be changed in
+the API before v0.1.0 without compatibility costs, because there is no release yet.
 
-## Kontekst
+## Context
 
-ADR 0001 ustalił zakres, własne drzewo XDM, kody błędów W3C i limity jako część kontraktu. Etap 1 musiał nadać temu
-kształt w Go. Pierwszym odbiorcą jest goxslt3go, więc API ma wystarczyć procesorowi XSLT 3.0 (wiele wyrażeń na
-jeden arkusz, zmienne, własny kontekst), a zarazem być wygodne dla kogoś, kto chce policzyć jedno wyrażenie.
+ADR 0001 settled the scope, the own XDM tree, the W3C error codes and limits as part of the contract. Stage 1 had to
+give this a shape in Go. The first consumer is goxslt3go, so the API has to be enough for an XSLT 3.0 processor (many
+expressions per stylesheet, variables, own context), and at the same time be convenient for someone who wants to
+evaluate a single expression.
 
-## Decyzja
+## Decision
 
-1. **Dwa kroki: `Compile` i `Evaluate`.** `Compile(src, CompileOptions)` daje niezmienne `*Expr`; wszystko, co
-   rekomendacja nazywa kontekstem statycznym, jest w `CompileOptions` (przestrzenie nazw, domyślna przestrzeń
-   elementów, nazwy zmiennych, bazowy URI, oś `namespace`, limit zagnieżdżenia). `(*Expr).Evaluate(ctx, item,
-   EvalOptions)` liczy wyrażenie; kontekst dynamiczny jest w `EvalOptions` (wartości zmiennych, pozycja i rozmiar,
-   źródło dokumentów, limity). Jedno `*Expr` można liczyć z wielu gorutyn.
-2. **Rozstrzyganie nazw przy kompilacji.** Prefiksy, funkcje (nazwa i liczba argumentów) i zmienne są wiązane w
-   `Compile`: błędy statyczne (`XPST…`) nie czekają na obliczenie, a obliczanie nie szuka po nazwach. Dlatego
-   zmienne zewnętrzne trzeba wymienić w `CompileOptions.Variables`.
-3. **Wartości.** `Sequence` to `[]Item`; `Item` to `*Node`, `Atomic`, `*Map`, `*Array` albo `*Function`
-   (interfejs zamknięty). `Atomic` jest jedną strukturą dla wszystkich typów atomowych: typ, a wartość w polu
-   pasującym do typu (`int64` z przejściem na `*big.Int`, `xs:decimal` jako liczba całkowita ze skalą, `float64`,
-   napis). Jedna struktura zamiast interfejsu z typem na każdy typ XSD: mniej alokacji i prostsze porównania
-   kosztem większego elementu sekwencji (do zmierzenia w etapie 5).
-4. **Typy bez schematu.** `Type` wylicza typy wbudowane XML Schema; węzeł elementu ma `xs:untyped`, atrybut
-   `xs:untypedAtomic`. Typów użytkownika nie ma (ADR 0001).
-5. **Błędy.** Każdy błąd to `*Error` z kodem W3C albo `xpath3-*` (`docs/errors.md`). Przekroczenie limitu
-   implementacji ma własny kod `xpath3-limit-*`, a nie `XPDY0130` ani `FOAR0002`, żeby wywołujący odróżnił
-   „wyrażenie jest złe” od „wyrażenie jest za drogie”. Wyjątek: liczba cyfr `xs:integer` i `xs:decimal` (4096
-   cyfr) zgłasza kody W3C `FOAR0002` i `FOCA0003`, bo rekomendacja F&O przewiduje je właśnie na ten przypadek.
-6. **Limity** (wartości tymczasowe do pomiaru w etapie 5; zero i wartość ujemna znaczą domyślną, limitu nie da
-   się wyłączyć):
+1. **Two steps: `Compile` and `Evaluate`.** `Compile(src, CompileOptions)` gives an immutable `*Expr`; everything
+   the recommendation calls the static context is in `CompileOptions` (namespaces, default element namespace,
+   variable names, base URI, the `namespace` axis, the nesting limit). `(*Expr).Evaluate(ctx, item,
+   EvalOptions)` evaluates the expression; the dynamic context is in `EvalOptions` (variable values, position and
+   size, document source, limits). One `*Expr` can be evaluated from many goroutines.
+2. **Names resolved at compile time.** Prefixes, functions (name and arity) and variables are bound in
+   `Compile`: static errors (`XPST…`) do not wait for evaluation, and evaluation does not look anything up by name.
+   That is why external variables have to be listed in `CompileOptions.Variables`.
+3. **Values.** `Sequence` is `[]Item`; `Item` is `*Node`, `Atomic`, `*Map`, `*Array` or `*Function`
+   (a closed interface). `Atomic` is one struct for all atomic types: the type, and the value in the field that
+   fits the type (`int64` with a switch to `*big.Int`, `xs:decimal` as an integer with a scale, `float64`,
+   string). One struct instead of an interface with a type for each XSD type: fewer allocations and simpler
+   comparisons at the cost of a larger sequence item (to be measured in stage 5).
+4. **Types without a schema.** `Type` enumerates the built-in XML Schema types; an element node has `xs:untyped`, an
+   attribute `xs:untypedAtomic`. There are no user types (ADR 0001).
+5. **Errors.** Every error is an `*Error` with a W3C code or `xpath3-*` (`docs/errors.md`). Exceeding an
+   implementation limit has its own code `xpath3-limit-*`, not `XPDY0130` or `FOAR0002`, so that the caller can tell
+   "the expression is wrong" from "the expression is too expensive". Exception: the number of digits of `xs:integer`
+   and `xs:decimal` (4096 digits) raises the W3C codes `FOAR0002` and `FOCA0003`, because the F&O recommendation
+   provides them exactly for this case.
+6. **Limits** (provisional values to be measured in stage 5; zero and a negative value mean the default, a limit
+   cannot be switched off):
 
-   | Limit | Opcja | Domyślnie | Kod |
+   | Limit | Option | Default | Code |
    |---|---|---|---|
-   | zagnieżdżenie wyrażenia | `CompileOptions.MaxDepth` | 256 | `xpath3-limit-expr-depth` |
-   | kroki obliczenia | `EvalOptions.MaxSteps` | 20 000 000 | `xpath3-limit-steps` |
-   | długość sekwencji | `EvalOptions.MaxSequence` | 1 000 000 | `xpath3-limit-sequence` |
-   | długość budowanego napisu | `EvalOptions.MaxStringLength` | 16 MiB | `xpath3-limit-string` |
-   | zagnieżdżenie wywołań | `EvalOptions.MaxCallDepth` | 512 | `xpath3-limit-call-depth` |
-   | węzły dokumentu | `ParseOptions.MaxNodes`, `BuildOptions.MaxNodes` | 2 000 000 | `xpath3-limit-nodes` |
-   | zagnieżdżenie elementów | `ParseOptions.MaxDepth`, `BuildOptions.MaxDepth` | 512 | `xpath3-limit-tree-depth` |
+   | expression nesting | `CompileOptions.MaxDepth` | 256 | `xpath3-limit-expr-depth` |
+   | evaluation steps | `EvalOptions.MaxSteps` | 20 000 000 | `xpath3-limit-steps` |
+   | sequence length | `EvalOptions.MaxSequence` | 1 000 000 | `xpath3-limit-sequence` |
+   | length of a string being built | `EvalOptions.MaxStringLength` | 16 MiB | `xpath3-limit-string` |
+   | call nesting | `EvalOptions.MaxCallDepth` | 512 | `xpath3-limit-call-depth` |
+   | document nodes | `ParseOptions.MaxNodes`, `BuildOptions.MaxNodes` | 2 000 000 | `xpath3-limit-nodes` |
+   | element nesting | `ParseOptions.MaxDepth`, `BuildOptions.MaxDepth` | 512 | `xpath3-limit-tree-depth` |
 
-   Anulowanie i termin `context.Context` sprawdzamy razem z limitem kroków, co najwyżej co 4096 kroków.
-7. **Bez wejścia i wyjścia.** `fn:doc` pyta `EvalOptions.Doc`; bez niej żaden dokument nie jest dostępny. Kolekcji,
-   zmiennych środowiska i `unparsed-text` z plików nie ma. Pakiet nie importuje `os`, `net`, `reflect`, `unsafe`.
-8. **Oś `namespace` jako opcja** (`open-questions.md` pkt 10, potwierdzone przez właściciela 2026-12-14): `NamespaceAxisDefault`
-   dziś znaczy „obsługiwana”; `NamespaceAxisOff` daje `XPST0010`. Przyszła zmiana wartości domyślnej nie zepsuje
-   wywołującego, który ustawił `NamespaceAxisOn`.
-9. **Kolacje.** Punkty kodowe, `html-ascii-case-insensitive`, a rodzina UCA jest zastępowana (właściciel
-   2026-12-14: „wybierz wersję najwygodniejszą”): bez `strength` albo z siłą trzeciorzędną punktami kodowymi;
-   `fallback=no` daje `FOCH0002`. Wybór sesji, przyjęty przez właściciela 2026-12-14 („OK, nie mam zdania”): siła `primary`/`secondary` to porównanie bez
-   wielkości liter (`strings.ToLower`), bo tego oczekują przypadki QT3 dla `compare`, `contains`, `starts-with`, `ends-with`,
-   `substring-before`/`-after` i `deep-equal` (nie policzone osobno); znaki diakrytyczne są dalej
-   rozróżniane, więc to przybliżenie, a nie UCA.
-10. **Powtarzalność.** Mapa pamięta kolejność dodania kluczy, `random-number-generator` zależy tylko od ziarna,
-    `current-dateTime` (etap 2) dostanie czas od wywołującego. To samo wyrażenie na tych samych danych daje ten
-    sam wynik, także w kolejności `map:keys`.
+   Cancellation and the deadline of `context.Context` are checked together with the step limit, at most every 4096
+   steps.
+7. **No input and output.** `fn:doc` asks `EvalOptions.Doc`; without it no document is available. There are no
+   collections, environment variables or `unparsed-text` from files. The package does not import `os`, `net`,
+   `reflect`, `unsafe`.
+8. **The `namespace` axis as an option** (`open-questions.md` point 10, confirmed by the owner 2026-12-14): `NamespaceAxisDefault`
+   today means "supported"; `NamespaceAxisOff` gives `XPST0010`. A future change of the default will not break
+   a caller that set `NamespaceAxisOn`.
+9. **Collations.** Codepoints, `html-ascii-case-insensitive`, and the UCA family is substituted (the owner
+   2026-12-14: "wybierz wersję najwygodniejszą" ("choose the most convenient version")): without `strength` or with
+   tertiary strength, by codepoints; `fallback=no` gives `FOCH0002`. The session's choice, accepted by the owner
+   2026-12-14 ("OK, nie mam zdania" ("OK, I have no opinion")): strength `primary`/`secondary` is a case-insensitive
+   comparison (`strings.ToLower`), because that is what the QT3 test cases expect for `compare`, `contains`,
+   `starts-with`, `ends-with`, `substring-before`/`-after` and `deep-equal` (not counted separately); diacritics are
+   still distinguished, so this is an approximation, not UCA.
+10. **Reproducibility.** A map remembers the order in which keys were added, `random-number-generator` depends only
+    on the seed, `current-dateTime` (stage 2) will get the time from the caller. The same expression on the same data
+    gives the same result, also in the order of `map:keys`.
 
-## Czego jeszcze nie ma w API (do decyzji przed v0.1.0)
+## What is not in the API yet (to be decided before v0.1.0)
 
-- **Funkcje wywołującego** (`CompileOptions.Functions`): goxslt3go będzie ich potrzebować (`current()`, `key()`,
-  funkcje arkusza). Kod `xpath3-function` jest zarezerwowany. *Done 2026-12-29: ADR 0013.*
-- **Tworzenie `*Function` i `*Map` z Go** poza `NewArray`: dziś wywołujący nie zbuduje mapy. *Done
+- **Functions of the caller** (`CompileOptions.Functions`): goxslt3go will need them (`current()`, `key()`,
+  stylesheet functions). The code `xpath3-function` is reserved. *Done 2026-12-29: ADR 0013.*
+- **Creating `*Function` and `*Map` from Go** beyond `NewArray`: today the caller cannot build a map. *Done
   2026-12-29: ADR 0013.*
-- **Leniwe sekwencje**: `1 to 10000000` zajmuje pamięć od razu, więc limit sekwencji odrzuca wyrażenia, które
-  leniwy silnik policzyłby tanio (7 przypadków QT3 w `known.tsv` z przyczyną `limit`). Rozważyć zakres jako
-  wartość leniwą, jeśli pomiar w etapie 5 pokaże, że warto.
-- **Tryb zgodności z XPath 1.0** (`open-questions.md` pkt 11): flaga statyczna, do zrobienia z goxslt3go.
+- **Lazy sequences**: `1 to 10000000` takes memory at once, so the sequence limit rejects expressions that a lazy
+  engine would evaluate cheaply (7 QT3 test cases in `known.tsv` with the reason `limit`). Consider a range as a
+  lazy value, if a measurement in stage 5 shows it is worth it.
+- **XPath 1.0 compatibility mode** (`open-questions.md` point 11): a static flag, to be done with goxslt3go.
 
-## Co sprawdzono, a co nie
+## What was checked and what was not
 
-- **Sprawdzone (2026-12-14):** testy pakietu z `-race`; QT3 przez `tools/qt3run` (13 589 przypadków przechodzi,
-  7 385 nie, z czego 7 232 to daty, wyrażenia regularne, formatowanie, JSON i inne funkcje etapów 2–4; lista w
-  `testdata/qt3/known.tsv`); krótkie przebiegi trzech fuzzerów (`docs/test-log.md`).
-- **Niesprawdzone:** wartości domyślne limitów nie pochodzą z pomiaru; szybkości i pamięci nikt nie mierzył;
-  API nie było jeszcze używane przez żadnego odbiorcę; fakty z rekomendacji zebrane przez podagenta w etapie 0
-  (18 cyfr dzielenia, URI kolacji, lista cech opcjonalnych) są potwierdzone pośrednio przez testy QT3, nie przez
-  ponowną lekturę.
+- **Checked (2026-12-14):** package tests with `-race`; QT3 through `tools/qt3run` (13 589 test cases pass,
+  7 385 do not, of which 7 232 are dates, regular expressions, formatting, JSON and other functions of stages 2–4;
+  list in `testdata/qt3/known.tsv`); short runs of three fuzzers (`docs/test-log.md`).
+- **Not checked:** the default limit values do not come from a measurement; nobody measured speed or memory;
+  the API has not been used by any consumer yet; facts from the recommendation gathered by a subagent in stage 0
+  (18 digits of division, collation URIs, the list of optional features) are confirmed indirectly by the QT3 tests,
+  not by re-reading.

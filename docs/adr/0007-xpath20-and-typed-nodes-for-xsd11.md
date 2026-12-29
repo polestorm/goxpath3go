@@ -1,160 +1,166 @@
-# ADR 0007: tryb XPath 2.0 i węzły z typami dla XSD 1.1
+# ADR 0007: XPath 2.0 mode and typed nodes for XSD 1.1
 
-Status: **przyjęta** 2026-12-15 co do kierunku i kolejności (decyzja właściciela: „Zgoda, rób 1, 2, 3. Zrób też
-przegląd, konsumentów za bardzo nie ma poza obecnym *xsd lub ew. *xml”). Kształt API z pkt 4–6 to projekt
-Claude'a, do uzgodnienia z sesją goxsdgo przy implementacji; zmiany w nim dopisujemy tutaj.
+Status: **accepted** 2026-12-15 as to direction and order (decision of the owner: "Zgoda, rób 1, 2, 3. Zrób też
+przegląd, konsumentów za bardzo nie ma poza obecnym *xsd lub ew. *xml" ("Agreed, do 1, 2, 3. Also do a review;
+there are hardly any consumers apart from the current *xsd or possibly *xml")). The API shape in items 4–6 is
+Claude's design, to be agreed with the goxsdgo session during implementation; changes to it are appended here.
 
-## Kontekst
+## Context
 
-goxsdgo ma dostać XSD 1.1. Dwie jego konstrukcje używają XPath 2.0: `xs:alternative` (warunkowe przypisanie
-typu) i `xs:assert` oraz faseta `assertion`. Sesja goxsdgo zapytała 2026-12-15, czy goxpath3go to obsłuży.
-Rozważone drogi: (a) rozwinąć ten pakiet, (b) zrobić z niego osobny pakiet XPath 2.0, (c) osobny pakiet
-„XPath 3 rozszerzony”. Właściciel wybrał (a) w postaci opcji, które niczego nie zmieniają, gdy się ich nie użyje.
+goxsdgo is to get XSD 1.1. Two of its constructs use XPath 2.0: `xs:alternative` (conditional type assignment)
+and `xs:assert`, as well as the `assertion` facet. The goxsdgo session asked on 2026-12-15 whether goxpath3go would
+support this. Options considered: (a) extend this package, (b) make a separate XPath 2.0 package out of it, (c) a
+separate "extended XPath 3" package. The owner chose (a) in the form of options that change nothing when unused.
 
-## Co mówią rekomendacje (lektura własna 2026-12-15)
+## What the recommendations say (own reading 2026-12-15)
 
-XSD 1.1 część 1 (REC 2012-04-05):
+XSD 1.1 Part 1 (REC 2012-04-05):
 
-- **§3.12.4, alternatywy typu.** Drzewo to kopia elementu i jego atrybutów (także odziedziczonych), **bez dzieci
-  i bez rodzica**, zbudowana z właściwości bazowych infosetu, więc węzły są **nietypowane**; korzeniem jest
-  element, nie węzeł dokumentu. Błąd dynamiczny albo błąd typu daje wynik „fałsz”.
-- **§3.12.6, wymagany podzbiór.** Procesor musi przyjąć wyrażenia z gramatyki `Test` (`or`, `and`, nawiasy,
-  `fn:not(…)`, porównania ogólne `= != < <= > >=` między atrybutem albo literałem, opcjonalnie z `cast as`
-  do typu wbudowanego albo w konstruktorze typu wbudowanego). Wolno obsłużyć więcej („may but are not required”).
-  Sygnatury funkcji muszą obejmować `fn:not` i konstruktory typów wbudowanych; reszta zależy od implementacji.
-- **§3.13.4.1, asercje.** Element jest walidowany bez asercji, z częściowego PSVI powstaje drzewo XDM: korzeniem
-  jest **element**, są w nim atrybuty i potomkowie **z typami z walidacji**; niczego poza elementem nie ma.
-  Zmienna `$value`: gdy typ ma zawartość prostą, jest to wartość w reprezentacji XDM o **najbliższych typach
-  wbudowanych**; w innych razach pusta sekwencja. Wynik przechodzi przez `fn:boolean`; błąd dynamiczny albo błąd
-  typu oznacza niespełnioną asercję.
-- **§3.13.4.2, kontekst dynamiczny.** Pozycja i rozmiar 1, brak dostępnych dokumentów i kolekcji, bieżąca data
-  i strefa stałe w czasie jednej oceny.
-- **§3.13.6.2, kontekst statyczny.** Tryb zgodności z XPath 1.0 wyłączony, statyczne typowanie wyłączone,
-  domyślna przestrzeń nazw elementów i typów z `xpathDefaultNamespace`, domyślna przestrzeń funkcji `fn`,
-  **typy w zasięgu to wyłącznie typy wbudowane**, kolacja punktów kodowych. Asercje wymagają funkcji z przestrzeni
-  `fn` i konstruktorów typów wbudowanych (§3.13.6.1).
-- XSD 1.1 część 2 §4.3.13 (faseta `assertion`, odczyt podagenta): bez elementu kontekstu, tylko `$value`.
+- **§3.12.4, type alternatives.** The tree is a copy of the element and its attributes (inherited ones too),
+  **without children and without a parent**, built from the base infoset properties, so the nodes are **untyped**;
+  the root is the element, not a document node. A dynamic error or a type error gives the result "false".
+- **§3.12.6, required subset.** A processor must accept expressions from the `Test` grammar (`or`, `and`,
+  parentheses, `fn:not(…)`, general comparisons `= != < <= > >=` between an attribute or a literal, optionally with
+  `cast as` to a built-in type or in a constructor of a built-in type). It may support more ("may but are not
+  required"). The function signatures must include `fn:not` and the constructors of built-in types; the rest is
+  implementation-defined.
+- **§3.13.4.1, assertions.** The element is validated without assertions, and an XDM tree is built from the
+  partial PSVI: the root is the **element**, it contains attributes and descendants **with types from validation**;
+  nothing outside the element is present. The variable `$value`: when the type has simple content, it is the value
+  in the XDM representation with the **nearest built-in types**; otherwise the empty sequence. The result goes
+  through `fn:boolean`; a dynamic error or a type error means the assertion is not satisfied.
+- **§3.13.4.2, dynamic context.** Position and size 1, no available documents and collections, current date and
+  timezone constant during one evaluation.
+- **§3.13.6.2, static context.** XPath 1.0 compatibility mode off, static typing off, default element and type
+  namespace from `xpathDefaultNamespace`, default function namespace `fn`, **in-scope types are only the built-in
+  types**, codepoint collation. Assertions require the functions in the `fn` namespace and the constructors of
+  built-in types (§3.13.6.1).
+- XSD 1.1 Part 2 §4.3.13 (the `assertion` facet, as read by a subagent): no context item, only `$value`.
 
-Różnice XPath 2.0 wobec 3.1 według samych rekomendacji:
+Differences of XPath 2.0 from 3.1 according to the recommendations themselves:
 
-- XPath 3.1, dodatek H.2: zastrzeżone nazwy funkcji (`function`, `namespace-node`, `switch`) oraz
-  `instance of element(*, U)` dla typu unii U (bez znaczenia tutaj: typy w zasięgu są tylko wbudowane);
-- F&O 3.0, dodatek F.2: w wyrażeniach regularnych bez flagi `m` kropka w 3.0 nie dopasowuje `#xD` (w 2.0
-  dopasowywała); poza tym doprecyzowania;
-- F&O 3.1, dodatek G: ściślejszy typ wyniku `min` i `max`, zachowanie bez bazowego URI.
+- XPath 3.1, appendix H.2: reserved function names (`function`, `namespace-node`, `switch`) and
+  `instance of element(*, U)` for a union type U (irrelevant here: the in-scope types are only built-in ones);
+- F&O 3.0, appendix F.2: in regular expressions without the `m` flag, the dot in 3.0 does not match `#xD` (in 2.0
+  it did); otherwise clarifications;
+- F&O 3.1, appendix G: a stricter result type of `min` and `max`, behaviour without a base URI.
 
-Reszta różnicy to to, czego w 2.0 **nie ma**: składnia (`||`, `!`, `=>`, `?`, `let`, funkcje inline, `f#1`,
-wywołania dynamiczne, mapy, tablice, `Q{…}`, testy `namespace-node()` i typów funkcji) oraz funkcje dodane
-w 3.0 i 3.1.
+The rest of the difference is what 2.0 **does not have**: syntax (`||`, `!`, `=>`, `?`, `let`, inline functions,
+`f#1`, dynamic calls, maps, arrays, `Q{…}`, `namespace-node()` tests and function type tests) and the functions
+added in 3.0 and 3.1.
 
-## Decyzja
+## Decision
 
-1. **Jeden pakiet, opcje.** Nie powstaje osobny pakiet XPath 2.0 ani kopia interpretera. Kto nie ustawi nowych
-   opcji, dostaje dotychczasowe zachowanie; test na to: zestaw QT3 daje te same liczby.
-2. **Kolejność.** (1) etap 5 i v0.1.0 jako XPath 3.1 bez typów ze schematu; (2) etap 6: tryb XPath 2.0, podzbiór
-   dla alternatyw typu, element jako korzeń drzewa; (3) etap 7: węzły z typami i `$value` dla asercji; potem
-   pomiar kosztu jednej oceny. Etapy 6 i 7 wychodzą jako v0.2.0.
-3. **Typów użytkownika nie wprowadzamy.** Wyrażenie w XSD 1.1 nie może nazwać typu ze schematu (typy w zasięgu
-   to typy wbudowane), a `$value` ma z definicji najbliższe typy wbudowane. Wartość typowaną węzła wywołujący
-   podaje więc jako sekwencję wartości o typach wbudowanych, a adnotację jako typ wbudowany. To interpretacja
-   Claude'a: wartość o typie użytkownika i o jego najbliższym typie wbudowanym są w takim wyrażeniu
-   nieodróżnialne. Gdyby odbiorcą został procesor XSLT ze schematami (typy użytkownika w zasięgu), będzie
-   potrzebny opis typu od wywołującego; `Type` zostaje wtedy typem wbudowanym, a opis dochodzi obok.
-4. **Wersja języka** (etap 6): `CompileOptions.Language` z wartościami `XPath31` (zero, domyślna), `XPath20`
-   i `XPath20TypeAlternative` (wymagany podzbiór z §3.12.6). W `XPath20` składnia i funkcje spoza 2.0 dają
-   błąd statyczny (`XPST0003`, `XPST0017`); typy `xs:dateTimeStamp`, `xs:yearMonthDuration` i pozostałe
-   wbudowane XSD 1.1 zostają, bo XSD 1.1 wymaga ich konstruktorów. Kropka w wyrażeniach regularnych: do
-   rozstrzygnięcia przy implementacji, czy tryb 2.0 odtwarza dawne zachowanie; jeśli nie, różnica trafia tutaj.
-5. **Element jako korzeń** (etap 6): drzewo bez węzła dokumentu, potrzebne obu konstrukcjom (dziś `Builder`
-   zawsze tworzy węzeł dokumentu). Kształt do ustalenia: opcja `BuildOptions` albo osobne zakończenie budowy.
-6. **Typy węzłów** (etap 7): `Builder` dostaje wywołanie, które bieżącemu elementowi albo ostatniemu atrybutowi
-   nadaje adnotację typu i wartość typowaną (albo znacznik „zawartość tylko elementowa”, dla której atomizacja
-   jest błędem `FOTY0012`, oraz `nilled`); `Node` dostaje odczyt adnotacji i wartości typowanej. Adnotacje leżą
-   poza strukturą węzła (w dokumencie), żeby drzewo bez typów nie rosło. Zmieniają się: atomizacja,
-   `fn:data`, `fn:nilled`, testy `element(*, T)` i `attribute(*, T)`.
+1. **One package, options.** No separate XPath 2.0 package and no copy of the interpreter. Whoever does not set the
+   new options gets the existing behaviour; the test for this: the QT3 suite gives the same numbers.
+2. **Order.** (1) stage 5 and v0.1.0 as XPath 3.1 without types from a schema; (2) stage 6: XPath 2.0 mode, the
+   subset for type alternatives, the element as the root of the tree; (3) stage 7: typed nodes and `$value` for
+   assertions; then a measurement of the cost of one evaluation. Stages 6 and 7 come out as v0.2.0.
+3. **We do not introduce user-defined types.** An expression in XSD 1.1 cannot name a type from the schema (the
+   in-scope types are the built-in types), and `$value` by definition has the nearest built-in types. The caller
+   therefore gives the typed value of a node as a sequence of values of built-in types, and the annotation as a
+   built-in type. This is Claude's interpretation: a value of a user-defined type and one of its nearest built-in
+   type are indistinguishable in such an expression. Should a schema-aware XSLT processor become a consumer (user
+   types in scope), a type description from the caller will be needed; `Type` then stays a built-in type, and the
+   description is added alongside.
+4. **Language version** (stage 6): `CompileOptions.Language` with the values `XPath31` (zero, default), `XPath20`
+   and `XPath20TypeAlternative` (the required subset from §3.12.6). In `XPath20`, syntax and functions outside 2.0
+   give a static error (`XPST0003`, `XPST0017`); the types `xs:dateTimeStamp`, `xs:yearMonthDuration` and the other
+   XSD 1.1 built-ins stay, because XSD 1.1 requires their constructors. The dot in regular expressions: to be
+   decided during implementation whether 2.0 mode reproduces the old behaviour; if not, the difference goes here.
+5. **Element as root** (stage 6): a tree without a document node, needed by both constructs (today `Builder`
+   always creates a document node). Shape to be decided: a `BuildOptions` option or a separate way to end the build.
+6. **Node types** (stage 7): `Builder` gets a call that gives the current element or the last attribute a type
+   annotation and a typed value (or an "element-only content" marker, for which atomization is the error
+   `FOTY0012`, and `nilled`); `Node` gets accessors for the annotation and the typed value. Annotations live
+   outside the node structure (in the document), so that a tree without types does not grow. What changes:
+   atomization, `fn:data`, `fn:nilled`, the tests `element(*, T)` and `attribute(*, T)`.
 
-## Stan po etapie 6 (2026-12-15)
+## State after stage 6 (2026-12-15)
 
-Zrobione: `CompileOptions.Language` (`LanguageXPath31`, `LanguageXPath20`, `LanguageXSDTypeAlternative`), kod
-błędu `xpath3-subset`, tablica funkcji F&O 2.0 spisana z sygnatur rekomendacji z 14 grudnia 2010 r. (111 nazw),
-`qt3run -xpath20`, element jako korzeń drzewa (`BuildOptions.ElementRoot`, test `TestElementRoot`).
+Done: `CompileOptions.Language` (`LanguageXPath31`, `LanguageXPath20`, `LanguageXSDTypeAlternative`), the error
+code `xpath3-subset`, the table of F&O 2.0 functions taken from the signatures of the recommendation of 14 December
+2010 (111 names), `qt3run -xpath20`, the element as the root of the tree (`BuildOptions.ElementRoot`, test
+`TestElementRoot`).
 
-**Etap 7 (2026-12-15):** typy węzłów od wywołującego: `Builder.SetElementType`, `Builder.SetAttributeType`
-(atrybut wskazany nazwą, bo `Attribute` potrafi zastąpić wcześniejszy), `NodeType` z rodzajem wartości
-(`ValueUntyped`, `ValueTyped`, `ValueAbsent`) i `Nilled`, odczyt `Node.TypeAnnotation`, `TypedValue`, `Nilled`;
-wyeksportowane `TypeAnyType`, `TypeAnySimpleType`, `TypeUntyped`. Wpisy leżą w mapie dokumentu, a węzeł ma
-tylko bit w `flags`, więc drzewo bez typów nie rośnie. Testy: `TestTypedNodes`, `TestTypedNodeRefusals`,
-przykład `ExampleBuilder_SetAttributeType`. `Builder.Copy` typów nie kopiuje. Nie zrobione: pomiar kosztu jednej
-oceny asercji po tej zmianie w porównaniu z drzewem bez typów (benchmarki mierzą drzewo bez typów), tani tor
-oceny, sprawdzenie na zestawie testów XSD 1.1 (należy do goxsdgo).
+**Stage 7 (2026-12-15):** node types from the caller: `Builder.SetElementType`, `Builder.SetAttributeType`
+(attribute given by name, because `Attribute` can replace an earlier one), `NodeType` with the kind of value
+(`ValueUntyped`, `ValueTyped`, `ValueAbsent`) and `Nilled`, accessors `Node.TypeAnnotation`, `TypedValue`, `Nilled`;
+exported `TypeAnyType`, `TypeAnySimpleType`, `TypeUntyped`. The entries live in a map of the document, and the node
+has only a bit in `flags`, so a tree without types does not grow. Tests: `TestTypedNodes`, `TestTypedNodeRefusals`,
+example `ExampleBuilder_SetAttributeType`. `Builder.Copy` does not copy types. Not done: a measurement of the cost
+of one assertion evaluation after this change compared with a tree without types (the benchmarks measure a tree
+without types), a cheap evaluation path, a check on the XSD 1.1 test suite (belongs to goxsdgo).
 
-Zestaw QT3 w trybie 2.0 (przypadki `XP20` i `XP20+`, `docs/results/qt3-run-2026-12-15-xpath20.tsv`, lista
-`testdata/qt3/known-xpath20.tsv`): **15 172 przechodzi, 26 nie, 16 623 pominięte**. Przebieg pokazał różnice
-2.0 wobec 3.1, których dodatki rekomendacji nie wymieniają; są wdrożone i mają test `TestXPath20Differences`:
+The QT3 suite in 2.0 mode (test cases `XP20` and `XP20+`, `docs/results/qt3-run-2026-12-15-xpath20.tsv`, list
+`testdata/qt3/known-xpath20.tsv`): **15 172 pass, 26 fail, 16 623 skipped**. The run showed differences of 2.0
+from 3.1 that the appendices of the recommendations do not list; they are implemented and have the test
+`TestXPath20Differences`:
 
-- nazwy `function`, `namespace-node`, `switch`, `map`, `array` nie są w 2.0 zastrzeżone, więc `function()`
-  to wywołanie nieistniejącej funkcji (`XPST0017`), a nie błąd składni;
-- napis albo `xs:untypedAtomic` rzutuje się na `xs:QName` tylko wtedy, gdy operand jest literałem napisowym
-  (`XPTY0004`, a `castable` daje fałsz); dotyczy też konstruktora `xs:QName(…)`;
-- `fn:string-join` przyjmuje `xs:string*` (w 3.0 `xs:anyAtomicType*`), `fn:error` z jednym argumentem wymaga
-  `xs:QName` (w 3.0 `xs:QName?`); to jedyne zmienione sygnatury wśród funkcji 2.0 (porównanie sygnatur F&O
-  z 2010 r. i F&O 3.1 skryptem; `fn:collection` pominięte, bo biblioteka nie daje kolekcji).
+- the names `function`, `namespace-node`, `switch`, `map`, `array` are not reserved in 2.0, so `function()`
+  is a call of a nonexistent function (`XPST0017`), not a syntax error;
+- a string or `xs:untypedAtomic` casts to `xs:QName` only when the operand is a string literal
+  (`XPTY0004`, and `castable` gives false); this also applies to the constructor `xs:QName(…)`;
+- `fn:string-join` accepts `xs:string*` (in 3.0 `xs:anyAtomicType*`), `fn:error` with one argument requires
+  `xs:QName` (in 3.0 `xs:QName?`); these are the only changed signatures among the 2.0 functions (signatures of F&O
+  of 2010 and F&O 3.1 compared with a script; `fn:collection` skipped, because the library provides no collections).
 
-Znane różnice trybu 2.0, których nie wdrażamy:
+Known differences of 2.0 mode that we do not implement:
 
-- kropka w wyrażeniu regularnym nie dopasowuje `#xD` (zachowanie 3.0); w 2.0 dopasowywała;
-- konwersja `xs:untypedAtomic` na `xs:QName` w argumencie funkcji zgłasza `XPTY0117` (kod z 3.0) zamiast
-  `XPTY0004` (2 przypadki QT3); w XSD 1.1 każdy błąd dynamiczny i tak znaczy „fałsz”;
-- typ wyniku `min`/`max` i pozostałe doprecyzowania F&O 3.x są jak w 3.1.
+- the dot in a regular expression does not match `#xD` (3.0 behaviour); in 2.0 it did;
+- converting `xs:untypedAtomic` to `xs:QName` in a function argument raises `XPTY0117` (the code from 3.0) instead
+  of `XPTY0004` (2 QT3 test cases); in XSD 1.1 every dynamic error means "false" anyway;
+- the result type of `min`/`max` and the other F&O 3.x clarifications are as in 3.1.
 
-Z 26 niepowodzeń: 20 to te same wyrażenia regularne i limity sekwencji co w trybie 3.1, 2 to kod `XPTY0117`,
-2 to przypadki oznaczone w zestawie jako `XP20+`, choć używają `generate-id` i `let` (których w 2.0 nie ma),
-2 są wspólne z trybem 3.1 (`matches` w trybie wielowierszowym, pełne mapowanie wielkości liter).
+Of the 26 failures: 20 are the same regular expressions and sequence limits as in 3.1 mode, 2 are the code
+`XPTY0117`, 2 are test cases marked in the suite as `XP20+` even though they use `generate-id` and `let` (which 2.0
+does not have), 2 are shared with 3.1 mode (`matches` in multi-line mode, full case mapping).
 
-## Przegląd publicznego API (2026-12-15, commit `2e9d20c`)
+## Review of the public API (2026-12-15, commit `2e9d20c`)
 
-Pytanie: czy pkt 4–6 da się dodać po v0.1.0 bez łamania API.
+Question: can items 4–6 be added after v0.1.0 without breaking the API.
 
-| Miejsce | Stan | Wniosek |
+| Place | State | Conclusion |
 |---|---|---|
-| `CompileOptions`, `EvalOptions`, `BuildOptions` | struktury z wartością zerową jako domyślną | nowe pola są zgodne wstecz |
-| `Type` (`uint8`, typy wbudowane; kolejność poza kontraktem) | bez typów użytkownika | wystarcza (pkt 3); typy nieatomowe (`xs:untyped`, `xs:anyType`) są dziś nieeksportowane i trzeba je wyeksportować w etapie 7 |
-| `Atomic` (struktura nieprzezroczysta) | typ wbudowany | bez zmian |
-| `Node` (typ konkretny, pola nieeksportowane) | brak adnotacji | nowe metody są zgodne wstecz |
-| `Builder` | zawsze węzeł dokumentu | nowa opcja albo metoda, zgodna wstecz |
-| `Document.Root()` | zwraca węzeł dokumentu | przy elemencie jako korzeniu zwróci element: opis w dokumentacji trzeba poszerzyć przed v0.1.0 albo dodać osobny typ; rozstrzyga etap 6 |
-| `Item` (interfejs zamknięty) | pięć rodzajów | bez zmian |
-| zmienne (`CompileOptions.Variables`, `EvalOptions.Variables`) | dowolna `Sequence` | `$value` działa już dziś |
-| kontekst dynamiczny | `Doc`, `Text` równe `nil` znaczą brak zasobów; `Now` | zgodne z §3.13.4.2 bez zmian |
+| `CompileOptions`, `EvalOptions`, `BuildOptions` | structs with the zero value as default | new fields are backward compatible |
+| `Type` (`uint8`, built-in types; order outside the contract) | no user types | sufficient (item 3); the non-atomic types (`xs:untyped`, `xs:anyType`) are unexported today and must be exported in stage 7 |
+| `Atomic` (opaque struct) | built-in type | no change |
+| `Node` (concrete type, unexported fields) | no annotation | new methods are backward compatible |
+| `Builder` | always a document node | a new option or method, backward compatible |
+| `Document.Root()` | returns the document node | with the element as root it will return the element: the documentation must be widened before v0.1.0, or a separate type added; stage 6 decides |
+| `Item` (sealed interface) | five kinds | no change |
+| variables (`CompileOptions.Variables`, `EvalOptions.Variables`) | any `Sequence` | `$value` already works today |
+| dynamic context | `Doc`, `Text` equal to `nil` mean no resources; `Now` | consistent with §3.13.4.2 without changes |
 
-Wniosek: żadna z planowanych zmian nie wymaga złamania API wydanego jako v0.1.0. Jedyne miejsce, które warto
-dopowiedzieć przed wydaniem, to opis `Document.Root()`. Skoro poza goxsdgo i ewentualnie goxmlgo nie ma odbiorców
-(właściciel, 2026-12-15), ewentualna niezgodna poprawka w v0.2.0 jest dopuszczalna, ale nie jest planowana.
+Conclusion: none of the planned changes requires breaking the API released as v0.1.0. The only place worth
+clarifying before the release is the description of `Document.Root()`. Since apart from goxsdgo and possibly goxmlgo
+there are no consumers (the owner, 2026-12-15), a possible incompatible fix in v0.2.0 is acceptable, but not planned.
 
-## Czego nie sprawdzono
+## What was not checked
 
-- Szybkości: nie ma benchmarków, koszt jednej oceny `@a lt @b` i liczba alokacji są nieznane (etap 5).
-- Przypadków QT3 oznaczonych tylko `XP20`: runner je dziś pomija; etap 6 je uruchomi w trybie `XPath20`.
-- Listy funkcji F&O 2.0 (rekomendacja z 2010 r.): do spisania z niej w etapie 6.
-- Fasety `assertion` w części 2 własną lekturą (znana z odczytu podagenta).
+- Speed: there are no benchmarks, the cost of one evaluation of `@a lt @b` and the number of allocations are
+  unknown (stage 5).
+- QT3 test cases marked only `XP20`: the runner skips them today; stage 6 will run them in `XPath20` mode.
+- The list of F&O 2.0 functions (the 2010 recommendation): to be taken from it in stage 6.
+- The `assertion` facet in Part 2 by own reading (known from a subagent's reading).
 
-## Próba z walidatorem (2026-12-15, wynik sesji goxsdgo)
+## Trial with the validator (2026-12-15, result from the goxsdgo session)
 
-Sesja goxsdgo wpięła commit `1defa11` w kopii roboczej poza swoim repozytorium (goxsdgo `bb91169`, zestaw W3C
-XSD `7bc3365c`, Apple M4) i przysłała wynik; liczb nie powtarzałem u siebie. Przypadki XSD 1.1 przechodzące przed
-próbą i po niej: tylko `xs:assert` 3 → 181 z 184, faseta `assertion` 0 → 80 z 83, tylko `xs:alternative` 13 → 62
-z 69, alternatywa z `xs:error` 0 → 9 z 9, połączenia 0 → 16 z 16. Żaden pozostały błąd nie wynika według nich
-z XPath. Pomiar na dokumencie syntetycznym (100 000 elementów, 8,3 MB, mediana z 7 przebiegów): walidacja bez
-konstrukcji 1.1 256 ms, z `xs:alternative` 335 ms (budowa drzewa 27 ms, ocena 25 ms), z `xs:assert` 585 ms
-(budowa 95 ms, ocena 92 ms). Wnioski dla tego pakietu:
+The goxsdgo session wired in commit `1defa11` in a working copy outside its repository (goxsdgo `bb91169`, W3C XSD
+suite `7bc3365c`, Apple M4) and sent the result; I did not repeat the numbers myself. XSD 1.1 test cases passing
+before and after the trial: only `xs:assert` 3 → 181 of 184, the `assertion` facet 0 → 80 of 83, only
+`xs:alternative` 13 → 62 of 69, alternative with `xs:error` 0 → 9 of 9, combinations 0 → 16 of 16. According to
+them, none of the remaining failures comes from XPath. Measurement on a synthetic document (100 000 elements,
+8.3 MB, median of 7 runs): validation without 1.1 constructs 256 ms, with `xs:alternative` 335 ms (tree building
+27 ms, evaluation 25 ms), with `xs:assert` 585 ms (building 95 ms, evaluation 92 ms). Conclusions for this package:
 
-- kształt API wystarcza: unie i listy, `EvaluateBool` i `IsLimit` nie wymagały obejść;
-- `DefaultElementNamespace` jest sprawdzone słabiej: wyrażenia z `##targetNamespace`, `##local` i jawnym URI
-  kompilują się w jednym przypadku (complex002), który pada z innego powodu, więc wyniku oceny nie potwierdza;
-- tani tor dla alternatyw nie jest pilny (najwyżej ok. 27 ms na 100 000 elementów) i zostaje odłożony;
-- dwie pułapki dopisane do dokumentacji `BuildOptions.ElementRoot`: korzeń musi dostać wszystkie przestrzenie
-  nazw w zasięgu, a oceniany element zostaje nietypowany (§3.13.4.1);
-- przyszły interfejs węzła musi pozwolić, by ten sam element był raz nietypowanym korzeniem, raz typowanym
-  potomkiem;
-- moduł podbija u odbiorcy goxmlgo z v0.5.0 do v0.6.0.
+- the API shape is sufficient: unions and lists, `EvaluateBool` and `IsLimit` needed no workarounds;
+- `DefaultElementNamespace` is less well checked: expressions with `##targetNamespace`, `##local` and an explicit
+  URI compile in one test case (complex002), which fails for another reason, so it does not confirm the result;
+- a cheap path for alternatives is not urgent (at most about 27 ms per 100 000 elements) and is postponed;
+- two pitfalls added to the documentation of `BuildOptions.ElementRoot`: the root must get all in-scope
+  namespaces, and the evaluated element stays untyped (§3.13.4.1);
+- a future node interface must allow the same element to be an untyped root once and a typed descendant another
+  time;
+- the module bumps goxmlgo at the consumer from v0.5.0 to v0.6.0.
 

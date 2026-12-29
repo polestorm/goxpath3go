@@ -63,30 +63,30 @@ type Binding struct {
 // represented by different pointers: compare nodes with Same, not with ==.
 type Node struct {
 	kind Kind
-	// index: pozycja wśród dzieci rodzica; -1 dla korzenia, atrybutów i węzłów przestrzeni nazw
+	// index: the position among the parent's children; -1 for the root, attributes and namespace nodes
 	index        int32
 	line, column int32
-	// order: numer w kolejności dokumentu; atrybuty po elemencie, przed dziećmi; węzły przestrzeni nazw mają
-	// numer swojego elementu
+	// order: the number in document order; attributes after the element, before the children; namespace nodes have
+	// the number of their element
 	order int
-	// space, local, prefix: nazwa elementu albo atrybutu; instrukcja przetwarzania ma cel w local; węzeł
-	// przestrzeni nazw ma prefiks w local (XDM 6.4)
+	// space, local, prefix: the name of an element or attribute; a processing instruction has its target in local; a
+	// namespace node has its prefix in local (XDM 6.4)
 	space, local, prefix string
-	// value: tekst, komentarz, dane instrukcji, wartość atrybutu, URI węzła przestrzeni nazw
+	// value: text, comment, instruction data, attribute value, URI of a namespace node
 	value    string
 	parent   *Node
 	doc      *Document
 	children []*Node
 	attrs    []*Node
 	decls    []Binding
-	// flags: flagID, flagIDREF dla atrybutów
+	// flags: flagID, flagIDREF for attributes
 	flags uint8
 }
 
 const (
-	flagID    = 1 << iota // atrybut jest identyfikatorem (is-id)
-	flagIDREF             // atrybut ma typ IDREF albo IDREFS (is-idrefs)
-	flagTyped             // węzeł ma wpis w Document.types
+	flagID    = 1 << iota // the attribute is an identifier (is-id)
+	flagIDREF             // the attribute has type IDREF or IDREFS (is-idrefs)
+	flagTyped             // the node has an entry in Document.types
 )
 
 // ValueKind says where the typed value of a node with a NodeType comes from.
@@ -128,7 +128,7 @@ type nodeType struct {
 	nilled bool
 }
 
-// nodeType zwraca wpis typu węzła albo nil.
+// nodeType returns the type entry of the node, or nil.
 func (n *Node) nodeType() *nodeType {
 	if n.flags&flagTyped == 0 {
 		return nil
@@ -221,7 +221,7 @@ func (n *Node) StringValue() string {
 	return n.value
 }
 
-// appendText dopisuje teksty potomków; visited (jeśli podany) zlicza odwiedzone węzły dla limitu kroków.
+// appendText appends the texts of descendants; visited (if given) counts the visited nodes for the step limit.
 func (n *Node) appendText(b *strings.Builder, visited *int) {
 	if visited != nil {
 		*visited += len(n.children)
@@ -354,7 +354,7 @@ func (n *Node) LookupNamespace(prefix string) (string, bool) {
 // that of its nearest element. The result is a new slice.
 func (n *Node) InScopeNamespaces() []Binding {
 	var out []Binding
-	// seen: prefiksy już rozstrzygnięte bliżej węzła, także odwiązane (xmlns="")
+	// seen: prefixes already resolved closer to the node, also undeclared ones (xmlns="")
 	var seen []string
 	for e := n; e != nil; e = e.parent {
 		for i := len(e.decls) - 1; i >= 0; i-- {
@@ -373,7 +373,7 @@ func (n *Node) InScopeNamespaces() []Binding {
 	return out
 }
 
-// namespaceNodes zwraca węzły przestrzeni nazw elementu (oś namespace), tworzone na żądanie.
+// namespaceNodes returns the namespace nodes of an element (the namespace axis), made on demand.
 func (n *Node) namespaceNodes() []*Node {
 	if n.kind != KindElement {
 		return nil
@@ -415,23 +415,23 @@ func (n *Node) Source() *xmltree.Node {
 type Document struct {
 	root *Node
 	uri  string
-	// noURI: dokument zbudowany w czasie obliczenia (fn:parse-xml, fn:json-to-xml): uri jest tylko bazowym
-	// URI, a document-uri jest nieobecny
+	// noURI: a document built during evaluation (fn:parse-xml, fn:json-to-xml): uri is only the base
+	// URI, and document-uri is absent
 	noURI bool
-	// seq i id rozstrzygają kolejność węzłów z różnych dokumentów: seq nadaje wywołujący, id to licznik
-	// utworzonych dokumentów (rozstrzyga remisy)
+	// seq and id decide the order of nodes from different documents: seq is given by the caller, id is a counter
+	// of created documents (it breaks ties)
 	seq int
 	id  uint64
-	// ids: identyfikatory dla id()
+	// ids: identifiers for id()
 	ids map[string]*Node
-	// count: liczba ponumerowanych węzłów, zarazem następny numer kolejności
+	// count: the number of numbered nodes, also the next order number
 	count int
-	// slab: węzły przydzielane blokami
+	// slab: nodes allocated in blocks
 	slab []Node
-	// sources: dla FromTree węzeł źródłowy każdego numeru kolejności
+	// sources: for FromTree, the source node of each order number
 	sources []*xmltree.Node
-	// types: typy węzłów podane przez wywołującego (Builder.SetElementType, SetAttributeType); węzeł
-	// z wpisem ma flagTyped, więc drzewo bez typów nic nie płaci
+	// types: node types given by the caller (Builder.SetElementType, SetAttributeType); a node
+	// with an entry has flagTyped, so a tree without types pays nothing
 	types map[*Node]*nodeType
 }
 
@@ -447,7 +447,7 @@ func newDocument(uri string, seq int) *Document {
 	return d
 }
 
-// alloc zwraca nowy węzeł z bloku; bloki rosną od 8 do 1024 węzłów, żeby małe drzewa (fragmenty) były tanie.
+// alloc returns a new node from a block; blocks grow from 8 to 1024 nodes, so that small trees (fragments) are cheap.
 func (d *Document) alloc() *Node {
 	if len(d.slab) == cap(d.slab) {
 		size := 8
@@ -503,8 +503,8 @@ func Before(a, b *Node) bool {
 	if a.order != b.order {
 		return a.order < b.order
 	}
-	// węzły przestrzeni nazw mają numer swojego elementu: są po nim (i przed atrybutami, które mają numery
-	// większe), między sobą w kolejności prefiksów
+	// namespace nodes have the number of their element: they come after it (and before the attributes, which have
+	// larger numbers), among themselves in prefix order
 	if a.kind == KindNamespace && b.kind == KindNamespace {
 		return a.local < b.local
 	}
@@ -548,7 +548,7 @@ func SortUnique(nodes []*Node) []*Node {
 	switch {
 	case ascending:
 		return nodes
-	case descending: // oś wsteczna z jednego węzła kontekstu
+	case descending: // a reverse axis from one context node
 		slices.Reverse(nodes)
 		return nodes
 	}

@@ -60,14 +60,14 @@ type Builder struct {
 	depth    int
 	maxNodes int
 	maxDepth int
-	// maxText, textBytes: limit i licznik bajtów tekstu i wartości atrybutów (0: bez limitu)
+	// maxText, textBytes: the limit and counter of bytes of text and attribute values (0: no limit)
 	maxText, textUsed int
-	// tekst oczekujący na dopisanie do cur: sąsiednie kawałki łączą się w jeden węzeł (XDM 6.7). Jeden
-	// kawałek leży w text, kolejne w buf, żeby łączenie wielu kawałków nie było kwadratowe.
+	// text waiting to be appended to cur: adjacent pieces join into one node (XDM 6.7). One
+	// piece lies in text, the next ones in buf, so that joining many pieces is not quadratic.
 	text        string
 	buf         []byte
-	hasText     bool // jest tekst oczekujący
-	joined      bool // tekst oczekujący leży w buf, nie w text
+	hasText     bool // there is waiting text
+	joined      bool // the waiting text lies in buf, not in text
 	textLine    int
 	textColumn  int
 	textSource  *xmltree.Node
@@ -84,7 +84,7 @@ func NewBuilder(opts BuildOptions) *Builder {
 	if b.maxNodes <= 0 {
 		b.maxNodes = DefaultMaxNodes
 	}
-	// numery kolejności i pozycje wśród rodzeństwa mieszczą się w int32
+	// order numbers and positions among siblings fit in int32
 	b.maxNodes = min(b.maxNodes, math.MaxInt32)
 	if b.maxDepth <= 0 {
 		b.maxDepth = DefaultMaxTreeDepth
@@ -110,7 +110,7 @@ func (b *Builder) usable() error {
 	return nil
 }
 
-// newNode przydziela węzeł z kolejnym numerem kolejności i pilnuje limitu węzłów.
+// newNode allocates a node with the next order number and enforces the node limit.
 func (b *Builder) newNode(kind Kind, line, column int) (*Node, error) {
 	d := b.doc
 	if d.count >= b.maxNodes {
@@ -126,7 +126,7 @@ func (b *Builder) newNode(kind Kind, line, column int) (*Node, error) {
 	return n, nil
 }
 
-// chargeText dolicza n bajtów tekstu albo wartości atrybutu do limitu MaxText.
+// chargeText adds n bytes of text or attribute value to the MaxText limit.
 func (b *Builder) chargeText(n int) error {
 	if b.maxText == 0 {
 		return nil
@@ -154,7 +154,7 @@ func (b *Builder) setSource(n *Node, src *xmltree.Node) {
 	b.doc.sources[n.order] = src
 }
 
-// flush zamienia tekst oczekujący na węzeł tekstowy bieżącego rodzica.
+// flush turns the waiting text into a text node of the current parent.
 func (b *Builder) flush() error {
 	if !b.hasText {
 		return nil
@@ -178,8 +178,8 @@ func (b *Builder) flush() error {
 	return nil
 }
 
-// reopen zdejmuje ostatnie dziecko tekstowe z powrotem do tekstu oczekującego, żeby następny kawałek tekstu
-// połączył się z nim (po Current, które musiało pokazać gotowe dzieci).
+// reopen takes the last text child back into the waiting text, so that the next piece of text
+// joins it (after Current, which had to show finished children).
 func (b *Builder) reopen() {
 	k := len(b.cur.children)
 	if b.hasText || k == 0 || b.cur.children[k-1].kind != KindText {
@@ -193,7 +193,7 @@ func (b *Builder) reopen() {
 	}
 	b.cur.children[k-1] = nil
 	b.cur.children = b.cur.children[:k-1]
-	// był ostatnim ponumerowanym węzłem, więc numer i miejsce w bloku wracają do puli
+	// it was the last numbered node, so its number and place in the block go back to the pool
 	b.doc.count--
 	b.doc.slab = b.doc.slab[:len(b.doc.slab)-1]
 }
@@ -245,7 +245,7 @@ func (b *Builder) EndElement() error {
 	return nil
 }
 
-// canDecorate: atrybut albo deklaracja przestrzeni nazw wolno dodać tylko elementowi bez dzieci.
+// canDecorate: an attribute or a namespace declaration may be added only to an element without children.
 func (b *Builder) canDecorate(what string) error {
 	if err := b.usable(); err != nil {
 		return err
@@ -339,7 +339,7 @@ func (b *Builder) setType(n *Node, t NodeType) error {
 	b.doc.types[n] = &nodeType{typ: t.Type, kind: t.Kind, value: value, nilled: t.Nilled}
 	n.flags |= flagTyped
 	if attr {
-		// is-id i is-idrefs wynikają z typu (XDM 6.3.1); ostatnie wywołanie wygrywa
+		// is-id and is-idrefs follow from the type (XDM 6.3.1); the last call wins
 		n.flags &^= flagID | flagIDREF
 		switch {
 		case t.Type.DerivesFrom(TypeID):
@@ -352,7 +352,7 @@ func (b *Builder) setType(n *Node, t NodeType) error {
 	return nil
 }
 
-// addAttribute dopisuje atrybut bez szukania powtórzeń (czytnik XML gwarantuje ich brak).
+// addAttribute appends an attribute without looking for duplicates (the XML reader guarantees there are none).
 func (b *Builder) addAttribute(space, local, prefix, value string, line, column int) (*Node, error) {
 	if err := b.chargeText(len(value)); err != nil {
 		return nil, err
@@ -373,7 +373,7 @@ func (b *Builder) Namespace(prefix, uri string) error {
 	if err := b.canDecorate("namespace declaration"); err != nil {
 		return err
 	}
-	// kopia przy dopisaniu: wycinek dany w StartElement należy do wywołującego i może być wspólny
+	// copy on append: the slice given in StartElement belongs to the caller and may be shared
 	b.cur.decls = append(b.cur.decls[:len(b.cur.decls):len(b.cur.decls)], Binding{prefix, uri})
 	return nil
 }
@@ -402,7 +402,7 @@ func (b *Builder) Text(s string) error {
 	return nil
 }
 
-// textBytes to Text dla kawałka z czytnika: bez pośredniego napisu, gdy kawałek dokleja się do poprzedniego.
+// textBytes is Text for a piece from the reader: no intermediate string when the piece joins the previous one.
 func (b *Builder) textBytes(data []byte, line, column int, src *xmltree.Node) {
 	if len(data) == 0 {
 		return
@@ -417,7 +417,7 @@ func (b *Builder) textBytes(data []byte, line, column int, src *xmltree.Node) {
 	}
 }
 
-// join przenosi tekst oczekujący do bufora przed doklejeniem następnego kawałka.
+// join moves the waiting text into the buffer before the next piece is joined.
 func (b *Builder) join() {
 	if !b.joined {
 		b.buf = append(b.buf[:0], b.text...)
@@ -491,8 +491,8 @@ func (b *Builder) Copy(n *Node) error {
 	return nil
 }
 
-// copyElement kopiuje element z podanymi deklaracjami; potomkowie dostają już tylko własne deklaracje, bo
-// zasięg odtwarza się z kopii przodka.
+// copyElement copies an element with the given declarations; descendants get only their own declarations, because
+// the scope is rebuilt from the copy of the ancestor.
 func (b *Builder) copyElement(n *Node, decls []Binding) error {
 	if len(decls) == 0 {
 		decls = nil
@@ -524,7 +524,7 @@ func (b *Builder) copyElement(n *Node, decls []Binding) error {
 // the goroutine of the Builder.
 func (b *Builder) Current() *Node {
 	if b.err == nil && !b.done {
-		// tekst oczekujący staje się węzłem, żeby dzieci były kompletne; limit węzłów zgłosi następne wywołanie
+		// the waiting text becomes a node, so that the children are complete; the next call reports the node limit
 		_ = b.flush()
 	}
 	return b.cur
@@ -550,7 +550,7 @@ func (b *Builder) Document() (*Document, error) {
 		if len(top) != 1 || top[0].kind != KindElement {
 			return nil, b.fail(buildErr(CodeBuild, "a tree with an element as its root needs exactly one element at the top level and nothing else"))
 		}
-		// element zostaje korzeniem: bez rodzica; węzeł dokumentu przestaje być osiągalny
+		// the element becomes the root: without a parent; the document node is no longer reachable
 		top[0].parent = nil
 		top[0].index = -1
 		b.doc.root.children = nil
@@ -600,13 +600,13 @@ func (o ParseOptions) isID(space, local, typ string) bool {
 	return false
 }
 
-// markID zapisuje własności is-id i is-idrefs atrybutu oraz identyfikator elementu.
+// markID records the is-id and is-idrefs properties of an attribute and the identifier of the element.
 func (b *Builder) markID(a, el *Node, typ string, opts *ParseOptions) {
 	switch {
 	case opts.isID(a.space, a.local, typ):
 		a.flags |= flagID
 		if a.space == NamespaceXML {
-			// xml:id (rekomendacja xml:id, pkt 4): wartość jest normalizowana jak typ ID
+			// xml:id (the xml:id recommendation, point 4): the value is normalized like the ID type
 			a.value = collapse(a.value)
 		}
 		b.doc.setID(collapse(a.value), el)
@@ -615,7 +615,7 @@ func (b *Builder) markID(a, el *Node, typ string, opts *ParseOptions) {
 	}
 }
 
-// positive zamienia wartość ujemną („bez limitu” w goxmlgo) na zero, czyli limit domyślny.
+// positive turns a negative value ("no limit" in goxmlgo) into zero, that is the default limit.
 func positive(v int) int { return max(v, 0) }
 
 // Parse reads an XML document from r and builds its data model directly from the tokens of the goxmlgo
@@ -629,7 +629,7 @@ func Parse(r io.Reader, opts ParseOptions) (*Document, error) {
 	return ReadDocument(xmlreader.New(r, xmlreader.Options{Limits: opts.limits()}), opts)
 }
 
-// newStringReader: czytnik tekstu XML z limitami domyślnymi (fn:parse-xml).
+// newStringReader: a reader of XML text with the default limits (fn:parse-xml).
 func newStringReader(s string) xmlreader.TokenReader {
 	return xmlreader.New(strings.NewReader(s), xmlreader.Options{Limits: ParseOptions{}.limits()})
 }
@@ -651,11 +651,11 @@ func ReadDocument(src xmlreader.TokenReader, opts ParseOptions) (*Document, erro
 	return readTokens(src, opts, false)
 }
 
-// readTokens buduje dokument z tokenów; fragment: źródło daje zawartość opakowaną w jeden element, który
-// do drzewa nie trafia, a tekst bezpośrednio pod korzeniem zostaje (fn:parse-xml-fragment).
+// readTokens builds a document from tokens; fragment: the source gives the content wrapped in one element, which
+// does not go into the tree, and text directly under the root is kept (fn:parse-xml-fragment).
 func readTokens(src xmlreader.TokenReader, opts ParseOptions, fragment bool) (*Document, error) {
 	b := opts.builder()
-	// level: głębokość elementów w źródle
+	// level: the depth of elements in the source
 	level := 0
 	for {
 		t, err := src.Next()
@@ -705,7 +705,7 @@ func readTokens(src xmlreader.TokenReader, opts ParseOptions, fragment bool) (*D
 				return nil, err
 			}
 		case xmlreader.KindText:
-			// korzeń ma tylko element, komentarze i instrukcje (XDM 6.1): białe znaki poza elementem pomijamy
+			// the root has only an element, comments and instructions (XDM 6.1): white space outside the element is skipped
 			if b.depth > 0 || fragment && level == 1 {
 				b.textBytes(t.Data, t.Line, t.Column, nil)
 			}

@@ -5,20 +5,20 @@ import (
 	"math"
 )
 
-// Zwijanie wyrażeń stałych (XP-016). Parser liczy przy kompilacji operator, rzutowanie, wyrażenie warunkowe
-// i wywołanie wybranych funkcji, gdy każdy argument jest już stałą: pojedynczą liczbą, napisem albo wartością
-// logiczną. Wynik zastępuje wyrażenie tylko wtedy, gdy jest jedną taką wartością albo pustą sekwencją. Wartości
-// innych typów zostają, bo ich porównania i działania mogą zależeć od strefy domyślnej z EvalOptions.Now. Błąd
-// przy zwijaniu zostawia wyrażenie bez zmian: zgłosi go dopiero obliczenie, i tylko wtedy, gdy do niego dojdzie
-// (np. gałąź `else`). Limity kroków i pamięci nie liczą pracy wykonanej przy kompilacji. Limit długości napisu
-// działa jak bez zwijania: stała pamięta najdłuższy napis, który obliczenie sprawdziłoby po drodze (strLimit),
-// i sprawdza go przy każdym obliczeniu.
+// Constant folding (XP-016). The parser computes at compile time an operator, a cast, a conditional expression
+// and a call of selected functions when every argument is already a constant: a single number, a string or a
+// boolean. The result replaces the expression only when it is one such value or the empty sequence. Values of
+// other types stay, because their comparisons and operations may depend on the default time zone from
+// EvalOptions.Now. An error in folding leaves the expression unchanged: only the evaluation reports it, and only
+// when it reaches it (e.g. an `else` branch). The step and memory limits do not count work done at compile time.
+// The string length limit works as without folding: the constant remembers the longest string that the
+// evaluation would check on the way (strLimit), and checks it at every evaluation.
 
-// constExpr to wynik zwijania. Nie jest literalExpr: reguły, które wymagają literału w źródle (rzutowanie na
-// xs:QName w XPath 2.0, podzbiór alternatyw typów XSD 1.1), widzą go jak wyrażenie.
+// constExpr is the result of folding. It is not a literalExpr: rules that require a literal in the source (a cast to
+// xs:QName in XPath 2.0, the subset of XSD 1.1 type alternatives) see it as an expression.
 type constExpr struct {
 	v Sequence
-	// strLimit: długość najdłuższego napisu, który obliczenie bez zwijania sprawdza limitem MaxStringLength
+	// strLimit: the length of the longest string that the evaluation without folding checks against MaxStringLength
 	strLimit int
 }
 
@@ -31,8 +31,8 @@ func (e *constExpr) eval(c *evalCtx) (Sequence, error) {
 	return e.v, nil
 }
 
-// foldFunctions: funkcje z przestrzeni fn liczone przy kompilacji, gdy mają argumenty (bez argumentów część
-// z nich czyta element kontekstu); true i false nie mają argumentów.
+// foldFunctions: functions from the fn namespace computed at compile time when they have arguments (without
+// arguments some of them read the context item); true and false have no arguments.
 var foldFunctions = map[string]bool{
 	"not": true, "boolean": true, "abs": true, "ceiling": true, "floor": true, "round": true,
 	"round-half-to-even": true, "string-length": true, "upper-case": true, "lower-case": true, "substring": true,
@@ -40,7 +40,7 @@ var foldFunctions = map[string]bool{
 	"string": true, "number": true, "translate": true, "substring-before": true, "substring-after": true,
 }
 
-// fold zwraca wyrażenie e zwinięte do stałej albo e bez zmian.
+// fold returns the expression e folded to a constant, or e unchanged.
 func (p *parser) fold(e expr) expr {
 	if !p.folding {
 		return e
@@ -90,7 +90,7 @@ func (p *parser) fold(e expr) expr {
 	case *callExpr:
 		name := x.f.name
 		if name.Space == NamespaceXS {
-			// funkcja konstruktora: rzutowanie argumentu
+			// a constructor function: a cast of the argument
 			if len(x.args) != 1 || !constOperands(x.args...) || x.f.ret.kind != ikAtomic || !foldType(x.f.ret.atomic) {
 				return e
 			}
@@ -117,7 +117,7 @@ func (p *parser) fold(e expr) expr {
 	k := &constExpr{v: v, strLimit: operandStrLimit(e)}
 	if len(v) == 1 {
 		if n := len(v[0].(Atomic).s); n > k.strLimit && v[0].(Atomic).typ.primitive() == TypeString {
-			// czy obliczenie sprawdza limitem długość wyniku: to samo obliczenie z limitem o bajt krótszym
+			// whether the evaluation checks the result length against the limit: the same evaluation, limit one byte shorter
 			if _, err := e.eval(foldContext(n - 1)); isCode(err, CodeLimitString) {
 				k.strLimit = n
 			}
@@ -126,8 +126,8 @@ func (p *parser) fold(e expr) expr {
 	return k
 }
 
-// operandStrLimit: największy strLimit stałych, które są bezpośrednimi argumentami e (zwijanie idzie od dołu,
-// więc głębsze stałe są już w nich policzone).
+// operandStrLimit: the largest strLimit of the constants that are direct arguments of e (folding goes bottom up,
+// so deeper constants are already counted in them).
 func operandStrLimit(e expr) int {
 	var ops []expr
 	switch x := e.(type) {
@@ -157,7 +157,7 @@ func operandStrLimit(e expr) int {
 	return n
 }
 
-// foldContext: kontekst obliczenia przy kompilacji, bez elementu kontekstu, z małymi limitami.
+// foldContext: the evaluation context at compile time, without a context item, with small limits.
 func foldContext(maxString int) *evalCtx {
 	d := &dynamic{
 		counters: &counters{
@@ -173,7 +173,7 @@ func foldContext(maxString int) *evalCtx {
 	return &evalCtx{d: d}
 }
 
-// constValue: wartość wyrażenia znana przy kompilacji (literał albo stała), jeśli jest zwijalna.
+// constValue: the value of an expression known at compile time (a literal or a constant), if it is foldable.
 func constValue(e expr) (Sequence, bool) {
 	var v Sequence
 	switch x := e.(type) {
@@ -196,7 +196,7 @@ func constOperands(es ...expr) bool {
 	return true
 }
 
-// foldable: pusta sekwencja albo jedna liczba, napis lub wartość logiczna.
+// foldable: the empty sequence or one number, string or boolean.
 func foldable(v Sequence) bool {
 	switch len(v) {
 	case 0:

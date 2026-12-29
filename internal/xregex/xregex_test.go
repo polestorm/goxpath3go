@@ -6,8 +6,8 @@ import (
 	"unicode"
 )
 
-// TestBlocksVersion: tablica bloków jest z wersji Unicode, którą ma Go z go.mod (1.26: 15.0.0). Nowsze Go ma
-// nowszy Unicode: kategorie (\p{L}) bierze wtedy z siebie, a bloki (\p{IsX}) zostają przy wersji tablicy.
+// TestBlocksVersion: the block table is from the Unicode version of the Go in go.mod (1.26: 15.0.0). A newer Go
+// has a newer Unicode: it then takes categories (\p{L}) from itself, and blocks (\p{IsX}) keep the table version.
 func TestBlocksVersion(t *testing.T) {
 	const goUnicode = "15.0.0"
 	if blocksVersion != goUnicode {
@@ -119,7 +119,7 @@ func TestFindAll(t *testing.T) {
 	}
 }
 
-// FuzzTranslate: tłumaczenie dowolnego tekstu kończy się wyrażeniem, które RE2 przyjmuje, albo błędem z kodem.
+// FuzzTranslate: translating any text ends in an expression RE2 accepts or in an error with a code.
 func FuzzTranslate(f *testing.F) {
 	for _, s := range []string{"a", "(a|b)*c{2,3}?", `[\p{L}-[a-z]]+`, `^\i\c*$`, "(a)\\1", "a{1000}{1000}", `\p{IsGreek}`, "[^\\s\\d-]", "(?:x)"} {
 		f.Add(s, "")

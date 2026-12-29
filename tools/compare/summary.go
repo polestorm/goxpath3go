@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// writeSummary pisze docs/results/compare.md z plików TSV w tym samym katalogu: każda liczba podsumowania da
-// się z nich wyprowadzić. Medali tu nie ma; tabelę do README układa się z tego pliku.
+// writeSummary writes docs/results/compare.md from the TSV files in the same directory: every number of the summary
+// can be derived from them. There are no medals here; the README table is put together from this file.
 
 type table struct {
 	comments []string
@@ -54,7 +54,7 @@ func duration(ns float64) string {
 	return strconv.FormatFloat(ns/1e9, 'f', digits(ns/1e9), 64) + " s"
 }
 
-// digits: trzy cyfry znaczące.
+// digits: three significant digits.
 func digits(v float64) int {
 	switch {
 	case v < 10:
@@ -99,7 +99,7 @@ func writeSummary(out string) error {
 		}
 	}
 
-	// zgodność
+	// agreement
 	counts := make([]map[string]int, n)
 	for i := range counts {
 		counts[i] = map[string]int{}
@@ -111,7 +111,7 @@ func writeSummary(out string) error {
 	}
 	total := len(agr.rows)
 
-	// szybkość
+	// speed
 	type key struct{ cand, op string }
 	sp := map[key][]string{}
 	var ops []string
@@ -136,7 +136,7 @@ func writeSummary(out string) error {
 		r := sp[key{cand, op}]
 		return r != nil && r[4] != "" && (r[3] == "same" || r[3] == "")
 	}
-	// średnia geometryczna czasu wartościowania po wyrażeniach, które każdy kandydat liczy z tym samym wynikiem
+	// geometric mean of the evaluation time over the expressions every candidate evaluates with the same result
 	var common, commonExprs []string
 	evalOps := 0
 	for _, op := range ops {
@@ -165,7 +165,7 @@ func writeSummary(out string) error {
 		}
 	}
 
-	// rozmiar
+	// size
 	added, mods := make([]string, n), make([]string, n)
 	for i, c := range names {
 		added[i], mods[i] = "–", "–"
@@ -218,7 +218,7 @@ func writeSummary(out string) error {
 		w.WriteString("\n")
 	}
 	w.WriteString("\npass: the result satisfies the assertions of the case; fail: a value that does not; error: an error where\na value is expected; panic: the library panicked; timeout: no result within the limit; crash: the process did\nnot survive the case. The selection of cases and the way of checking are in the header of\n`compare-agreement.tsv`; every case that is not passed is listed with the reason in\n`compare-agreement-failures.tsv`.\n")
-	// zestawy testów, w których kandydaci różnią się najbardziej, widać w pliku TSV; tu tylko liczby na katalog
+	// the test sets where the candidates differ most are visible in the TSV file; here only the numbers per catalog
 	dirs := map[string][]int{}
 	var dirNames []string
 	for _, r := range agr.rows {

@@ -1,7 +1,7 @@
 .DS_Store
 /.claude/*
 !/.claude/CLAUDE.md
-# wyniki robocze narzędzi; liczby publikowane trafiają do docs/results/
+# working output of the tools; published numbers go to docs/results/
 /out/
-# zestaw QT3 pobiera tools/qt3fetch; w repozytorium tylko manifest
+# the QT3 suite is downloaded by tools/qt3fetch; only the manifest is in the repository
 /testdata/qt3/suite/

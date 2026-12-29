@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Pomoce testów modelu przeniesionych z goxpathgo (docs/provenance.md).
+// Test helpers of the model tests moved from goxpathgo (docs/provenance.md).
 
 const testDoc = `<doc xmlns:p="urn:p" xml:lang="en-GB">
 <chapter n="1"><title>A</title><para>a1</para><para type="warning">a2</para></chapter>
@@ -36,7 +36,7 @@ func evalAt(t testing.TB, n *Node, src string) Sequence {
 	return v
 }
 
-// showAt zapisuje wynik jak testy goxpathgo: węzły jako wartości tekstowe w {a|b}, wartości atomowe jako napis.
+// showAt writes the result as the goxpathgo tests do: nodes as string values in {a|b}, atomic values as a string.
 func showAt(t testing.TB, n *Node, src string) string {
 	t.Helper()
 	v := evalAt(t, n, src)

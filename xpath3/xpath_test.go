@@ -19,8 +19,8 @@ func sampleDoc(t testing.TB) *Document {
 	return d
 }
 
-// show zapisuje wynik w postaci porównywanej w testach: elementy oddzielone spacją, napisy w cudzysłowach,
-// węzły jako rodzaj i nazwa albo wartość.
+// show writes the result in the form compared in tests: items separated by a space, strings in quotes,
+// nodes as kind and name or value.
 func show(s Sequence) string {
 	parts := make([]string, len(s))
 	for i, it := range s {
@@ -76,7 +76,7 @@ func eval(t testing.TB, d *Document, src string) (string, error) {
 func TestExpressions(t *testing.T) {
 	d := sampleDoc(t)
 	for _, tc := range []struct{ src, want string }{
-		// literały i arytmetyka
+		// literals and arithmetic
 		{`1 + 2 * 3`, `7`},
 		{`7 idiv 2, 7 mod 2, -7 idiv 2, -7 mod 2`, `3 1 -3 -1`},
 		{`1 div 4`, `decimal(0.25)`},
@@ -92,7 +92,7 @@ func TestExpressions(t *testing.T) {
 		{`"a" || "b" || 1`, `"ab1"`},
 		{`'it''s', "say ""x"""`, `"it's" "say "x""`},
 		{`(: comment (: nested :) :) 1`, `1`},
-		// sekwencje, zakresy, pętle
+		// sequences, ranges, loops
 		{`(1, (2, 3), ())`, `1 2 3`},
 		{`1 to 5`, `1 2 3 4 5`},
 		{`5 to 1`, ``},
@@ -106,12 +106,12 @@ func TestExpressions(t *testing.T) {
 		{`(1 to 10)[position() gt 8]`, `9 10`},
 		{`(1 to 10)[last()]`, `10`},
 		{`(1 to 3) ! (. * 2)`, `2 4 6`},
-		// porównania
+		// comparisons
 		{`1 = (1, 2), (1, 2) != (1, 2), () = 1`, `true true false`},
 		{`1 eq 1.0, 1 lt 2e0, "a" lt "b", () eq 1`, `true true true`},
 		{`true() and false(), true() or error()`, `false true`},
 		{`xs:untypedAtomic("1") = 1, xs:untypedAtomic("a") = "a"`, `true true`},
-		// typy
+		// types
 		{`1 instance of xs:integer, 1 instance of xs:decimal, 1.0 instance of xs:integer`, `true true false`},
 		{`(1, 2) instance of xs:integer+, () instance of empty-sequence(), () instance of xs:integer`, `true true false`},
 		{`"1" cast as xs:integer, "1.50" cast as xs:decimal, 1 cast as xs:string`, `1 decimal(1.5) "1"`},
@@ -121,7 +121,7 @@ func TestExpressions(t *testing.T) {
 		{`xs:byte(127), xs:unsignedByte("255"), xs:NCName(" a ")`, `byte(127) unsignedByte(255) "a"`},
 		{`5 treat as xs:integer`, `5`},
 		{`xs:QName("p:c") eq QName("urn:p", "x:c")`, `true`},
-		// ścieżki
+		// paths
 		{`/doc/a`, `<a> <a>`},
 		{`/doc/a[2]/b`, `<b>`},
 		{`//b/..`, `<a>`},
@@ -147,7 +147,7 @@ func TestExpressions(t *testing.T) {
 		{`/doc/element(a)[1], /doc/element(*)[3], /doc/a[1]/attribute(id), /doc/a[1]/attribute()`, `<a> <p:c> @id=1 @id=1 @p:x=px`},
 		{`. instance of document-node(), . instance of document-node(element(doc)), /doc instance of element(doc, xs:untyped)`, `true true true`},
 		{`/doc/a[1]/@id instance of attribute(*, xs:untypedAtomic), /doc/a[1] instance of element(*, xs:string)`, `true false`},
-		// funkcje
+		// functions
 		{`string-join(("a", "b", "c"), "-"), concat("a", 1, ())`, `"a-b-c" "a1"`},
 		{`substring("12345", 2, 3), substring("12345", 0), substring("12345", 1.5, 2.6), substring("12345", -1, 3)`, `"234" "12345" "234" "1"`},
 		{`string-length("żółw"), upper-case("abc"), lower-case("ABC"), translate("bar", "abc", "AB")`, `4 "ABC" "abc" "BAr"`},
@@ -167,7 +167,7 @@ func TestExpressions(t *testing.T) {
 		{`tokenize(" a  b "), encode-for-uri("a b/ż")`, `"a" "b" "a%20b%2F%C5%BC"`},
 		{`in-scope-prefixes(/doc), namespace-uri-for-prefix("p", /doc)`, `"p" "xml" "urn:p"`},
 		{`data(/doc/a[1]/@id) instance of xs:untypedAtomic, document-uri(/)`, `true "http://example.org/doc.xml"`},
-		// funkcje wyższego rzędu, mapy, tablice
+		// higher-order functions, maps, arrays
 		{`let $f := function($x as xs:integer) as xs:integer { $x * 2 } return $f(21)`, `42`},
 		{`let $n := 10, $f := function($x) { $x + $n } return (1, 2) ! $f(.)`, `11 12`},
 		{`let $f := abs#1 return $f(-3)`, `3`},

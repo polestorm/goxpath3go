@@ -12,7 +12,7 @@ import (
 	"github.com/polestorm/goxmlgo/xmltree"
 )
 
-// dump zapisuje cały model: rodzaj, nazwę, wartość, numer kolejności, deklaracje, atrybuty i dzieci.
+// dump writes the whole model: kind, name, value, order number, declarations, attributes and children.
 func dump(n *Node) string {
 	var b strings.Builder
 	var walk func(n *Node, depth int)
@@ -77,8 +77,8 @@ func TestParseMergesTextAndCDATA(t *testing.T) {
 	}
 }
 
-// Budowa ze strumienia i z drzewa goxmlgo daje ten sam model, z tymi samymi numerami kolejności i miejscami
-// w źródle.
+// Building from a stream and from a goxmlgo tree gives the same model, with the same order numbers and places
+// in the source.
 // REQ: XDM-001, XDM-003
 func TestParseEqualsFromTree(t *testing.T) {
 	for _, src := range []string{modelDoc, testDoc, `<a/>`, `<a>  <b/>  </a>`, `<a><![CDATA[]]></a>`} {
@@ -101,7 +101,7 @@ func TestParseEqualsFromTree(t *testing.T) {
 func TestModelOfDocument(t *testing.T) {
 	d := doc(t, modelDoc)
 	root := d.Root()
-	// korzeń: komentarz, instrukcja, element, komentarz; białe znaki poza elementem nie są węzłami
+	// root: comment, instruction, element, comment; whitespace outside the element is not nodes
 	kinds := ""
 	for _, c := range root.Children() {
 		kinds += c.Kind().String() + " "
@@ -137,7 +137,7 @@ func TestModelOfDocument(t *testing.T) {
 	if c.QName() != "p:c" || c.NumChildren() != 0 {
 		t.Errorf("empty CDATA must not make a text node:\n%s", dump(c))
 	}
-	// rodzeństwo
+	// siblings
 	if b1.NextSibling().Kind() != KindText || b1.NextSibling().NextSibling() != b2 || b2.PrevSibling().PrevSibling() != b1 {
 		t.Error("sibling links")
 	}
@@ -150,7 +150,7 @@ func TestModelOfDocument(t *testing.T) {
 	if a.Child(-1) != nil || a.Child(99) != nil || a.AttrAt(2) != nil {
 		t.Error("out of range")
 	}
-	// miejsce w źródle
+	// place in the source
 	if a.Line() != 5 || a.Column() != 1 || root.Line() != 0 {
 		t.Errorf("a at %d:%d", a.Line(), a.Column())
 	}
@@ -159,7 +159,7 @@ func TestModelOfDocument(t *testing.T) {
 	}
 }
 
-// Wynik metod nie daje dostępu do wnętrza węzła.
+// The results of the methods give no access to the inside of a node.
 // REQ: XDM-004
 func TestAccessorsReturnCopies(t *testing.T) {
 	d := doc(t, `<a xmlns:p="urn:p" x="1"><b/><c/></a>`)
@@ -203,7 +203,7 @@ func TestDocumentOrder(t *testing.T) {
 	if len(got) != 5 || got[0] != d.Root() || got[2].Kind() != KindNamespace || got[4] != order[7] {
 		t.Errorf("SortUnique gave %d nodes", len(got))
 	}
-	// już uporządkowane: bez zmian; odwrócone: odwrócenie
+	// already ordered: no change; reversed: reversal
 	sorted := []*Node{order[0], order[1], order[4], order[6]}
 	if got := SortUnique(sorted); len(got) != 4 || got[3] != order[6] {
 		t.Error("sorted input changed")
@@ -222,7 +222,7 @@ func TestDocumentOrder(t *testing.T) {
 	}
 }
 
-// Kolejność węzłów z różnych dokumentów: najpierw Sequence, przy remisie kolejność utworzenia.
+// The order of nodes from different documents: Sequence first, on a tie the order of creation.
 // REQ: XDM-005
 func TestOrderAcrossDocuments(t *testing.T) {
 	mk := func(seq int) *Node {
@@ -283,7 +283,7 @@ func TestNamespacesInScope(t *testing.T) {
 	if got := show(c.InScopeNamespaces()); got != want {
 		t.Errorf("in scope of c: %s", got)
 	}
-	// węzeł, który nie jest elementem, ma zasięg swojego elementu
+	// a node that is not an element has the scope of its element
 	if got := show(c.Child(0).InScopeNamespaces()); got != want {
 		t.Errorf("in scope of the text: %s", got)
 	}
@@ -296,7 +296,7 @@ func TestNamespacesInScope(t *testing.T) {
 	if c.DeclaredNamespaces() != nil {
 		t.Error("c declares nothing")
 	}
-	// *Node jest NamespaceResolver: wyrażenie zapisane w dokumencie kompiluje się w zasięgu elementu
+	// *Node is a NamespaceResolver: an expression written in a document compiles in the scope of the element
 	e, err := Compile("count(//p:x)", CompileOptions{Namespaces: c})
 	if err != nil {
 		t.Fatal(err)
@@ -338,7 +338,7 @@ func TestIdentifiers(t *testing.T) {
 	if got := showAt(t, d.Root(), "id('k3 k1 k1')"); got != "{|}" {
 		t.Errorf("id() = %q", got)
 	}
-	// bez IDAttributes atrybut Id nie jest identyfikatorem; pierwszy element z danym identyfikatorem wygrywa
+	// without IDAttributes the attribute Id is not an identifier; the first element with a given identifier wins
 	d = doc(t, `<a><b xml:id="x">1</b><c xml:id="x" Id="y">2</c></a>`)
 	if d.ElementByID("y") != nil {
 		t.Error("Id is an identifier without IDAttributes")
@@ -346,7 +346,7 @@ func TestIdentifiers(t *testing.T) {
 	if got := showAt(t, d.Root(), "id('x')"); got != "{1}" {
 		t.Errorf("first wins: %q", got)
 	}
-	// id() ze zbioru węzłów: identyfikatory z wartości tekstowych
+	// id() from a set of nodes: identifiers from string values
 	d = doc(t, `<a><r>x  y</r><b xml:id="x">1</b><c xml:id="y">2</c></a>`)
 	if got := showAt(t, d.Root(), "id(//r)"); got != "{1|2}" {
 		t.Errorf("id(node-set) = %q", got)
@@ -383,7 +383,7 @@ func TestFromTreeSources(t *testing.T) {
 	if a.Child(2).Source().Data() != "c" || a.Child(3).Source().Name().Local != "pi" {
 		t.Error("source of the comment or of the processing instruction")
 	}
-	// wynik wyrażenia prowadzi do węzła drzewa, który można zmienić
+	// the result of an expression leads to a node of the tree, which can be changed
 	v := evalAt(t, d.Root(), "/a/b")
 	if err := v[0].(*Node).Source().SetAttr(xmlreader.Name{Local: "found"}, "yes"); err != nil {
 		t.Fatal(err)
@@ -391,7 +391,7 @@ func TestFromTreeSources(t *testing.T) {
 	if got, _ := xa.Children()[2].Attr("", "found"); got != "yes" {
 		t.Error("the tree was not changed through Source")
 	}
-	// dokument z Parse nie ma źródeł
+	// a document from Parse has no sources
 	if doc(t, `<a/>`).Root().Child(0).Source() != nil {
 		t.Error("Source of a parsed node")
 	}
@@ -411,7 +411,7 @@ func TestParseErrors(t *testing.T) {
 	if codeOf(err) != CodeDocument || !errors.Is(err, errRead) {
 		t.Errorf("read error: %v", err)
 	}
-	// źródło tokenów, które nie daje dokumentu
+	// a token source that gives no document
 	for _, toks := range [][]xmlreader.Token{
 		{{Kind: xmlreader.KindEndElement}},
 		{{Kind: xmlreader.KindStartElement, Name: xmlreader.Name{Local: "a"}}},
@@ -441,7 +441,7 @@ func (s *tokens) Next() (xmlreader.Token, error) {
 	return s.toks[s.i-1], nil
 }
 
-// Gotowy dokument, wyrażenie i wzorzec można czytać z wielu gorutyn (sprawdza detektor wyścigów w CI).
+// A finished document, an expression and a pattern can be read from many goroutines (checked by the race detector in CI).
 // REQ: XDM-004, API-006
 func TestConcurrentUse(t *testing.T) {
 	d := doc(t, testDoc)

@@ -14,7 +14,7 @@ var (
 		{"mdt", -360}, {"pst", -480}, {"pdt", -420}}
 )
 
-// ietfScanner czyta wejście zamienione na małe litery.
+// ietfScanner reads the input converted to lower case.
 type ietfScanner struct {
 	s string
 	i int
@@ -36,7 +36,7 @@ func (p *ietfScanner) word(w string) bool {
 	return false
 }
 
-// number czyta od min do max cyfr.
+// number reads from min to max digits.
 func (p *ietfScanner) number(min, max int) (int, int, bool) {
 	v, n := 0, 0
 	for n < max && p.i < len(p.s) && p.s[p.i] >= '0' && p.s[p.i] <= '9' {
@@ -124,7 +124,7 @@ func (p *ietfScanner) time(d *dateTime) bool {
 		return false
 	}
 	d.hour, d.minute, d.second = int8(h), int8(m), int8(sec)
-	// strefa jest opcjonalna: gdy po odstępie jej nie ma, odstęp należy do tego, co dalej
+	// the timezone is optional: when it is not there after a space, the space belongs to what follows
 	save := p.i
 	p.space()
 	switch {
@@ -142,7 +142,7 @@ func (p *ietfScanner) time(d *dateTime) bool {
 			if n > 2 {
 				return false
 			}
-			// minuty po dwukropku są opcjonalne
+			// the minutes after the colon are optional
 			if mm, mn, _ := p.number(0, 2); mn == 2 {
 				minutes = mm
 			} else if mn != 0 {
@@ -215,7 +215,7 @@ func parseIETFDate(in string) (dateTime, bool) {
 	}
 	d.day = int8(day)
 	if d.hour == 24 {
-		// 24:00:00 to początek następnego dnia
+		// 24:00:00 is the start of the next day
 		d.hour = 0
 		next, err := fromLocal(d.local()+86_400_000_000, &d)
 		if err != nil {

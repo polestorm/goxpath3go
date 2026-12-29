@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// Język polski w fn:format-integer i w funkcjach formatujących daty: liczebniki główne i porządkowe
-// (rodzaj męski, mianownik), nazwy miesięcy i dni tygodnia.
+// The Polish language in fn:format-integer and in the date formatting functions: cardinal and ordinal numerals
+// (masculine gender, nominative case), names of months and days of the week.
 
 var (
 	polishOnes = []string{"zero", "jeden", "dwa", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem", "dziewięć",
@@ -16,7 +16,7 @@ var (
 		"siedemdziesiąt", "osiemdziesiąt", "dziewięćdziesiąt"}
 	polishHundreds = []string{"", "sto", "dwieście", "trzysta", "czterysta", "pięćset", "sześćset", "siedemset",
 		"osiemset", "dziewięćset"}
-	// polishScales: liczba pojedyncza, mnoga po 2–4, dopełniacz liczby mnogiej
+	// polishScales: singular, plural after 2–4, genitive plural
 	polishScales = [][3]string{{}, {"tysiąc", "tysiące", "tysięcy"}, {"milion", "miliony", "milionów"},
 		{"miliard", "miliardy", "miliardów"}, {"bilion", "biliony", "bilionów"}, {"biliard", "biliardy", "biliardów"},
 		{"trylion", "tryliony", "trylionów"}}
@@ -32,14 +32,14 @@ var (
 
 	polishMonths = []string{"styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień",
 		"wrzesień", "październik", "listopad", "grudzień"}
-	// polishMonthsGenitive: forma w dacie z dniem (14 grudnia)
+	// polishMonthsGenitive: the form in a date with a day (14 grudnia)
 	polishMonthsGenitive = []string{"stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca",
 		"sierpnia", "września", "października", "listopada", "grudnia"}
 	polishDays      = []string{"poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"}
 	polishDaysShort = []string{"pon", "wt", "śr", "czw", "pt", "sob", "niedz"}
 )
 
-// polishBelowThousand: liczebnik główny dla 1…999.
+// polishBelowThousand: the cardinal numeral for 1…999.
 func polishBelowThousand(n int) []string {
 	var p []string
 	if h := n / 100; h > 0 {
@@ -58,7 +58,7 @@ func polishBelowThousand(n int) []string {
 	return p
 }
 
-// polishCardinal: liczebnik główny dla liczby nieujemnej podanej jako cyfry; fałsz, gdy liczba jest za duża.
+// polishCardinal: the cardinal numeral for a non-negative number given as digits; false when the number is too large.
 func polishCardinal(digits string) ([]string, bool) {
 	if len(digits) > 3*len(polishScales) {
 		return nil, false
@@ -93,7 +93,7 @@ func polishCardinal(digits string) ([]string, bool) {
 	return parts, true
 }
 
-// polishWords zapisuje liczbę słowami; fałsz, gdy takiego zapisu nie obsługujemy (wtedy są cyfry).
+// polishWords writes a number in words; false when we do not support such a form (then digits are used).
 func polishWords(v *big.Int, ordinal bool) (string, bool) {
 	digits := v.String()
 	if !ordinal {
@@ -112,7 +112,7 @@ func polishWords(v *big.Int, ordinal bool) (string, bool) {
 	high, lowDigits := digits[:len(digits)-3], digits[len(digits)-3:]
 	low := int(lowDigits[0]-'0')*100 + int(lowDigits[1]-'0')*10 + int(lowDigits[2]-'0')
 	if low == 0 {
-		// okrągłe tysiące i milion; pozostałych złożeń nie tworzymy
+		// round thousands and a million; we do not make other compounds
 		switch {
 		case high == "1":
 			return "tysięczny", true
@@ -127,7 +127,7 @@ func polishWords(v *big.Int, ordinal bool) (string, bool) {
 	if strings.Trim(high, "0") != "" {
 		parts, _ = polishCardinal(high + "000")
 	}
-	// porządkowe są dziesiątki i jedności, a gdy ich nie ma, setki
+	// the tens and units are ordinal, and when there are none, the hundreds
 	switch r := low % 100; {
 	case r == 0:
 		parts = append(parts, polishOrdinalHundreds[low/100])
@@ -147,7 +147,7 @@ func polishWords(v *big.Int, ordinal bool) (string, bool) {
 	return strings.Join(parts, " "), true
 }
 
-// languageOf: język obsługiwany dla podanego znacznika i to, czy znacznik został rozpoznany.
+// languageOf: the supported language for the given tag, and whether the tag was recognized.
 func languageOf(tag string) (lang string, known bool) {
 	tag = strings.ToLower(tag)
 	switch {

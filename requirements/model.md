@@ -1,20 +1,20 @@
-# Wymagania: model danych
+# Requirements: data model
 
 Status: przyjęte
 
-Źródło: XQuery and XPath Data Model 3.1; ADR 0001, pkt 3. `XDM-001`…`XDM-007` przeniesione z goxpathgo
-(`MOD-001`…`MOD-007`) razem z kodem i testami. Przyjęte 2026-12-14 (etap 1).
+Source: XQuery and XPath Data Model 3.1; ADR 0001, item 3. `XDM-001`…`XDM-007` moved from goxpathgo
+(`MOD-001`…`MOD-007`) together with the code and tests. Accepted 2026-12-14 (stage 1).
 
-| Id | Wymaganie |
+| Id | Requirement |
 |---|---|
-| XDM-001 | `Parse` i `ReadDocument` budują model wprost z tokenów `goxmlgo/xmlreader`, bez drzewa pośredniego; numer porządku dokumentu powstaje przy dopisaniu węzła. Wynik jest równy modelowi zbudowanemu przez `FromTree` z tego samego dokumentu. Błąd czytnika jest opakowany w `xpath3-document` i dostępny przez `errors.As`. |
-| XDM-002 | `Builder` buduje dokument węzeł po węźle, tylko dopisując na końcu: tekst w kawałkach staje się jednym węzłem, pusty tekst nie tworzy węzła, atrybut o tej samej nazwie zastępuje poprzedni, atrybut i deklaracja przestrzeni nazw po dzieciach albo poza elementem dają `xpath3-build` bez zepsucia budowy; `Copy` kopiuje węzeł z innego dokumentu razem z przestrzeniami nazw w zasięgu. |
-| XDM-003 | `FromTree` buduje model z drzewa `goxmlgo/xmltree`; każdy węzeł prowadzi do węzła źródłowego (`Node.Source`). |
-| XDM-004 | Węzeł ma pola nieeksportowane; metody zwracające wycinki dają kopie. Gotowy dokument można czytać z wielu gorutyn. |
-| XDM-005 | `Before`, `Same` i `SortUnique` realizują porządek dokumentu, także dla węzłów przestrzeni nazw tworzonych na żądanie; węzły różnych dokumentów porządkuje `Sequence`, a przy równym kolejność utworzenia dokumentów. |
-| XDM-006 | `LookupNamespace` i `InScopeNamespaces` dają przestrzenie nazw w zasięgu elementu; `*Node` jest `NamespaceResolver` dla kompilacji wyrażeń zapisanych w dokumencie. |
-| XDM-007 | Identyfikatory dla `fn:id` i `ElementByID`: atrybuty typu ID z DTD, `xml:id` i nazwy z `ParseOptions.IDAttributes`; przy powtórzeniu wygrywa pierwszy element. |
-| XDM-008 | Wartości atomowe (`Atomic`) typów wbudowanych XML Schema poza datami i czasem trwania (etap 2): postać kanoniczna (`String`), rzutowanie (`Cast`) według tabeli F&O 19.1, hierarchia typów (`Type.DerivesFrom`); węzeł bez schematu ma wartość typowaną `xs:untypedAtomic`. |
-| XDM-009 | Wartości dat, czasu i czasu trwania (etap 2, ADR 0003): `xs:dateTime`, `xs:dateTimeStamp`, `xs:date`, `xs:time`, typy `xs:g*`, `xs:duration`, `xs:yearMonthDuration`, `xs:dayTimeDuration`; zapis leksykalny z XSD 1.1 (rok `0000`, `24:00:00`), postać kanoniczna, rzutowania według tabeli F&O 19.1; precyzja mikrosekundy, lata od −250 000 do 250 000 (`FODT0001`). |
-| XDM-010 | `BuildOptions.ElementRoot` daje drzewo bez węzła dokumentu: korzeniem jest jedyny element najwyższego poziomu, bez rodzica; `/` jest w nim błędem `XPDY0050`, osie nie wychodzą poza element (XSD 1.1 część 1 §3.12.4 i §3.13.4.1, ADR 0007). |
-| XDM-011 | Wywołujący może nadać elementowi i atrybutowi adnotację typu i wartość typowaną (`Builder.SetElementType`, `SetAttributeType`, `NodeType`): atomizacja, `fn:data`, `fn:nilled` i testy `element(*, T)`, `attribute(*, T)` ich używają; element o zawartości tylko elementowej daje przy atomizacji `FOTY0012`; drzewo bez typów zachowuje się jak dotąd (ADR 0007). |
+| XDM-001 | `Parse` and `ReadDocument` build the model directly from the tokens of `goxmlgo/xmlreader`, without an intermediate tree; the document order number is assigned when a node is appended. The result equals the model built by `FromTree` from the same document. A reader error is wrapped in `xpath3-document` and available through `errors.As`. |
+| XDM-002 | `Builder` builds a document node by node, only appending at the end: text in pieces becomes one node, empty text creates no node, an attribute with the same name replaces the previous one, an attribute and a namespace declaration after children or outside an element give `xpath3-build` without breaking the build; `Copy` copies a node from another document together with the in-scope namespaces. |
+| XDM-003 | `FromTree` builds the model from a `goxmlgo/xmltree` tree; every node leads to its source node (`Node.Source`). |
+| XDM-004 | A node has unexported fields; methods returning slices give copies. A finished document can be read from many goroutines. |
+| XDM-005 | `Before`, `Same` and `SortUnique` implement document order, also for namespace nodes created on demand; nodes of different documents are ordered by `Sequence`, and when equal by the order in which the documents were created. |
+| XDM-006 | `LookupNamespace` and `InScopeNamespaces` give the in-scope namespaces of an element; `*Node` is a `NamespaceResolver` for compiling expressions written in the document. |
+| XDM-007 | Identifiers for `fn:id` and `ElementByID`: attributes of type ID from the DTD, `xml:id` and the names from `ParseOptions.IDAttributes`; on a repetition the first element wins. |
+| XDM-008 | Atomic values (`Atomic`) of the built-in XML Schema types other than dates and durations (stage 2): canonical form (`String`), casting (`Cast`) according to the F&O 19.1 table, type hierarchy (`Type.DerivesFrom`); a node without a schema has the typed value `xs:untypedAtomic`. |
+| XDM-009 | Values of dates, times and durations (stage 2, ADR 0003): `xs:dateTime`, `xs:dateTimeStamp`, `xs:date`, `xs:time`, the `xs:g*` types, `xs:duration`, `xs:yearMonthDuration`, `xs:dayTimeDuration`; the lexical form of XSD 1.1 (year `0000`, `24:00:00`), canonical form, casts according to the F&O 19.1 table; microsecond precision, years from −250 000 to 250 000 (`FODT0001`). |
+| XDM-010 | `BuildOptions.ElementRoot` gives a tree without a document node: the root is the only top-level element, without a parent; `/` in it is the error `XPDY0050`, axes do not go beyond the element (XSD 1.1 part 1 §3.12.4 and §3.13.4.1, ADR 0007). |
+| XDM-011 | The caller can give an element and an attribute a type annotation and a typed value (`Builder.SetElementType`, `SetAttributeType`, `NodeType`): atomization, `fn:data`, `fn:nilled` and the tests `element(*, T)`, `attribute(*, T)` use them; an element with element-only content gives `FOTY0012` on atomization; a tree without types behaves as before (ADR 0007). |

@@ -1,52 +1,52 @@
 # Plan — goxpath3go
 
-Stan 2026-12-14: etapy 1–4 zrobione (ADR 0002–0005 przyjęte). QT3: 21 636 przypadków
-przechodzi, 72 nie (lista z przyczynami: `testdata/qt3/known.tsv`), 10 113 pominiętych jako spoza zakresu
-(`docs/results/qt3-run-2026-12-14-stage4-html.tsv`). Zakres i kryteria gotowości v0.1.0: ADR 0001.
+State 2026-12-14: stages 1–4 done (ADR 0002–0005 accepted). QT3: 21 636 test cases
+pass, 72 do not (list with causes: `testdata/qt3/known.tsv`), 10 113 skipped as out of scope
+(`docs/results/qt3-run-2026-12-14-stage4-html.tsv`). Scope and readiness criteria of v0.1.0: ADR 0001.
 
-| Etap | Zakres | Stan |
+| Stage | Scope | State |
 |---|---|---|
-| 0 | **Szkielet**: ADR 0001, `docs/provenance.md`, `requirements/`, `LICENSE`, `NOTICE`, `go.mod`, CI; `tools/qt3fetch` z manifestem i liczeniem przypadków | zrobione 2026-12-14 (ADR 0001 przyjęty); `git init` 2026-12-14 |
-| 1 | **Model, typy, parser, obliczanie**: drzewo XDM (`Parse`, `Builder`, `FromTree`); typy atomowe z rzutowaniem, w tym `xs:decimal` i `xs:integer` dowolnej precyzji; lekser i parser całej gramatyki XPath 3.1 (także funkcje inline, mapy i tablice, które do etapu 4 obliczanie zgłasza jako nieobsługiwane); obliczanie ścieżek, sekwencji, porównań, `for`/`let`/`some`/`every`/`if`, `instance of`/`cast`/`castable`/`treat`; funkcje napisowe, liczbowe, logiczne, sekwencyjne, węzłowe, kontekstu; limity i kody błędów; ADR 0002 (API i limity); `tools/qt3run` z `known.tsv` i `-check`; fuzzery parsera, obliczania i budowy modelu | **zrobione 2026-12-14**, razem z częścią etapu 4, która wyszła przy okazji: obliczanie funkcji inline, częściowego zastosowania, `!`, `=>`, `?`, funkcje `map:*`, `array:*`, wyższego rzędu i `math:*` |
-| 2 | **Daty i formatowanie**: daty, czasy, czasy trwania, strefy i ich arytmetyka; `format-integer`, `format-number`, `format-date`/`format-dateTime`/`format-time` (`en`, `pl`) | **zrobione 2026-12-14** (ADR 0003 przyjęty), razem z `parse-ietf-date` i formatami dziesiętnymi w `CompileOptions` |
-| 3 | **Wyrażenia regularne**: `matches`, `replace`, `tokenize`, `analyze-string` | **zrobione 2026-12-14** na `regexp` z Go za warstwą `internal/xregex` (ADR 0004 przyjęty), bez odwołań wstecznych; własne `goregexgo` i `gounicodego` rozwijane obok i wybierane przy kompilacji (`docs/adr/open-questions.md` pkt 13) jeszcze nie zaczęte |
-| 4 | **JSON, serializacja i reszta funkcji** (mapy, tablice i funkcje wyższego rzędu zrobione w etapie 1): `normalize-unicode`, `collation-key`, `parse-xml`, `parse-xml-fragment`, `unparsed-text*` przez wywołującego; `parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`; `fn:serialize` (`xml`, `json`, `adaptive`); fuzzer `parse-json` | **zrobione 2026-12-14** (ADR 0005 przyjęty): JSON, zasoby tekstowe przez `EvalOptions.Text`, `parse-xml` bez encji zewnętrznych, własna normalizacja Unicode (`internal/xnorm`), `serialize` z metodami `xml`, `text`, `json`, `adaptive`; fuzzer `FuzzJSON`. Metody `html` i `xhtml` dopisane 2026-12-14 (decyzja właściciela, `docs/adr/open-questions.md` pkt 14); encje zewnętrzne w `parse-xml` jako opcja: pkt 15 |
-| 5 | **Porównanie i wydanie**: `tools/compare` (kandydaci w Go: `speedata/goxpath`, `knroy/go-xml`; Saxon HE za zgodą na Javę), `docs/methodology.md`, surowe wyniki, README z tabelą; pomiar limitów (ADR); kampania fuzzingu wydania przez `fuzzboard submit`, `docs/test-log.md`; v0.1.0 z podpisanym tagiem | **zrobione 2026-12-16**: porównanie (powtórka na `9533ff7`), pomiar limitów (ADR 0008), kampanie fuzzingu na `4640663` (M5 Pro) i `1defa11` (pgx1) bez błędów, v0.1.0 z podpisanym tagiem |
-| 6 | **XPath 2.0 dla XSD 1.1, część 1** (ADR 0007): `CompileOptions.Language` (`XPath20`, podzbiór alternatyw typu z XSD 1.1 §3.12.6), lista funkcji F&O 2.0, element jako korzeń drzewa, przypadki QT3 tylko dla `XP20` | **zrobione 2026-12-15**: QT3 w trybie 2.0 15 172 / 26 / 16 623 (`testdata/qt3/known-xpath20.tsv`) |
-| 7 | **Węzły z typami** (ADR 0007): adnotacja typu i wartość typowana od wywołującego, `$value`, atomizacja, `fn:data`, `fn:nilled`, testy `element(*, T)`; pomiar kosztu jednej oceny; v0.2.0 | **kod zrobiony 2026-12-15** (`SetElementType`, `SetAttributeType`, `NodeType`); zostaje pomiar kosztu oceny na drzewie z typami i uzgodnienie API z sesją goxsdgo |
-| 8 | **v0.2.0**: goregexgo silnikiem domyślnym (ADR 0010), `EvalOptions.EmptyDefaultCollection` dla XSD 1.1 (API-011, prośba goxsdgo); goregexgo v0.3.0 z liniowym `FindAll`, test regresji `a.*b\|a`, kampania fuzzingu obu wariantów, powtórka porównania (rozmiar i czas po zmianie silnika), wydanie | **zrobione 2026-12-18**: zmiana silnika, opcja i goregexgo v0.3.0 (`8c275d5`); kampanie fuzzingu bez błędów (pgx1 i P16, `docs/test-log.md`), porównanie na `8c275d5`, v0.2.0 z podpisanym tagiem |
-| 9 | **Po v0.2.0** (przegląd z 2026-12-16, kolejność według przydatności i nakładu): `MaxMemory` (limit pamięci, `open-questions.md` pkt 17); szybsze kroki `//name` (dziś ok. 10 razy wolniej niż knroy/go-xml) i zwijanie wyrażeń stałych; kolejne języki w `format-date` i `format-integer`, gdy będą potrzebne; `gounicodego` z UCA i pełną zamianą wielkości liter (osobny projekt, ADR 0009) | **w toku 2026-12-18**: `MaxMemory` zrobione (ADR 0011, bez wydania); szybsze `//` zrobione (XP-014: `E//T[P]` bez predykatu pozycyjnego to jeden krok osi `descendant`; `//name` 1,81 ms → 0,15 ms); 2026-12-20 skrót `[last()]` (XP-015) i zwijanie stałych (XP-016, ADR 0012); 2026-12-27 `xs:decimal` na int64 bez `math/big` (2,37 ms → 1,41 ms w porównaniu) i porównania bez sekwencji wyniku (XP-017; `|` 1,72 ms → 0,71 ms); z etapu zostają języki w `format-date`/`format-integer` i `gounicodego`, gdy będą potrzebne |
+| 0 | **Skeleton**: ADR 0001, `docs/provenance.md`, `requirements/`, `LICENSE`, `NOTICE`, `go.mod`, CI; `tools/qt3fetch` with a manifest and counting of test cases | done 2026-12-14 (ADR 0001 accepted); `git init` 2026-12-14 |
+| 1 | **Model, types, parser, evaluation**: XDM tree (`Parse`, `Builder`, `FromTree`); atomic types with casting, including `xs:decimal` and `xs:integer` of arbitrary precision; lexer and parser of the whole XPath 3.1 grammar (also inline functions, maps and arrays, which evaluation reports as unsupported until stage 4); evaluation of paths, sequences, comparisons, `for`/`let`/`some`/`every`/`if`, `instance of`/`cast`/`castable`/`treat`; string, numeric, boolean, sequence, node and context functions; limits and error codes; ADR 0002 (API and limits); `tools/qt3run` with `known.tsv` and `-check`; fuzzers of the parser, of evaluation and of model building | **done 2026-12-14**, together with the part of stage 4 that came along: evaluation of inline functions, partial application, `!`, `=>`, `?`, the `map:*`, `array:*`, higher-order and `math:*` functions |
+| 2 | **Dates and formatting**: dates, times, durations, timezones and their arithmetic; `format-integer`, `format-number`, `format-date`/`format-dateTime`/`format-time` (`en`, `pl`) | **done 2026-12-14** (ADR 0003 accepted), together with `parse-ietf-date` and decimal formats in `CompileOptions` |
+| 3 | **Regular expressions**: `matches`, `replace`, `tokenize`, `analyze-string` | **done 2026-12-14** on Go's `regexp` behind the layer `internal/xregex` (ADR 0004 accepted), without back-references; our own `goregexgo` and `gounicodego`, developed alongside and selected at compile time (`docs/adr/open-questions.md` item 13), not started yet |
+| 4 | **JSON, serialization and the rest of the functions** (maps, arrays and higher-order functions done in stage 1): `normalize-unicode`, `collation-key`, `parse-xml`, `parse-xml-fragment`, `unparsed-text*` through the caller; `parse-json`, `json-doc`, `json-to-xml`, `xml-to-json`; `fn:serialize` (`xml`, `json`, `adaptive`); a `parse-json` fuzzer | **done 2026-12-14** (ADR 0005 accepted): JSON, text resources through `EvalOptions.Text`, `parse-xml` without external entities, our own Unicode normalization (`internal/xnorm`), `serialize` with the methods `xml`, `text`, `json`, `adaptive`; fuzzer `FuzzJSON`. Methods `html` and `xhtml` added 2026-12-14 (decision of the owner, `docs/adr/open-questions.md` item 14); external entities in `parse-xml` as an option: item 15 |
+| 5 | **Comparison and release**: `tools/compare` (candidates in Go: `speedata/goxpath`, `knroy/go-xml`; Saxon HE with consent for Java), `docs/methodology.md`, raw results, README with the table; measurement of the limits (ADR); release fuzzing campaign through `fuzzboard submit`, `docs/test-log.md`; v0.1.0 with a signed tag | **done 2026-12-16**: comparison (repeated on `9533ff7`), measurement of the limits (ADR 0008), fuzzing campaigns on `4640663` (M5 Pro) and `1defa11` (pgx1) without errors, v0.1.0 with a signed tag |
+| 6 | **XPath 2.0 for XSD 1.1, part 1** (ADR 0007): `CompileOptions.Language` (`XPath20`, the type alternative subset of XSD 1.1 §3.12.6), the list of F&O 2.0 functions, an element as the root of the tree, QT3 test cases only for `XP20` | **done 2026-12-15**: QT3 in the 2.0 mode 15 172 / 26 / 16 623 (`testdata/qt3/known-xpath20.tsv`) |
+| 7 | **Typed nodes** (ADR 0007): type annotation and typed value from the caller, `$value`, atomization, `fn:data`, `fn:nilled`, tests `element(*, T)`; measurement of the cost of one evaluation; v0.2.0 | **code done 2026-12-15** (`SetElementType`, `SetAttributeType`, `NodeType`); what remains is measuring the cost of an evaluation on a typed tree and agreeing the API with the goxsdgo session |
+| 8 | **v0.2.0**: goregexgo as the default engine (ADR 0010), `EvalOptions.EmptyDefaultCollection` for XSD 1.1 (API-011, request of goxsdgo); goregexgo v0.3.0 with linear `FindAll`, regression test `a.*b\|a`, fuzzing campaign of both variants, repeated comparison (size and time after the engine change), release | **done 2026-12-18**: engine change, option and goregexgo v0.3.0 (`8c275d5`); fuzzing campaigns without errors (pgx1 and P16, `docs/test-log.md`), comparison on `8c275d5`, v0.2.0 with a signed tag |
+| 9 | **After v0.2.0** (review of 2026-12-16, ordered by usefulness and effort): `MaxMemory` (memory limit, `open-questions.md` item 17); faster `//name` steps (today about 10 times slower than knroy/go-xml) and constant folding; further languages in `format-date` and `format-integer`, when needed; `gounicodego` with UCA and full case mapping (a separate project, ADR 0009) | **in progress 2026-12-18**: `MaxMemory` done (ADR 0011, not released); faster `//` done (XP-014: `E//T[P]` without a positional predicate is one step of the `descendant` axis; `//name` 1.81 ms → 0.15 ms); 2026-12-20 the `[last()]` shortcut (XP-015) and constant folding (XP-016, ADR 0012); 2026-12-27 `xs:decimal` on int64 without `math/big` (2.37 ms → 1.41 ms in the comparison) and comparisons without a result sequence (XP-017; `|` 1.72 ms → 0.71 ms); what remains of the stage is languages in `format-date`/`format-integer` and `gounicodego`, when needed |
 | 10 | **Together with goxslt3go**: functions of the caller, the sequence type as a value, a shared evaluation budget, maps and functions from Go (ADR 0013, request of goxslt3go of 2026-12-27); the XPath 1.0 compatibility mode, `fn:transform` as a hook for the caller | ADR 0013 accepted and done 2026-12-29 (XP-018 to XP-021, not released; release order open); XPath 1.0 mode and `fn:transform` after goxslt3go |
 
-Poza zakresem (przegląd z 2026-12-16): encje zewnętrzne w `parse-xml` (tylko na wyraźną potrzebę, ryzyko XXE),
-sekwencje leniwe, cecha schema-aware, `fn:load-xquery-module`, cecha static typing.
+Out of scope (review of 2026-12-16): external entities in `parse-xml` (only on an explicit need, XXE risk),
+lazy sequences, the schema-aware feature, `fn:load-xquery-module`, the static typing feature.
 
-Kolejność jest zależnością poza etapem 3: etapy 2 i 4 można zrobić przed nim. Każdy etap kończy się przebiegiem
-`qt3run -check` na swoich grupach testów z wpisem w `docs/test-log.md`.
+The order is a dependency except for stage 3: stages 2 and 4 can be done before it. Every stage ends with a
+`qt3run -check` run on its test groups with an entry in `docs/test-log.md`.
 
-## Miara zgodności
+## Measure of conformance
 
-Zestaw QT3 (`w3c/qt3tests` na commicie `201a6e4`), policzony 2026-12-14 przez `tools/qt3fetch count`
-(`docs/results/qt3-count-2026-12-14.tsv`): 31 821 przypadków, z czego 22 493 dotyczą XPath 3.1, a 22 084 z nich nie
-wymagają cech spoza zakresu. Rozkład według katalogów zestawu (przypadki bez cech spoza zakresu):
+The QT3 suite (`w3c/qt3tests` at commit `201a6e4`), counted 2026-12-14 by `tools/qt3fetch count`
+(`docs/results/qt3-count-2026-12-14.tsv`): 31 821 test cases, of which 22 493 concern XPath 3.1, and 22 084 of those
+do not require features out of scope. Distribution by directories of the suite (test cases without out-of-scope features):
 
-| Katalog | Przypadki | Etap |
+| Directory | Test cases | Stage |
 |---|---|---|
-| `prod` (konstrukcje języka) | 7 056 | 1 i 4 |
-| `fn` (funkcje) | 9 633 | 1–4 według grupy funkcji |
-| `op` (operatory) | 3 568 | 1 i 2 |
-| `app` (zastosowania) | 964 | do sprawdzenia, ile jest zapisanych w XPath |
+| `prod` (language constructs) | 7 056 | 1 and 4 |
+| `fn` (functions) | 9 633 | 1–4 by function group |
+| `op` (operators) | 3 568 | 1 and 2 |
+| `app` (applications) | 964 | to be checked how many are written in XPath |
 | `map`, `array` | 219, 183 | 4 |
 | `misc`, `math`, `xs` | 172, 149, 140 | 1–4 |
 
-Liczby pochodzą z metadanych, nie z uruchomienia; `tools/qt3run` je urealni (ADR 0001 pkt 8).
+The numbers come from the metadata, not from a run; `tools/qt3run` will make them real (ADR 0001 item 8).
 
-## Stan po etapie 1 (2026-12-14)
+## State after stage 1 (2026-12-14)
 
-`tools/qt3run` na całym zestawie (`go -C tools/qt3run run . -root ../../testdata/qt3 -known
-../../testdata/qt3/known.tsv -check`), wynik na zestaw testów w `docs/results/qt3-run-2026-12-14.tsv`:
+`tools/qt3run` on the whole suite (`go -C tools/qt3run run . -root ../../testdata/qt3 -known
+../../testdata/qt3/known.tsv -check`), result per test set in `docs/results/qt3-run-2026-12-14.tsv`:
 
-| Katalog | Przechodzi | Nie przechodzi | Pominięte |
+| Directory | Pass | Fail | Skipped |
 |---|---|---|---|
 | `prod` | 5 081 | 1 911 | 5 215 |
 | `fn` | 5 397 | 3 776 | 1 962 |
@@ -55,24 +55,24 @@ Liczby pochodzą z metadanych, nie z uruchomienia; `tools/qt3run` je urealni (AD
 | `map`, `array` | 208, 171 | 9, 8 | 3, 30 |
 | `misc`, `math`, `xs` | 162, 149, 130 | 10, 0, 7 | 699, 0, 27 |
 | `ser` | 0 | 0 | 343 |
-| **razem** | **13 589** | **7 385** | **10 847** |
+| **total** | **13 589** | **7 385** | **10 847** |
 
-Przyczyny 7 385 niepowodzeń według `known.tsv`: 3 433 to daty i czas trwania (etap 2), 3 799 to brak funkcji
-(wyrażenia regularne 1 420, `format-*` 363, funkcje dat i stref, JSON, `serialize`, `normalize-unicode`,
-`unparsed-text`: etapy 2–4), 7 to limit długości sekwencji, 146 to zły wynik. Z tych 146 aż 141 to testy
-`function-lookup` dla funkcji, których jeszcze nie ma; pozostałe 5 to braki własne: kolacja UCA (3 przypadki
-`compare`), pełne mapowanie wielkości liter (`upper-case` dla ligatury) i jeden przypadek `idiv`, którego asercja
-wymaga `fn:matches`.
+Causes of the 7 385 failures according to `known.tsv`: 3 433 are dates and durations (stage 2), 3 799 are missing
+functions (regular expressions 1 420, `format-*` 363, date and timezone functions, JSON, `serialize`, `normalize-unicode`,
+`unparsed-text`: stages 2–4), 7 are the sequence length limit, 146 are a wrong result. Of these 146, as many as 141 are
+`function-lookup` tests for functions that do not exist yet; the remaining 5 are our own gaps: UCA collation (3 test cases
+of `compare`), full case mapping (`upper-case` for a ligature) and one `idiv` test case whose assertion
+requires `fn:matches`.
 
-Pominięte: 9 328 przypadków nie jest dla XPath 3.1 (XQuery), reszta wymaga cech spoza zakresu albo środowiska,
-którego runner jeszcze nie składa (format liczb 583, zasoby tekstowe 146, schemat 142, kolekcje 101).
+Skipped: 9 328 test cases are not for XPath 3.1 (XQuery), the rest require features out of scope or an environment
+that the runner does not assemble yet (number format 583, text resources 146, schema 142, collections 101).
 
-## Stan po etapie 2 (2026-12-14)
+## State after stage 2 (2026-12-14)
 
-To samo polecenie, drzewo robocze po commicie `76897d4`, wynik na zestaw testów w
+The same command, working tree after commit `76897d4`, result per test set in
 `docs/results/qt3-run-2026-12-14-stage2.tsv`:
 
-| Katalog | Przechodzi | Nie przechodzi | Pominięte |
+| Directory | Pass | Fail | Skipped |
 |---|---|---|---|
 | `prod` | 6 942 | 50 | 5 215 |
 | `fn` | 7 272 | 1 938 | 1 925 |
@@ -81,24 +81,24 @@ To samo polecenie, drzewo robocze po commicie `76897d4`, wynik na zestaw testów
 | `map`, `array` | 217, 173 | 0, 6 | 3, 30 |
 | `misc`, `math`, `xs` | 165, 149, 137 | 7, 0, 0 | 699, 0, 27 |
 | `ser` | 0 | 0 | 343 |
-| **razem** | **19 447** | **2 112** | **10 262** |
+| **total** | **19 447** | **2 112** | **10 262** |
 
-Przyczyny 2 112 niepowodzeń według `known.tsv`: 2 020 to brak funkcji (wyrażenia regularne 1 456: `tokenize` 767,
+Causes of the 2 112 failures according to `known.tsv`: 2 020 are missing functions (regular expressions 1 456: `tokenize` 767,
 `matches` 524, `replace` 130, `analyze-string` 35; JSON 282; `serialize` 91; `unparsed-text*` 81;
-`normalize-unicode` 46; `parse-xml*` 45; `collation-key` 18; `transform` 1), 7 to limity, 85 to zły wynik. Z tych
-85: 55 to testy `function-lookup` dla funkcji, których jeszcze nie ma, 24 to kolacja UCA (3 w `fn/compare`, 21
-przykładów rekomendacji w `app/fo-spec-examples`, które runner uruchamia od etapu 2), 4 to świadome różnice dat
-(ADR 0003), 1 to pełne mapowanie wielkości liter i 1 to przypadek `idiv`, którego asercja wymaga `fn:matches`.
+`normalize-unicode` 46; `parse-xml*` 45; `collation-key` 18; `transform` 1), 7 are limits, 85 are a wrong result. Of these
+85: 55 are `function-lookup` tests for functions that do not exist yet, 24 are UCA collation (3 in `fn/compare`, 21
+examples of the recommendation in `app/fo-spec-examples`, which the runner runs since stage 2), 4 are deliberate date differences
+(ADR 0003), 1 is full case mapping and 1 is the `idiv` test case whose assertion requires `fn:matches`.
 
-Pominiętych ubyło 585: runner składa teraz środowiska z formatem dziesiętnym i uruchamia przypadki
-`format-integer` dla ciągów numeracji, które pakiet obsługuje.
+Skipped went down by 585: the runner now assembles environments with a decimal format and runs the
+`format-integer` test cases for numbering sequences that the package supports.
 
-## Stan po etapie 3 (2026-12-14)
+## State after stage 3 (2026-12-14)
 
-To samo polecenie, drzewo robocze po commicie `1c86f63`, wynik na zestaw testów w
+The same command, working tree after commit `1c86f63`, result per test set in
 `docs/results/qt3-run-2026-12-14-stage3.tsv`:
 
-| Katalog | Przechodzi | Nie przechodzi | Pominięte |
+| Directory | Pass | Fail | Skipped |
 |---|---|---|---|
 | `prod` | 6 970 | 22 | 5 215 |
 | `fn` | 8 609 | 601 | 1 925 |
@@ -107,20 +107,20 @@ To samo polecenie, drzewo robocze po commicie `1c86f63`, wynik na zestaw testów
 | `map`, `array` | 217, 177 | 0, 2 | 3, 30 |
 | `misc`, `math`, `xs` | 171, 149, 137 | 1, 0, 0 | 699, 0, 27 |
 | `ser` | 0 | 0 | 343 |
-| **razem** | **20 894** | **665** | **10 262** |
+| **total** | **20 894** | **665** | **10 262** |
 
-Przyczyny 665 niepowodzeń według `known.tsv`: 564 to brak funkcji z etapu 4 (JSON 282, `serialize` 91,
-`unparsed-text*` 81, `normalize-unicode` 46, `parse-xml*` 45, `collation-key` 18, `transform` 1), 9 to limity
-(w tym 2 bardzo duże liczniki wyrażeń regularnych), 92 to zły wynik: 39 testów `function-lookup` dla funkcji,
-których jeszcze nie ma, 24 kolacja UCA, 23 odwołania wsteczne w wyrażeniach regularnych i 1 tryb wielowierszowy
-(ADR 0004), 4 różnice dat (ADR 0003), 1 pełne mapowanie wielkości liter.
+Causes of the 665 failures according to `known.tsv`: 564 are missing stage 4 functions (JSON 282, `serialize` 91,
+`unparsed-text*` 81, `normalize-unicode` 46, `parse-xml*` 45, `collation-key` 18, `transform` 1), 9 are limits
+(including 2 very large regular expression quantifiers), 92 are a wrong result: 39 `function-lookup` tests for functions
+that do not exist yet, 24 UCA collation, 23 back-references in regular expressions and 1 multi-line mode
+(ADR 0004), 4 date differences (ADR 0003), 1 full case mapping.
 
-## Stan po etapie 4 (2026-12-14)
+## State after stage 4 (2026-12-14)
 
-To samo polecenie, drzewo robocze po commicie `c325490`, wynik na zestaw testów w
+The same command, working tree after commit `c325490`, result per test set in
 `docs/results/qt3-run-2026-12-14-stage4.tsv`:
 
-| Katalog | Przechodzi | Nie przechodzi | Pominięte |
+| Directory | Pass | Fail | Skipped |
 |---|---|---|---|
 | `prod` | 6 992 | 0 | 5 215 |
 | `fn` | 9 304 | 49 | 1 782 |
@@ -129,15 +129,15 @@ To samo polecenie, drzewo robocze po commicie `c325490`, wynik na zestaw testów
 | `map`, `array` | 219, 179 | 0, 0 | 1, 30 |
 | `misc`, `math`, `xs` | 172, 149, 137 | 0, 0, 0 | 699, 0, 27 |
 | `ser` | 0 | 0 | 343 |
-| **razem** | **21 634** | **74** | **10 113** |
+| **total** | **21 634** | **74** | **10 113** |
 
-Przyczyny 74 niepowodzeń według `known.tsv`: 26 to wyrażenia regularne (23 odwołania wsteczne, 2 bardzo duże
-liczniki, 1 tryb wielowierszowy; ADR 0004), 25 to kolacja UCA (21 przykładów z rekomendacji w `app`, 3 `compare`,
-1 `collation-key`), 8 to funkcje spoza zakresu (`transform`, `load-xquery-module`: 6 w `function-lookup`,
-2 w `transform`), 7 to limity sekwencji, 4 to różnice dat (ADR 0003), 2 to metoda serializacji `html`, 1 to encja
-zewnętrzna w `parse-xml` (ADR 0005), 1 to pełne mapowanie wielkości liter. Katalog `ser` to testy serializacji
-zapisane w XQuery, stąd pominięte.
+Causes of the 74 failures according to `known.tsv`: 26 are regular expressions (23 back-references, 2 very large
+quantifiers, 1 multi-line mode; ADR 0004), 25 are UCA collation (21 examples from the recommendation in `app`, 3 `compare`,
+1 `collation-key`), 8 are functions out of scope (`transform`, `load-xquery-module`: 6 in `function-lookup`,
+2 in `transform`), 7 are sequence limits, 4 are date differences (ADR 0003), 2 are the `html` serialization method, 1 is an
+external entity in `parse-xml` (ADR 0005), 1 is full case mapping. The `ser` directory holds serialization tests
+written in XQuery, hence skipped.
 
-Po dopisaniu metod `html` i `xhtml` (2026-12-14, drzewo robocze po commicie `e4b82ed`,
-`docs/results/qt3-run-2026-12-14-stage4-html.tsv`): 21 636 przechodzi, 72 nie, 10 113 pominiętych; z listy
-przyczyn znikają 2 przypadki metody `html`.
+After adding the methods `html` and `xhtml` (2026-12-14, working tree after commit `e4b82ed`,
+`docs/results/qt3-run-2026-12-14-stage4-html.tsv`): 21 636 pass, 72 do not, 10 113 skipped; the 2 test cases
+of the `html` method disappear from the list of causes.

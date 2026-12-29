@@ -17,49 +17,49 @@ import (
 	ours "github.com/polestorm/goxpath3go/xpath3"
 )
 
-// Kandydatów uruchamiamy wyłącznie przez publiczne API opisane w ich README i w go doc (czarna skrzynka,
-// docs/provenance.md): ich źródeł ani testów nie czytamy. Każdy dostaje ten sam dokument, ten sam element
-// kontekstu (węzeł dokumentu albo brak) i te same przestrzenie nazw; ustawienia poza tym są domyślne.
+// The candidates are run only through the public API described in their README and in go doc (black box,
+// docs/provenance.md): we do not read their sources or tests. Each gets the same document, the same context
+// item (the document node or none) and the same namespaces; all other settings are the defaults.
 
-// kind to rodzaj elementu wyniku w postaci wspólnej dla kandydatów.
+// kind is the kind of a result item in the form common to the candidates.
 type kind int
 
 const (
-	kAtomic  kind = iota // wartość atomowa inna niż xs:boolean
+	kAtomic  kind = iota // an atomic value other than xs:boolean
 	kBoolean             // xs:boolean
-	kNode                // węzeł
-	kOther               // mapa, tablica, funkcja
+	kNode                // node
+	kOther               // map, array, function
 )
 
-// item to element wyniku: rodzaj i wartość tekstowa (taka, jaką dałoby fn:string dla węzła albo wartości
-// atomowej; pusta dla map, tablic i funkcji).
+// item is a result item: its kind and string value (what fn:string would give for a node or an atomic
+// value; empty for maps, arrays and functions).
 type item struct {
 	kind kind
 	s    string
 }
 
-// candidate to jedna biblioteka. Dokument, skompilowane wyrażenie i surowy wynik są dla narzędzia
-// nieprzezroczyste (any).
+// candidate is one library. The document, the compiled expression and the raw result are opaque to the
+// tool (any).
 type candidate struct {
-	name   string // nazwa w tabelach
-	module string // ścieżka modułu, z której bierzemy wersję
-	dir    string // katalog programu w size/
-	// separate: czy compile jest osobnym krokiem
+	name   string // name in the tables
+	module string // module path the version is taken from
+	dir    string // program directory in size/
+	// separate: whether compile is a separate step
 	separate bool
-	// absent: czy kandydatowi da się nie podać elementu kontekstu; gdy nie, dostaje węzeł dokumentu zawsze
+	// absent: whether the candidate can be run without a context item; if not, it always gets the document node
 	absent bool
-	// parse czyta dokument.
+	// parse reads a document.
 	parse func(src []byte) (any, error)
-	// compile kompiluje wyrażenie z przestrzeniami nazw; kandydat bez osobnej kompilacji zwraca tekst.
+	// compile compiles an expression with namespaces; a candidate without separate compilation returns the text.
 	compile func(expr string, ns map[string]string) (any, error)
-	// run wartościuje skompilowane wyrażenie; elementem kontekstu jest węzeł dokumentu doc, gdy hasContext.
-	// Wynik jest surowy (typ kandydata): pomiar czasu nie obejmuje przepisania go na postać wspólną.
+	// run evaluates the compiled expression; the context item is the document node of doc when hasContext.
+	// The result is raw (the candidate's type): the timing does not include converting it to the common form.
 	run func(ctx context.Context, compiled, doc any, hasContext bool) (any, error)
-	// items przepisuje surowy wynik na postać wspólną.
+	// items converts the raw result to the common form.
 	items func(raw any) ([]item, error)
 }
 
-// eval wartościuje wyrażenie i podaje wynik w postaci wspólnej.
+// eval evaluates an expression and returns the result in the common form.
 func (c *candidate) eval(ctx context.Context, compiled, doc any, hasContext bool) ([]item, error) {
 	raw, err := c.run(ctx, compiled, doc, hasContext)
 	if err != nil {
@@ -118,13 +118,13 @@ func oursCandidate() *candidate {
 	}
 }
 
-// ---- speedata/goxpath z speedata/goxml
+// ---- speedata/goxpath with speedata/goxml
 
-// Biblioteka nie ma osobnej kompilacji w publicznym API dla tekstu wyrażenia: Parser.Evaluate czyta tekst,
-// a przeczytane wyrażenia pamięta (według go doc), więc powtórne wartościowanie nie czyta go od nowa.
-// Kontekst wartościowania jest stanem obiektu Context i zostaje po wyrażeniu, dlatego każde wartościowanie
-// dostaje nowy Context ustawiony na węzeł dokumentu (pozycja 1 z 1). Braku elementu kontekstu ustawić się
-// nie da: ścieżki od „/” działają także po SetContextSequence(nil), więc kandydat dostaje dokument zawsze.
+// The library has no separate compilation of expression text in its public API: Parser.Evaluate reads the text
+// and remembers the expressions it has read (according to go doc), so a repeated evaluation does not reread it.
+// The evaluation context is state of the Context object and stays after an expression, so every evaluation
+// gets a new Context set to the document node (position 1 of 1). An absent context item cannot be set:
+// paths from "/" work even after SetContextSequence(nil), so the candidate always gets the document.
 type speedataExpr struct {
 	text string
 	ns   map[string]string
@@ -161,7 +161,7 @@ func speedataCandidate() *candidate {
 				case goxml.XMLNode, *goxml.Attribute, goxml.Attribute:
 					out[i] = item{kNode, goxpath.ItemStringvalue(it)}
 				default:
-					// węzeł tekstowy biblioteka podaje jako string: jest tu nieodróżnialny od xs:string
+					// the library returns a text node as a string: here it is indistinguishable from xs:string
 					out[i] = item{kAtomic, goxpath.ItemStringvalue(it)}
 				}
 			}
@@ -170,10 +170,10 @@ func speedataCandidate() *candidate {
 	}
 }
 
-// ---- knroy/go-xml (pakiety xpath i xdm)
+// ---- knroy/go-xml (packages xpath and xdm)
 
-// knroyNS to NamespaceResolver: przestrzenie nazw przypadku oraz prefiksy, które pozostali kandydaci wiążą
-// sami (xml, xs, xsi, fn, math, map, array); bez nich „xs:integer” jest u tego kandydata błędem XPST0081.
+// knroyNS is a NamespaceResolver: the namespaces of the test case and the prefixes the other candidates bind
+// themselves (xml, xs, xsi, fn, math, map, array); without them "xs:integer" is error XPST0081 for this candidate.
 type knroyNS map[string]string
 
 var standardNS = map[string]string{
@@ -205,11 +205,11 @@ func knroyCandidate() *candidate {
 	return &candidate{
 		name: "knroy/go-xml", module: "github.com/knroy/go-xml", dir: "knroy", separate: true, absent: true,
 		parse: func(src []byte) (any, error) {
-			// DOCTYPE jest domyślnie odrzucany; dokumenty zestawu QT3 go mają, więc go dopuszczamy
+			// DOCTYPE is rejected by default; documents of the QT3 suite have it, so we allow it
 			return xdm.Parse(bytes.NewReader(src), xdm.ParseOptions{AllowDOCTYPE: true})
 		},
 		compile: func(expr string, ns map[string]string) (any, error) {
-			// wersja domyślna to XPath 2.0; porównujemy XPath 3.1
+			// the default version is XPath 2.0; we compare XPath 3.1
 			e, err := kxpath.CompileVersion(expr, knroyNS(ns), kxpath.XPath31)
 			if err != nil {
 				return nil, err
@@ -225,7 +225,7 @@ func knroyCandidate() *candidate {
 			c := kxpath.NewContext(it, kxpath.Builtins())
 			c.Version = kxpath.XPath31
 			c.StaticNamespaces = e.ns
-			// bez zegara current-dateTime() i pokrewne są u tego kandydata błędem FODC0001
+			// without a clock, current-dateTime() and related functions are error FODC0001 for this candidate
 			c.Now, c.HasNow = time.Now(), true
 			c.Ctx = ctx
 			return e.expr.Eval(c)
@@ -251,7 +251,7 @@ func knroyCandidate() *candidate {
 	}
 }
 
-// ---- lestrrat-go/helium (pakiet xpath3)
+// ---- lestrrat-go/helium (package xpath3)
 
 type heliumExpr struct {
 	expr *hxpath.Expression
@@ -272,8 +272,8 @@ func heliumCandidate() *candidate {
 	return &candidate{
 		name: "lestrrat-go/helium", module: "github.com/lestrrat-go/helium", dir: "helium", separate: true, absent: true,
 		parse: func(src []byte) (any, error) {
-			// ustawienia, z którymi drzewo odpowiada modelowi danych XPath: sekcje CDATA scalone z tekstem,
-			// odwołania do encji rozwinięte
+			// settings with which the tree matches the XPath data model: CDATA sections merged with text,
+			// entity references expanded
 			return helium.NewParser().MergeCDATA(true).SubstituteEntities(true).Parse(context.Background(), src)
 		},
 		compile: func(expr string, ns map[string]string) (any, error) {

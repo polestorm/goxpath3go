@@ -56,7 +56,7 @@ const (
 	TypeAnyURI
 	TypeQName
 	TypeNOTATION
-	// typeNumeric to unia xs:numeric (double, float, decimal); tylko w typach sekwencji.
+	// typeNumeric is the union xs:numeric (double, float, decimal); only in sequence types.
 	typeNumeric
 	// TypeAnyType, TypeAnySimpleType and TypeUntyped are not atomic: they appear as type annotations of
 	// nodes (NodeType, Node.TypeAnnotation) and in the tests element(*, T) and attribute(*, T).
@@ -184,12 +184,12 @@ func (t Type) DerivesFrom(base Type) bool {
 	return false
 }
 
-// atomic: typ jest atomowy (może być typem wartości).
+// atomic: the type is atomic (it can be the type of a value).
 func (t Type) atomic() bool { return t >= TypeAnyAtomic && t <= TypeNOTATION }
 
-// primitive zwraca typ pierwotny, z którego typ pochodzi (xs:integer daje xs:decimal); dla
-// xs:untypedAtomic i xs:anyAtomicType ten sam typ. Czasy trwania pochodne zostają sobą tam, gdzie reguły
-// rzutowania i porównań je rozróżniają: wołający pyta wtedy wprost.
+// primitive returns the primitive type the type derives from (xs:integer gives xs:decimal); for
+// xs:untypedAtomic and xs:anyAtomicType the same type. Derived duration types stay themselves where the rules
+// of casting and comparison tell them apart: the caller then asks directly.
 func (t Type) primitive() Type {
 	for t > TypeAnyAtomic && t < typeNumeric {
 		b := typeTable[t].base

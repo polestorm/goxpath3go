@@ -5,9 +5,9 @@ import (
 	"testing"
 )
 
-// Porównanie ogólne i `and`/`or` liczone bez budowania sekwencji, a `@name` w porównaniu wprost z węzła
-// kontekstu (XP-017). Wzorcem jest ta sama postać z operandami przez data(...) i predykatem przez if, których
-// skrót nie dotyczy.
+// General comparisons and `and`/`or` evaluated without building a sequence, and `@name` in a comparison read directly from
+// the context node (XP-017). The reference is the same form with operands through data(...) and a predicate through if,
+// to which the shortcut does not apply.
 
 const boolPredDoc = `<r a="3" b="12" c="x"><item n="1" k="a">t1</item><item n="2" k="b" m="z">text two long enough to count bytes in the step limit</item><item n="7" k="a"><x>7</x></item><!--c--><?p v?></r>`
 
@@ -46,7 +46,7 @@ func TestBoolPredicate(t *testing.T) {
 	}
 }
 
-// Atrybut z adnotacją typu idzie zwykłą atomizacją: porównanie widzi jego wartość typowaną.
+// An attribute with a type annotation goes through ordinary atomization: the comparison sees its typed value.
 //
 // REQ: XP-017
 func TestBoolPredicateTyped(t *testing.T) {
@@ -78,8 +78,8 @@ func TestBoolPredicateTyped(t *testing.T) {
 	}
 }
 
-// Skrót nie zmienia liczenia kroków ani pamięci (ADR 0011): najmniejsze MaxSteps i MaxMemory, przy których
-// wyrażenie się oblicza, są takie jak na 6dd9ce1, przed skrótem (pomiar 2026-12-27).
+// The shortcut does not change the counting of steps or memory (ADR 0011): the smallest MaxSteps and MaxMemory at which
+// the expression evaluates are the same as at 6dd9ce1, before the shortcut (measured 2026-12-27).
 //
 // REQ: XP-017
 func TestBoolPredicateAccounting(t *testing.T) {

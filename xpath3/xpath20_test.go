@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Tryb XPath 2.0 i podzbiór dla alternatyw typu XSD 1.1 (ADR 0007).
+// XPath 2.0 mode and the subset for XSD 1.1 type alternatives (ADR 0007).
 
 func seqString(s Sequence) string {
 	parts := make([]string, len(s))
@@ -29,7 +29,7 @@ func TestXPath20RejectsLaterSyntax(t *testing.T) {
 		{`(1, 2) ! (. + 1)`, "XPST0003"},
 		{`1 => string()`, "XPST0003"},
 		{`let $x := 1 return $x`, "XPST0003"},
-		{`function() { 1 }`, "XPST0017"}, // w 2.0 function nie jest nazwą zastrzeżoną: to wywołanie funkcji
+		{`function() { 1 }`, "XPST0017"}, // in 2.0 function is not a reserved name: this is a function call
 		{`abs#1`, "XPST0003"},
 		{`map { 1: 2 }`, "XPST0003"},
 		{`[1, 2]`, "XPST0003"},
@@ -49,7 +49,7 @@ func TestXPath20RejectsLaterSyntax(t *testing.T) {
 		{`1 instance of (xs:integer)`, "XPST0003"},
 		{`1 instance of xs:numeric`, "XPST0051"},
 		{`1 cast as xs:numeric`, "XQST0052"},
-		// funkcje spoza F&O 2.0 albo z arnością dodaną później
+		// functions outside F&O 2.0 or with an arity added later
 		{`head((1, 2))`, "XPST0017"},
 		{`string-join(('a', 'b'))`, "XPST0017"},
 		{`round(1.5, 1)`, "XPST0017"},
@@ -78,7 +78,7 @@ func TestXPath20Evaluates(t *testing.T) {
 	d := doc(t, `<r a="3" b="12"><i n="1"/><i n="2"/><i n="3"/></r>`)
 	root := d.Root().FirstChild()
 	for _, tc := range []struct{ src, want string }{
-		{`@a lt @b`, "false"}, // nietypowane atrybuty porównują się jako napisy: "3" i "12"
+		{`@a lt @b`, "false"}, // untyped attributes compare as strings: "3" and "12"
 		{`xs:integer(@a) lt xs:integer(@b)`, "true"},
 		{`for $i in i return xs:integer($i/@n) * 2`, "2 4 6"},
 		{`some $i in i satisfies $i/@n = '2'`, "true"},
@@ -118,7 +118,7 @@ func TestXPath20Evaluates(t *testing.T) {
 	}
 }
 
-// TestXPath20Functions: każda funkcja z tablicy F&O 2.0 istnieje w bibliotece albo jest na liście braków.
+// TestXPath20Functions: every function from the F&O 2.0 table exists in the library or is on the list of missing ones.
 // REQ: XP-012
 func TestXPath20Functions(t *testing.T) {
 	missing := map[string]bool{}
@@ -142,7 +142,7 @@ func TestXPath20Functions(t *testing.T) {
 	}
 }
 
-// TestXPath20Differences: miejsca, w których XPath 2.0 daje inny wynik niż 3.1 (ADR 0007).
+// TestXPath20Differences: the places where XPath 2.0 gives a different result than 3.1 (ADR 0007).
 // REQ: XP-012
 func TestXPath20Differences(t *testing.T) {
 	for _, tc := range []struct{ src, v20, v31 string }{
@@ -223,7 +223,7 @@ func TestTypeAlternativeSubset(t *testing.T) {
 			t.Errorf("%s: got %q, want %s", src, got, CodeSubset)
 		}
 	}
-	// składnia spoza XPath 2.0 zostaje błędem statycznym, nie błędem podzbioru
+	// syntax outside XPath 2.0 stays a static error, not a subset error
 	if got := compileCode(`@a || @b`, LanguageXSDTypeAlternative); got != "XPST0003" {
 		t.Errorf("||: got %q", got)
 	}

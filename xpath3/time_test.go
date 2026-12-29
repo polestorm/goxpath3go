@@ -23,7 +23,7 @@ func TestTemporalValues(t *testing.T) {
 		{`xs:yearMonthDuration("P1D")`, `error FORG0001`},
 		{`xs:dayTimeDuration("P1M")`, `error FORG0001`},
 		{`xs:date("999999-01-01")`, `error FODT0001`},
-		// rzutowania
+		// casts
 		{`xs:date(xs:dateTime("2026-12-14T10:30:00Z")), xs:time(xs:dateTime("2026-12-14T10:30:00Z")), xs:dateTime(xs:date("2026-12-14"))`, `date(2026-12-14Z) time(10:30:00Z) dateTime(2026-12-14T00:00:00)`},
 		{`xs:gYear(xs:date("2026-12-14")), xs:gMonthDay(xs:dateTime("2026-12-14T10:30:00")), xs:gYearMonth(xs:date("2026-12-14+01:00"))`, `gYear(2026) gMonthDay(--12-14) gYearMonth(2026-12+01:00)`},
 		{`xs:yearMonthDuration(xs:duration("P1Y2M3DT4H")), xs:dayTimeDuration(xs:duration("P1Y2M3DT4H")), xs:duration(xs:dayTimeDuration("PT1H"))`, `yearMonthDuration(P1Y2M) dayTimeDuration(P3DT4H) duration(PT1H)`},
@@ -47,7 +47,7 @@ func TestTemporalComparisonAndArithmetic(t *testing.T) {
 		{`max((xs:date("2026-01-01"), xs:date("2026-12-14"))), min((xs:dayTimeDuration("PT1H"), xs:dayTimeDuration("PT1M"))), sum((xs:yearMonthDuration("P1Y"), xs:yearMonthDuration("P6M")))`, `date(2026-12-14) dayTimeDuration(PT1M) yearMonthDuration(P1Y6M)`},
 		{`avg((xs:dayTimeDuration("PT1H"), xs:dayTimeDuration("PT2H"))), distinct-values((xs:date("2026-12-14Z"), xs:date("2026-12-14+00:00")))`, `dayTimeDuration(PT1H30M) date(2026-12-14Z)`},
 		{`deep-equal(xs:dateTime("2026-12-14T12:00:00+01:00"), xs:dateTime("2026-12-14T11:00:00Z")), index-of((xs:date("2026-01-01"), xs:date("2026-12-14")), xs:date("2026-12-14"))`, `true 2`},
-		// arytmetyka
+		// arithmetic
 		{`xs:date("2026-12-14") - xs:date("2026-01-01"), xs:dateTime("2026-12-14T12:00:00Z") - xs:dateTime("2026-12-14T10:30:00+01:00")`, `dayTimeDuration(P347D) dayTimeDuration(PT2H30M)`},
 		{`xs:date("2026-01-31") + xs:yearMonthDuration("P1M"), xs:date("2024-02-29") + xs:yearMonthDuration("P1Y"), xs:date("2026-12-14") - xs:dayTimeDuration("P14D")`, `date(2026-02-28) date(2025-02-28) date(2026-11-30)`},
 		{`xs:dateTime("2026-12-31T23:30:00Z") + xs:dayTimeDuration("PT45M"), xs:time("23:30:00") + xs:dayTimeDuration("PT1H"), xs:time("10:00:00") - xs:time("09:15:00")`, `dateTime(2027-01-01T00:15:00Z) time(00:30:00) dayTimeDuration(PT45M)`},
@@ -102,7 +102,7 @@ func TestCurrentDateTime(t *testing.T) {
 			t.Errorf("%s\n got  %s %v\n want %s", tc.src, got, err, tc.want)
 		}
 	}
-	// bez Now: zegar czytany raz, strefa UTC
+	// without Now: the clock is read once, the timezone is UTC
 	e, _ := Compile(`current-dateTime() eq current-dateTime(), implicit-timezone(), year-from-date(current-date()) ge 2026`, CompileOptions{})
 	v, err := e.Evaluate(context.Background(), nil, EvalOptions{})
 	if got := show(v); err != nil || got != `true dayTimeDuration(PT0S) true` {

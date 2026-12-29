@@ -1,64 +1,66 @@
-# ADR 0010: goregexgo jako domyślny silnik wyrażeń regularnych
+# ADR 0010: goregexgo as the default regular expression engine
 
-Status: **przyjęta** 2026-12-17 (polecenie właściciela „Rób 1..4”, w tym pkt 4: zmiana silnika domyślnego).
-Zmienia ADR 0006 pkt 2 (domyślny `regexp`) i pkt 6 (`known.tsv` opisuje teraz wariant goregexgo).
+Status: **accepted** 2026-12-17 (the owner's instruction "Rób 1..4" ("Do 1..4"), including item 4: changing the
+default engine). Changes ADR 0006 item 2 (default `regexp`) and item 6 (`known.tsv` now describes the goregexgo
+variant).
 
-## Kontekst
+## Context
 
-ADR 0006 zostawił `regexp` z Go jako silnik domyślny, dopóki goregexgo nie ma wydania i kampanii fuzzingu;
-zmianę domyślnego (opt-out zamiast opt-in) odłożył do osobnej decyzji. Oba warunki są spełnione: goregexgo
-wydało v0.1.0 (2026-12-15) i v0.2.0 (2026-12-16), każde po kampanii fuzzingu w swoim repozytorium.
+ADR 0006 kept Go's `regexp` as the default engine until goregexgo had a release and a fuzzing campaign; it deferred
+changing the default (opt-out instead of opt-in) to a separate decision. Both conditions are met: goregexgo
+released v0.1.0 (2026-12-15) and v0.2.0 (2026-12-16), each after a fuzzing campaign in its own repository.
 
-Przed zmianą sprawdziliśmy wzorzec, który według sesji goregexgo bywa w `FindAll` kwadratowy (`a.*b|a`)
-na napisie z samych `a` (`tokenize`, `replace`, `analyze-string`; 2026-12-17, Apple M4, `go test` z próbnym
-testem, usuniętym po pomiarze):
+Before the change we checked a pattern that according to the goregexgo session can be quadratic in `FindAll`
+(`a.*b|a`) on a string of only `a` (`tokenize`, `replace`, `analyze-string`; 2026-12-17, Apple M4, `go test` with
+a trial test, removed after the measurement):
 
-| Silnik | 10 000 znaków | 100 000 znaków |
+| Engine | 10 000 characters | 100 000 characters |
 |---|---|---|
-| `regexp` z Go (domyślny w v0.1.0) | 0,43–0,45 s, wynik | 78 s, wynik; obliczenia nie przerywa ani `MaxSteps`, ani kontekst |
-| goregexgo v0.2.0 | 0,46 s, `xpath3-limit-steps` | 0,46 s, `xpath3-limit-steps` |
-| goregexgo `dd5ee30` (kandydat v0.3.0, ADR 0010 i 0011 goregexgo) | 3–5 ms, wynik | 16–27 ms, wynik |
+| Go's `regexp` (default in v0.1.0) | 0.43–0.45 s, result | 78 s, result; the evaluation is interrupted neither by `MaxSteps` nor by the context |
+| goregexgo v0.2.0 | 0.46 s, `xpath3-limit-steps` | 0.46 s, `xpath3-limit-steps` |
+| goregexgo `dd5ee30` (v0.3.0 candidate, goregexgo ADR 0010 and 0011) | 3–5 ms, result | 16–27 ms, result |
 
-`regexp` znajduje każde dopasowanie w czasie liniowym, ale kolejne dopasowania zaczyna od kolejnych pozycji,
-więc całe `FindAll` bywa kwadratowe; wariant na `regexp` nalicza krokami tylko długość napisu, a samego
-dopasowania nie umie przerwać. To wyrażenie z niezaufanego źródła może więc zająć procesor na godziny
-(1 MiB napisu), co przeczy obietnicy pakietu, że limity ograniczają czas obliczenia.
+`regexp` finds each match in linear time, but starts successive matches from successive positions, so the whole
+`FindAll` can be quadratic; the `regexp` variant charges steps only for the length of the string, and cannot
+interrupt the matching itself. Such an expression from an untrusted source can therefore occupy the processor for
+hours (1 MiB string), which contradicts the package's promise that the limits bound the time of an evaluation.
 
-## Decyzje
+## Decisions
 
-1. **Domyślnym silnikiem jest goregexgo.** Pliki `regex_goregexgo.go` i `regex_goregexgo_test.go` mają
-   `//go:build !stdregexp`, a `regex_re2.go` i `regex_re2_test.go` `//go:build stdregexp`. Znacznik
-   `goregexgo` niczego już nie zmienia.
-2. **`regexp` z Go zostaje jako opt-out** pod znacznikiem `stdregexp`: dla tych, którzy chcą biblioteki
-   standardowej i ufają wyrażeniom oraz napisom. Dokumentacja mówi wprost, że w tym wariancie praca
-   dopasowania nie ma limitu i nie ma odwołań wstecznych.
-3. **Wydanie z nowym domyślnym czeka na goregexgo v0.3.0**, które usuwa kwadratowe `FindAll` (goregexgo
-   ADR 0011). Na v0.2.0 takie wyrażenie kończy się błędem limitu zamiast wyniku: to bezpieczne, ale gorsze
-   niż wynik. Po wydaniu v0.3.0: `go.mod` na v0.3.0, test regresji z wzorcem `a.*b|a` na 100 000 znaków
-   (wynik w domyślnym limicie), kampania fuzzingu obu wariantów, potem wydanie.
-4. **Testy i CI.** `known.tsv` i `known-xpath20.tsv` opisują wariant domyślny (goregexgo); CI uruchamia
-   testy także ze znacznikiem `stdregexp`. Wyniki QT3 wariantu `stdregexp` zapisujemy w `docs/results/`.
-5. **Zależność.** goregexgo jest teraz kompilowane w budowie domyślnej. ADR 0001 („jedyna zależność:
-   goxmlgo”) dopuszczał już goregexgo w `go.mod` (ADR 0006 pkt 3); teraz jest to zależność także w binarce.
-   Obie są z tej samej rodziny i z czystym rodowodem.
+1. **The default engine is goregexgo.** The files `regex_goregexgo.go` and `regex_goregexgo_test.go` have
+   `//go:build !stdregexp`, and `regex_re2.go` and `regex_re2_test.go` `//go:build stdregexp`. The `goregexgo`
+   tag no longer changes anything.
+2. **Go's `regexp` stays as an opt-out** under the `stdregexp` tag: for those who want the standard library and
+   trust the expressions and strings. The documentation says plainly that in this variant the matching work has
+   no limit and there are no backreferences.
+3. **The release with the new default waits for goregexgo v0.3.0**, which removes the quadratic `FindAll`
+   (goregexgo ADR 0011). On v0.2.0 such an expression ends with a limit error instead of a result: that is safe,
+   but worse than a result. After v0.3.0 is released: `go.mod` on v0.3.0, a regression test with the pattern
+   `a.*b|a` on 100 000 characters (result within the default limit), a fuzzing campaign of both variants, then
+   the release.
+4. **Tests and CI.** `known.tsv` and `known-xpath20.tsv` describe the default variant (goregexgo); CI also runs
+   the tests with the `stdregexp` tag. QT3 results of the `stdregexp` variant are recorded in `docs/results/`.
+5. **Dependency.** goregexgo is now compiled in the default build. ADR 0001 ("the only dependency: goxmlgo")
+   already allowed goregexgo in `go.mod` (ADR 0006 item 3); now it is a dependency in the binary too. Both are from
+   the same family and have clean provenance.
 
-## Skutki
+## Consequences
 
-- QT3 w wariancie domyślnym (2026-12-17, drzewo robocze na `3114505` z tą zmianą, goregexgo v0.2.0):
-  21 662 / 46 / 10 113 (było 21 636 / 72 / 10 113); tryb XPath 2.0: 15 187 / 11 / 16 623 (było
-  15 172 / 26 / 16 623). Wariant `stdregexp` bez zmian względem dawnego domyślnego. Surowe wyniki:
+- QT3 in the default variant (2026-12-17, working tree on `3114505` with this change, goregexgo v0.2.0):
+  21 662 / 46 / 10 113 (was 21 636 / 72 / 10 113); XPath 2.0 mode: 15 187 / 11 / 16 623 (was
+  15 172 / 26 / 16 623). The `stdregexp` variant unchanged compared with the old default. Raw results:
   `docs/results/qt3-run-2026-12-17*.tsv`.
-- Odwołania wsteczne działają bez znacznika budowania.
-- Szybkość na zwykłych wyrażeniach: goregexgo v0.2.0 wobec `regexp` od −35% do +11% (`docs/testing.md`,
-  2026-12-16); rozmiar programu o 17 kB mniejszy. Liczby w tabeli porównania README powtarzamy przy wydaniu.
-- Wariant `stdregexp` zachowuje lukę opisaną wyżej; nie naprawiamy jej (nie da się przerwać `regexp`), tylko ją
-  opisujemy.
+- Backreferences work without a build tag.
+- Speed on ordinary expressions: goregexgo v0.2.0 against `regexp` from −35% to +11% (`docs/testing.md`,
+  2026-12-16); program size 17 kB smaller. The numbers in the README comparison table are repeated at the release.
+- The `stdregexp` variant keeps the gap described above; we do not fix it (`regexp` cannot be interrupted), we
+  only describe it.
 
-## Zmiana 2026-12-17: goregexgo v0.3.0
+## Change 2026-12-17: goregexgo v0.3.0
 
-goregexgo wydało v0.3.0 (podpisany tag na `6979134`, kod biblioteki z `dd5ee30`, 4 × 24 h rdzenia fuzzingu
-w jego repozytorium). `go.mod` modułu oraz `tools/qt3run` i `tools/compare` wymagają v0.3.0. Test
-`TestRegexFindAllLinear` (wzorzec `a.*b|a` na 100 000 znaków w `tokenize`, `replace` i `analyze-string`)
-przechodzi w domyślnym limicie; na v0.2.0 kończył się `xpath3-limit-steps`. Liniowe `FindAll` obejmuje napisy do
-1 MiB; dłuższe idą starą drogą i taki wzorzec może na nich skończyć się `xpath3-limit-steps` (bezpiecznie, ale bez
-wyniku). QT3 bez zmian: 21 662 / 46 / 10 113, tryb XPath 2.0 15 187 / 11 / 16 623.
+goregexgo released v0.3.0 (signed tag on `6979134`, library code from `dd5ee30`, 4 × 24 core hours of fuzzing
+in its repository). The module's `go.mod` as well as `tools/qt3run` and `tools/compare` require v0.3.0. The test
+`TestRegexFindAllLinear` (pattern `a.*b|a` on 100 000 characters in `tokenize`, `replace` and `analyze-string`)
+passes within the default limit; on v0.2.0 it ended with `xpath3-limit-steps`. Linear `FindAll` covers strings up
+to 1 MiB; longer ones take the old path, and such a pattern may end on them with `xpath3-limit-steps` (safe, but
+without a result). QT3 unchanged: 21 662 / 46 / 10 113, XPath 2.0 mode 15 187 / 11 / 16 623.

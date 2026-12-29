@@ -94,12 +94,12 @@ func (e *Error) Error() string {
 	return s
 }
 
-// xerr robi błąd o kodzie W3C.
+// xerr makes an error with a W3C code.
 func xerr(code, msg string) *Error {
 	return &Error{Code: code, Space: NamespaceErrors, Offset: -1, Message: msg}
 }
 
-// ownErr robi błąd o kodzie własnym pakietu.
+// ownErr makes an error with a code of the package itself.
 func ownErr(code, msg string) *Error {
 	return &Error{Code: code, Offset: -1, Message: msg}
 }

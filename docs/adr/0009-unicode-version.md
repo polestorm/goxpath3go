@@ -1,18 +1,19 @@
-# ADR 0009: wersja Unicode i XSD
+# ADR 0009: Unicode and XSD version
 
-Status: **przyjęta** przez właściciela 2026-12-15 („przyjmuję rekomendacje”, odpowiedź przekazana przez sesję
-XSLT; `open-questions.md` pkt 12 i 18).
+Status: **accepted** by the owner 2026-12-15 ("przyjmuję rekomendacje" ("I accept the recommendations"), answer
+passed on by the XSLT session; `open-questions.md` items 12 and 18).
 
-## Decyzja
+## Decision
 
-1. **Tablice własne pakietu** (normalizacja w `internal/xnorm`, bloki w `internal/xregex`) są przypięte do wersji
-   Unicode z Go podanego w `go.mod` (Go 1.26: Unicode 15.0.0). Testy `TestTablesVersion` i `TestBlocksVersion`
-   pilnują tej wersji, a inną wersję w używanym Go tylko odnotowują.
-2. **Kategorie znaków i wielkość liter** pochodzą z pakietu `unicode` z Go, więc przy nowszym Go są z nowszego
-   Unicode (Go „stable” z 2026-12-15: 17.0.0). Wynik wyrażenia, które od nich zależy, może się różnić między
-   wersjami Go.
-3. **Pełny determinizm da osobna biblioteka `gounicodego`**, wybierana przy kompilacji tak jak goregexgo (opt-in,
-   pkt 13 pytań otwartych). Powstaje po v0.1.0 i nie blokuje wydania.
-4. **Typy wbudowane są według XSD 1.1.**
+1. **The package's own tables** (normalization in `internal/xnorm`, blocks in `internal/xregex`) are pinned to the
+   Unicode version of the Go given in `go.mod` (Go 1.26: Unicode 15.0.0). The tests `TestTablesVersion` and
+   `TestBlocksVersion` guard this version, and only note a different version in the Go in use.
+2. **Character categories and case** come from Go's `unicode` package, so with a newer Go they are from a newer
+   Unicode (Go "stable" as of 2026-12-15: 17.0.0). The result of an expression that depends on them may differ
+   between Go versions.
+3. **Full determinism will come from a separate library `gounicodego`**, selected at build time like goregexgo
+   (opt-in, item 13 of the open questions). It is created after v0.1.0 and does not block the release.
+4. **Built-in types follow XSD 1.1.**
 
-Przy podniesieniu wersji Go w `go.mod` tablice generuje się od nowa (`gentables.go`) i zmienia wersję w testach.
+When the Go version in `go.mod` is raised, the tables are regenerated (`gentables.go`) and the version in the tests
+is changed.

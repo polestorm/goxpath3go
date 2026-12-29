@@ -22,7 +22,7 @@ func TestBuilder(t *testing.T) {
 	must(b.StartElement("urn:h", "html", "h", []Binding{{"h", "urn:h"}}))
 	must(b.Attribute("", "lang", "", "pl"))
 	must(b.Attribute("urn:x", "a", "x", "1"))
-	must(b.Attribute("", "lang", "", "en")) // zastępuje, zostaje na pierwszym miejscu
+	must(b.Attribute("", "lang", "", "en")) // replaces, stays in the first place
 	must(b.Namespace("x", "urn:x"))
 	must(b.Text("a"))
 	must(b.Text(""))
@@ -54,7 +54,7 @@ func TestBuilder(t *testing.T) {
 	if d.URI() != "urn:out" || d.Sequence() != 4 || d.NumNodes() != 10 {
 		t.Errorf("URI %q, Sequence %d, NumNodes %d", d.URI(), d.Sequence(), d.NumNodes())
 	}
-	// dokument zbudowany zachowuje się jak wczytany
+	// a built document behaves like a read one
 	if got := showAt(t, d.Root(), "//*[namespace-uri()='urn:h']/@*[local-name()='a'] | //br/preceding-sibling::text()"); got != "{1|abc}" {
 		t.Errorf("expression on a built document: %q", got)
 	}
@@ -93,7 +93,7 @@ func TestBuilderRefusals(t *testing.T) {
 	if err := b.Namespace("p", "urn:p"); codeOf(err) != CodeBuild {
 		t.Errorf("namespace after text: %v", err)
 	}
-	// odmowa nie psuje budowy
+	// a refusal does not spoil the building
 	if err := b.EndElement(); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestBuilderRefusals(t *testing.T) {
 	}
 }
 
-// Current pokazuje gotowe dzieci; tekst dopisany potem nadal łączy się z poprzednim.
+// Current shows the finished children; text appended later still joins the previous one.
 // REQ: XDM-002
 func TestBuilderCurrent(t *testing.T) {
 	b := NewBuilder(BuildOptions{})
@@ -142,7 +142,7 @@ func TestBuilderCurrent(t *testing.T) {
 	}
 }
 
-// Dużo małych kawałków tekstu i dużo węzłów: bloki węzłów i bufor tekstu.
+// Many small pieces of text and many nodes: node blocks and the text buffer.
 // REQ: XDM-002
 func TestBuilderManyNodes(t *testing.T) {
 	b := NewBuilder(BuildOptions{})
@@ -186,7 +186,7 @@ func TestBuilderCopy(t *testing.T) {
 	bEl := a.Child(0)
 	b := NewBuilder(BuildOptions{})
 	b.StartElement("", "out", "", nil)
-	// przestrzeń nazw i atrybut jako węzły, potem element z potomkami i tekst
+	// a namespace and an attribute as nodes, then an element with descendants and text
 	if err := b.Copy(bEl.namespaceNodes()[1]); err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestBuilderCopy(t *testing.T) {
 		t.Errorf("attribute copied after children: %v", err)
 	}
 	b.EndElement()
-	// korzeń kopiuje się jako swoje dzieci
+	// the root is copied as its children
 	if err := b.Copy(src.Root()); err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestBuilderCopy(t *testing.T) {
 	if d.ElementByID("i") != nil {
 		t.Error("identifiers are not copied")
 	}
-	// kopia ma te same przestrzenie nazw w zasięgu co oryginał
+	// the copy has the same namespaces in scope as the original
 	const count = "count(.//*[local-name()='c']/namespace::*)"
 	v1 := showAt(t, src.Root(), count)
 	v2 := showAt(t, d.Root().Child(1), count)
@@ -246,8 +246,8 @@ func TestBuilderCopy(t *testing.T) {
 	}
 }
 
-// TestElementRoot: drzewo bez węzła dokumentu (BuildOptions.ElementRoot), na którym XSD 1.1 ocenia asercje
-// i alternatywy typu: wyrażenie nie sięga poza element (ADR 0007).
+// TestElementRoot: a tree without a document node (BuildOptions.ElementRoot), on which XSD 1.1 evaluates assertions
+// and type alternatives: an expression does not reach outside the element (ADR 0007).
 // REQ: XDM-010
 func TestElementRoot(t *testing.T) {
 	b := NewBuilder(BuildOptions{ElementRoot: true})
@@ -303,7 +303,7 @@ func TestElementRoot(t *testing.T) {
 			t.Errorf("%s: got %v, want XPDY0050", src, err)
 		}
 	}
-	// na górze dokładnie jeden element i nic więcej
+	// at the top exactly one element and nothing else
 	for name, build := range map[string]func(b *Builder){
 		"empty": func(b *Builder) {},
 		"two elements": func(b *Builder) {

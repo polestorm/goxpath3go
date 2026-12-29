@@ -12,12 +12,12 @@ import (
 	"time"
 )
 
-// Szybkość: ten sam dokument (generowany, 5000 pozycji) i te same wyrażenia dla każdego kandydata. Mierzymy
-// czytanie dokumentu, kompilację wyrażeń i wartościowanie każdego wyrażenia. Czas wartościowania liczy się
-// tylko wtedy, gdy kandydat daje ten sam wynik co goxpath3go.
+// Speed: the same document (generated, 5000 items) and the same expressions for every candidate. We measure
+// reading the document, compiling the expressions and evaluating each expression. The evaluation time counts
+// only when the candidate gives the same result as goxpath3go.
 
-// benchDocument buduje katalog z n pozycjami, każda z atrybutami, czterema elementami i tekstem (ok. 190
-// bajtów i 14 węzłów na pozycję); ten sam generator co w tools/compare w goxpathgo.
+// benchDocument builds a catalog with n items, each with attributes, four elements and text (about 190
+// bytes and 14 nodes per item); the same generator as in tools/compare in goxpathgo.
 func benchDocument(n int) []byte {
 	var b bytes.Buffer
 	b.WriteString(`<catalog xmlns:p="urn:p">` + "\n")
@@ -35,7 +35,7 @@ const benchItems = 5000
 
 var benchNS = map[string]string{"p": "urn:p"}
 
-// Wyrażenia są poprawnym XPath 2.0, żeby każdy kandydat miał szansę.
+// The expressions are valid XPath 2.0, so that every candidate has a chance.
 var benchExprs = []struct{ name, expr string }{
 	{"child-path", "/catalog/item/name"},
 	{"descendant", "//name"},
@@ -58,14 +58,14 @@ var benchExprs = []struct{ name, expr string }{
 
 type speedResult struct {
 	cand, op, expr string
-	result         string // "same", "different", "error", "panic", "timeout", albo "" dla parse i compile
+	result         string // "same", "different", "error", "panic", "timeout", or "" for parse and compile
 	note           string
 	iterations     int
-	median, min    float64 // ns na operację
-	bytes          float64 // bajty przydzielone na operację
+	median, min    float64 // ns per operation
+	bytes          float64 // bytes allocated per operation
 }
 
-// task to jedna mierzona operacja.
+// task is one measured operation.
 type task struct {
 	res  *speedResult
 	f    func() error
@@ -73,12 +73,12 @@ type task struct {
 }
 
 const (
-	batchTime  = 40 * time.Millisecond // tyle ma trwać jedna mierzona seria
-	verifyTime = 20 * time.Second      // limit na jedno wartościowanie przy sprawdzaniu wyniku
+	batchTime  = 40 * time.Millisecond // how long one measured batch should take
+	verifyTime = 20 * time.Second      // limit for one evaluation when checking the result
 )
 
-// showResult zapisuje wynik do porównania między kandydatami: rodzaj (węzeł, wartość atomowa, inne)
-// i wartość tekstowa każdego elementu.
+// showResult writes a result for comparison between candidates: the kind (node, atomic value, other)
+// and the string value of each item.
 func showResult(items []item) string {
 	var b strings.Builder
 	for _, it := range items {
@@ -172,7 +172,7 @@ func measureSpeed(runs int) ([]*speedResult, error) {
 			default:
 				r.result = "same"
 			}
-			// czas mierzymy także przy innym wyniku (kolumna result mówi, że nie jest porównywalny)
+			// the time is measured even with a different result (the result column says it is not comparable)
 			add(r, func() error { _, err := cand.run(bg, compiled, doc, true); return err })
 		}
 		if cand.separate && len(compilable) > 0 {
@@ -185,10 +185,10 @@ func measureSpeed(runs int) ([]*speedResult, error) {
 				}
 				return nil
 			}})
-			compileResult.iterations = -len(compilable) // dzielnik, ustawiany niżej
+			compileResult.iterations = -len(compilable) // divisor, set below
 		}
 	}
-	// kalibracja: ile powtórzeń mieści się w jednej serii
+	// calibration: how many repetitions fit in one batch
 	for _, t := range tasks {
 		start := time.Now()
 		if err := t.f(); err != nil {
@@ -200,7 +200,7 @@ func measureSpeed(runs int) ([]*speedResult, error) {
 			t.iter = int(batchTime/max(one, time.Microsecond)) + 1
 		}
 	}
-	// serie na przemian po wszystkich operacjach, żeby zakłócenia rozłożyły się równo
+	// batches alternate over all operations, so that disturbances are spread evenly
 	samples := make([][]float64, len(tasks))
 	var ms runtime.MemStats
 	for run := 0; run < runs; run++ {

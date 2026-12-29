@@ -9,14 +9,14 @@ import (
 	"github.com/polestorm/goxpath3go/internal/xnorm"
 )
 
-// Serializacja (XSLT and XQuery Serialization 3.1) w zakresie fn:serialize: metody xml, xhtml, html, text, json
-// i adaptive (xhtml i html w serialize_html.go).
-// Wynikiem jest napis, więc ostatniej fazy (kodowania na oktety) nie ma.
+// Serialization (XSLT and XQuery Serialization 3.1) to the extent of fn:serialize: the methods xml, xhtml, html,
+// text, json and adaptive (xhtml and html in serialize_html.go).
+// The result is a string, so there is no last phase (encoding into octets).
 
 // NamespaceOutput is the namespace of the serialization parameters.
 const NamespaceOutput = "http://www.w3.org/2010/xslt-xquery-serialization"
 
-// serParams to parametry serializacji po sprawdzeniu.
+// serParams are the serialization parameters after checking.
 type serParams struct {
 	method         string
 	version        string
@@ -36,9 +36,9 @@ type serParams struct {
 	normForm       xnorm.Form
 	allowDup       bool
 	jsonNodeMethod string
-	// maxChar: największy znak, który da się zapisać w kodowaniu; 0, gdy każdy (UTF-8, UTF-16)
+	// maxChar: the largest character that can be written in the encoding; 0 when every one can (UTF-8, UTF-16)
 	maxChar rune
-	// parametry metod html i xhtml
+	// parameters of the html and xhtml methods
 	htmlVersion        float64
 	htmlVersionSet     bool
 	versionSet         bool
@@ -54,7 +54,7 @@ func defaultSerParams() *serParams {
 
 func serErr(code, msg string) *Error { return xerr(code, "fn:serialize: "+msg) }
 
-// setMethod sprawdza nazwę metody; node: metoda dla węzłów w JSON-ie.
+// setMethod checks the method name; node: the method for nodes in JSON.
 func (p *serParams) setMethod(name, value string, node bool) error {
 	switch value {
 	case "xml", "text", "html", "xhtml":
@@ -93,14 +93,14 @@ func (p *serParams) setNormalization(value string) error {
 	return nil
 }
 
-// setVersion zapisuje wersję; czy metoda ją obsługuje, sprawdza checkVersion (zależy od metody).
+// setVersion records the version; whether the method supports it is checked by checkVersion (depends on the method).
 func (p *serParams) setVersion(value string) error {
 	p.version, p.versionSet = value, true
 	return nil
 }
 
-// checkVersion: w metodach xml i xhtml version to wersja XML; w metodzie html to wersja HTML, gdy nie ma
-// html-version (Serialization 7.4.1).
+// checkVersion: in the xml and xhtml methods version is the XML version; in the html method it is the HTML
+// version when there is no html-version (Serialization 7.4.1).
 func (p *serParams) checkVersion() error {
 	switch p.method {
 	case "xml", "xhtml":
@@ -149,7 +149,7 @@ func (p *serParams) mapChar(char, to string) error {
 	return nil
 }
 
-// Typy parametrów podanych mapą (F&O 14.7.3).
+// Types of parameters given in a map (F&O 14.7.3).
 var (
 	serBoolType    = &mustSeqTypes("xs:boolean?")[0]
 	serStringType  = &mustSeqTypes("xs:string?")[0]
@@ -158,7 +158,7 @@ var (
 	serMapType     = &mustSeqTypes("map(xs:string, xs:string)?")[0]
 )
 
-// serParamsFromMap czyta parametry z mapy (konwencje opcji; zły typ to XPTY0004).
+// serParamsFromMap reads the parameters from a map (option conventions; a wrong type is XPTY0004).
 func serParamsFromMap(c *evalCtx, m *Map) (*serParams, error) {
 	p := defaultSerParams()
 	get := func(name string, t *seqType) (Sequence, error) {
@@ -268,7 +268,7 @@ func serParamsFromMap(c *evalCtx, m *Map) (*serParams, error) {
 	return p, nil
 }
 
-// yesNo czyta wartość logiczną parametru zapisanego w elemencie.
+// yesNo reads the boolean value of a parameter written in an element.
 func yesNo(s string) (value, ok bool) {
 	switch strings.Trim(s, " \t\r\n") {
 	case "yes", "true", "1":
@@ -279,7 +279,7 @@ func yesNo(s string) (value, ok bool) {
 	return false, false
 }
 
-// elementQNames czyta listę nazw (QName albo Q{uri}local) z wartości parametru w elemencie el.
+// elementQNames reads a list of names (QName or Q{uri}local) from the value of a parameter in element el.
 func elementQNames(el *Node, value string) (map[Name]bool, bool) {
 	out := map[Name]bool{}
 	for _, tok := range xmlFields(value) {
@@ -307,11 +307,11 @@ func elementQNames(el *Node, value string) (map[Name]bool, bool) {
 	return out, true
 }
 
-// serParamsFromElement czyta parametry z elementu output:serialization-parameters (Serialization 3.1, 3.1).
+// serParamsFromElement reads the parameters from an output:serialization-parameters element (Serialization 3.1, 3.1).
 func serParamsFromElement(root *Node) (*serParams, error) {
 	p := defaultSerParams()
 	bad := func(msg string) error { return serErr("SEPM0017", msg) }
-	// onlyAttrs: element ma z atrybutów bez przestrzeni nazw tylko wymienione (schemat parametrów)
+	// onlyAttrs: of the attributes without a namespace, the element has only the listed ones (the parameter schema)
 	onlyAttrs := func(el *Node, allowed ...string) error {
 		for _, a := range el.attrs {
 			if a.space == "" && !slices.Contains(allowed, a.local) {
@@ -453,17 +453,17 @@ func serParamsFromElement(root *Node) (*serParams, error) {
 	return p, nil
 }
 
-// serializer pisze wynik.
+// serializer writes the result.
 type serializer struct {
 	c *evalCtx
 	p *serParams
 	b strings.Builder
-	// stan metod html i xhtml: zagłębienie w script albo style, domyślna przestrzeń nazw zapisana w wyniku
+	// state of the html and xhtml methods: nesting in script or style, the default namespace written in the result
 	raw       int
 	defaultNS string
 }
 
-// serItem to pozycja znormalizowanej sekwencji: węzeł albo tekst (n == nil).
+// serItem is an item of the normalized sequence: a node or text (n == nil).
 type serItem struct {
 	n    *Node
 	text string
@@ -473,7 +473,7 @@ func (w *serializer) check() error {
 	return w.c.checkString(w.b.Len())
 }
 
-// normalized wykonuje normalizację sekwencji (Serialization 3.1, 2): wynik to dzieci węzła dokumentu.
+// normalized performs sequence normalization (Serialization 3.1, 2): the result is the children of a document node.
 func (w *serializer) normalized(seq Sequence) ([]serItem, error) {
 	var flat Sequence
 	var flatten func(s Sequence) error
@@ -543,7 +543,7 @@ func (w *serializer) normalized(seq Sequence) ([]serItem, error) {
 	return out, nil
 }
 
-// chars pisze tekst: znaki z mapy znaków bez zmian, pozostałe po normalizacji Unicode przez escape.
+// chars writes text: characters from the character map unchanged, the others after Unicode normalization by escape.
 func (w *serializer) chars(s string, escape func(string) error) error {
 	plain := func(t string) error {
 		if t == "" {
@@ -576,7 +576,7 @@ func (w *serializer) charRef(r rune) {
 	w.b.WriteString("&#x" + strings.ToUpper(strconv.FormatInt(int64(r), 16)) + ";")
 }
 
-// xmlText pisze tekst albo wartość atrybutu z ucieczkami XML (Serialization 3.1, 5).
+// xmlText writes text or an attribute value with XML escapes (Serialization 3.1, 5).
 func (w *serializer) xmlText(s string, attr bool) error {
 	return w.chars(s, func(t string) error {
 		for _, r := range t {
@@ -625,8 +625,8 @@ func (w *serializer) declare(prefix, uri string) error {
 	return nil
 }
 
-// node pisze węzeł metodą xml; top: węzeł bez rodzica w wyniku (deklaruje wszystkie przestrzenie w zasięgu);
-// indent: wolno dodawać białe znaki; level: głębokość wcięcia.
+// node writes a node with the xml method; top: a node without a parent in the result (declares all namespaces in
+// scope); indent: white space may be added; level: the indentation depth.
 func (w *serializer) node(n *Node, top, indent bool, level int) error {
 	if err := w.c.step(1); err != nil {
 		return err
@@ -679,7 +679,7 @@ func (w *serializer) element(n *Node, top, indent bool, level int) error {
 		case d.Prefix == "xml":
 			continue
 		case d.URI == "" && d.Prefix != "" && !w.p.undeclare:
-			// odwiązanie prefiksu zapisuje tylko XML 1.1 na życzenie (undeclare-prefixes)
+			// undeclaring a prefix is written only by XML 1.1 on request (undeclare-prefixes)
 			continue
 		case d.URI == "" && top:
 			continue
@@ -708,7 +708,7 @@ func (w *serializer) element(n *Node, top, indent bool, level int) error {
 			indent = false
 		}
 	}
-	// białe znaki wolno dodać tylko tam, gdzie element ma dzieci-elementy i żadnego tekstu poza białymi znakami
+	// white space may be added only where the element has element children and no text other than white space
 	inner := indent
 	if inner {
 		hasElement := false
@@ -747,7 +747,7 @@ func (w *serializer) element(n *Node, top, indent bool, level int) error {
 	return w.check()
 }
 
-// xml pisze sekwencję metodą xml.
+// xml writes a sequence with the xml method.
 func (w *serializer) xml(seq Sequence) error {
 	items, err := w.normalized(seq)
 	if err != nil {
@@ -791,10 +791,10 @@ func (w *serializer) xml(seq Sequence) error {
 			}
 		}
 	}
-	// deklaracja typu dokumentu: z parametrów, a w HTML5 także sama <!DOCTYPE html> przed elementem html
+	// the document type declaration: from the parameters, and in HTML5 also a bare <!DOCTYPE html> before html
 	doctype := p.doctypeSystem != "" || html && p.doctypePublic != ""
 	html5 := (html || p.method == "xhtml") && p.htmlVersion >= 5 && p.doctypeSystem == "" && (!html || p.doctypePublic == "")
-	blank := true // przed pierwszym elementem są tylko białe znaki
+	blank := true // before the first element there is only white space
 	first := true
 	for i, it := range items {
 		if it.n == nil {
@@ -847,7 +847,7 @@ func (w *serializer) xml(seq Sequence) error {
 	return w.check()
 }
 
-// text pisze sekwencję metodą text: wartość tekstowa wyniku bez ucieczek.
+// text writes a sequence with the text method: the string value of the result without escapes.
 func (w *serializer) text(seq Sequence) error {
 	items, err := w.normalized(seq)
 	if err != nil {
@@ -870,7 +870,7 @@ func (w *serializer) text(seq Sequence) error {
 	return w.check()
 }
 
-// jsonString pisze napis JSON (Serialization 3.1, 9): mapa znaków, normalizacja, ucieczki.
+// jsonString writes a JSON string (Serialization 3.1, 9): character map, normalization, escapes.
 func (w *serializer) jsonString(s string) error {
 	w.b.WriteByte('"')
 	err := w.chars(s, func(t string) error {
@@ -883,7 +883,7 @@ func (w *serializer) jsonString(s string) error {
 			case r == '\\' || r <= 0x1F || r >= 0x7F && r <= 0x9F:
 				w.b.WriteString(jsonEscape(r))
 			case w.p.maxChar != 0 && r > w.p.maxChar:
-				// znak spoza kodowania: ucieczka, dla znaków spoza BMP para surogatów
+				// a character outside the encoding: an escape, for characters outside the BMP a surrogate pair
 				if r >= 0x10000 {
 					r -= 0x10000
 					w.b.WriteString(jsonEscape(0xD800+r>>10) + jsonEscape(0xDC00+r&0x3FF))
@@ -906,7 +906,7 @@ func (w *serializer) jsonBreak(level int) {
 	}
 }
 
-// json pisze wartość metodą json.
+// json writes a value with the json method.
 func (w *serializer) json(v Sequence, level int) error {
 	if err := w.c.step(1); err != nil {
 		return err
@@ -993,10 +993,10 @@ func (w *serializer) json(v Sequence, level int) error {
 	return w.check()
 }
 
-// adaptiveDouble: format-number(?, '0.0##########################e0') z nazwami INF i NaN.
+// adaptiveDouble: format-number(?, '0.0##########################e0') with the names INF and NaN.
 var adaptiveFormat, _ = DecimalFormat{Infinity: "INF", NaN: "NaN"}.withDefaults()
 
-// adaptiveAtomic zapisuje wartość atomową metodą adaptive.
+// adaptiveAtomic writes an atomic value with the adaptive method.
 func (w *serializer) adaptiveAtomic(a Atomic) error {
 	quoted := func(s string) error {
 		w.b.WriteByte('"')
@@ -1030,7 +1030,7 @@ func (w *serializer) adaptiveAtomic(a Atomic) error {
 	return nil
 }
 
-// adaptiveItem zapisuje pozycję metodą adaptive (Serialization 3.1, 10).
+// adaptiveItem writes an item with the adaptive method (Serialization 3.1, 10).
 func (w *serializer) adaptiveItem(it Item, level int) error {
 	if err := w.c.step(1); err != nil {
 		return err
@@ -1070,7 +1070,7 @@ func (w *serializer) adaptiveItem(it Item, level int) error {
 			if err := w.declare(v.local, v.value); err != nil {
 				return err
 			}
-			// declare zaczyna od spacji, której tu nie ma przed czym stawiać
+			// declare starts with a space, which has nothing to stand before here
 			s := w.b.String()
 			i := strings.LastIndex(s, " xmlns")
 			w.b.Reset()
@@ -1127,7 +1127,7 @@ func (w *serializer) adaptiveItem(it Item, level int) error {
 	return w.check()
 }
 
-// run serializuje sekwencję metodą z parametrów.
+// run serializes a sequence with the method from the parameters.
 func (w *serializer) run(seq Sequence) error {
 	switch w.p.method {
 	case "text":

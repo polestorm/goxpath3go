@@ -57,7 +57,7 @@ func Compile(src string, opts CompileOptions) (*Expr, error) {
 	return compile(src, opts, true)
 }
 
-// compile: fold włącza zwijanie wyrażeń stałych (XP-016); testy porównują wynik z wynikiem bez zwijania.
+// compile: fold enables constant folding (XP-016); the tests compare the result with the result without folding.
 func compile(src string, opts CompileOptions, fold bool) (*Expr, error) {
 	toks, err := tokenize(src)
 	if err != nil {
@@ -189,13 +189,13 @@ func (e *Expr) Evaluate(ctx context.Context, item Item, opts EvalOptions) (Seque
 	return v, err
 }
 
-// usage: zużycie obliczenia (pomiar budżetu, budget_test.go).
+// usage: the usage of an evaluation (budget measurement, budget_test.go).
 type usage struct {
 	steps int
 	mem   int64
 }
 
-// evaluate to Evaluate, które zwraca też zużycie: kroki i oszacowanie pamięci.
+// evaluate is Evaluate that also returns the usage: steps and the memory estimate.
 func (e *Expr) evaluate(ctx context.Context, item Item, opts EvalOptions) (Sequence, usage, error) {
 	return e.run(ctx, item, opts, nil)
 }
@@ -260,7 +260,7 @@ func (e *Expr) run(ctx context.Context, item Item, opts EvalOptions, parent *dyn
 	return v, usage{d.steps, d.mem}, nil
 }
 
-// validItem: wartość od wywołującego jest poprawnym elementem (nie zerowa wartość, nie nil w interfejsie).
+// validItem: the value from the caller is a valid item (not a zero value, not nil in an interface).
 func validItem(it Item) bool {
 	switch v := it.(type) {
 	case Atomic:
@@ -277,7 +277,7 @@ func validItem(it Item) bool {
 	return false
 }
 
-// wrap dopisuje do błędu tekst wyrażenia; błąd spoza pakietu opakowuje.
+// wrap appends the text of the expression to the error; it wraps an error from outside the package.
 func (e *Expr) wrap(err error) error {
 	x, ok := err.(*Error)
 	if !ok {

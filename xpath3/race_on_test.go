@@ -2,5 +2,5 @@
 
 package xpath3
 
-// raceEnabled: test zbudowany z detektorem wyścigów.
+// raceEnabled: the test is built with the race detector.
 const raceEnabled = true

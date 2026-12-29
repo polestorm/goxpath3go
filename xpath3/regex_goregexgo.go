@@ -8,19 +8,19 @@ import (
 	"github.com/polestorm/goregexgo/regex"
 )
 
-// regexEngine nazywa wariant silnika wyrażeń regularnych w tej binarce.
+// regexEngine names the variant of the regular expression engine in this binary.
 const regexEngine = "goregexgo"
 
-// engineStepsPerStep: tyle kroków silnika odpowiada jednemu krokowi obliczenia. Dopasowanie dostaje jako
-// budżet to, co zostało z EvalOptions.MaxSteps, i odlicza od niego wykonaną pracę, więc długie dopasowanie
-// kończy się błędem xpath3-limit-steps tak jak każda inna długa praca. Liczba kroków silnika zależy tylko od
-// wyrażenia i napisu, więc wynik nie zależy od maszyny. Zmierzone 2026-12-14 na Macu właściciela: domyślne 20 mln kroków
-// obliczenia to w najgorszych zmierzonych przypadkach 1,4–2,8 s dopasowań (ADR 0006).
+// engineStepsPerStep: this many engine steps correspond to one step of the evaluation. Matching gets as its
+// budget what remains of EvalOptions.MaxSteps and deducts the work done from it, so a long match
+// ends with the error xpath3-limit-steps like any other long work. The number of engine steps depends only on
+// the expression and the string, so the result does not depend on the machine. Measured 2026-12-14 on the owner's Mac: the default 20 million steps
+// of evaluation are in the worst measured cases 1.4–2.8 s of matching (ADR 0006).
 const engineStepsPerStep = 4
 
 type ownRegex struct{ re *regex.Regexp }
 
-// regexFailure tłumaczy błąd dopasowania: limit pracy silnika to limit tego pakietu, reszta to jego defekt.
+// regexFailure translates a matching error: a limit of the engine's work is a limit of this package, the rest is its defect.
 func regexFailure(err error) error {
 	var e *regex.Error
 	if errors.As(err, &e) && e.Code == regex.CodeBudget {
@@ -29,13 +29,13 @@ func regexFailure(err error) error {
 	return ownErr(CodeInternal, "the regular expression engine failed: "+err.Error())
 }
 
-// budget: kroki silnika, na które pozwala reszta limitu obliczenia.
+// budget: the engine steps that the rest of the evaluation's limit allows.
 func (c *evalCtx) regexBudget() int64 {
 	return int64(max(c.d.maxSteps-c.d.steps, 0)+1) * engineStepsPerStep
 }
 
-// charge odlicza pracę silnika od limitu obliczenia i tłumaczy jego błąd: gdy skończył się limit obliczenia,
-// błędem jest xpath3-limit-steps, inaczej limit samego silnika (stany na jednej pozycji).
+// charge deducts the engine's work from the limit of the evaluation and translates its error: when the limit of the evaluation ran out,
+// the error is xpath3-limit-steps, otherwise a limit of the engine itself (states at one position).
 func (c *evalCtx) regexCharge(steps int64, err error) error {
 	if serr := c.step(int(steps / engineStepsPerStep)); serr != nil {
 		return serr
@@ -73,7 +73,7 @@ func (r ownRegex) MatchesEmpty() (bool, error) {
 func (r ownRegex) Groups() int      { return r.re.Groups() }
 func (r ownRegex) Parent(n int) int { return r.re.Parent(n) }
 
-// compileRegex kompiluje wyrażenie XPath z flagami.
+// compileRegex compiles an XPath expression with flags.
 func compileRegex(pattern, flags string) (compiledRegex, error) {
 	f, ok := regex.ParseFlags(flags)
 	if !ok {
@@ -85,8 +85,8 @@ func compileRegex(pattern, flags string) (compiledRegex, error) {
 		if errors.As(err, &e) {
 			switch e.Code {
 			case regex.CodeSyntax, regex.CodeTooLarge, regex.CodeTooDeep:
-				// too-large i too-deep to limity silnika, nie błędy gramatyki, ale QT3 (cbcl-matches-004)
-				// oczekuje dla licznika ponad limit FORX0002
+				// too-large and too-deep are limits of the engine, not grammar errors, but QT3 (cbcl-matches-004)
+				// expects FORX0002 for a counter above the limit
 				return nil, badRegex(e.Message)
 			}
 		}

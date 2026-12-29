@@ -8,16 +8,16 @@ import (
 	"unicode/utf8"
 )
 
-// Zasoby tekstowe (F&O 3.1, 14.6.5–14.6.7 i 17.5.2): unparsed-text, unparsed-text-lines,
-// unparsed-text-available, json-doc. Oktety daje EvalOptions.Text; pakiet sam niczego nie otwiera.
+// Text resources (F&O 3.1, 14.6.5–14.6.7 and 17.5.2): unparsed-text, unparsed-text-lines,
+// unparsed-text-available, json-doc. The octets come from EvalOptions.Text; the package itself opens nothing.
 
-// textResult: wynik odczytu zasobu zapamiętany na czas obliczenia (ten sam URI daje ten sam wynik).
+// textResult: the result of reading a resource remembered for the evaluation (the same URI gives the same result).
 type textResult struct {
 	text string
 	err  error
 }
 
-// xmlMediaType: typ, dla którego kodowanie wynika z reguł XML (deklaracja XML).
+// xmlMediaType: a type for which the encoding follows from the XML rules (XML declaration).
 func xmlMediaType(t string) bool {
 	t, _, _ = strings.Cut(t, ";")
 	t = strings.ToLower(strings.TrimSpace(t))
@@ -27,7 +27,7 @@ func xmlMediaType(t string) bool {
 	return (strings.HasPrefix(t, "text/") || strings.HasPrefix(t, "application/")) && strings.HasSuffix(t, "+xml")
 }
 
-// validEncodingName: EncName z XML 1.0.
+// validEncodingName: EncName from XML 1.0.
 func validEncodingName(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
@@ -39,7 +39,7 @@ func validEncodingName(s string) bool {
 	return s != ""
 }
 
-// bomEncoding rozpoznaje znacznik kolejności bajtów.
+// bomEncoding recognizes a byte order mark.
 func bomEncoding(data []byte) string {
 	switch {
 	case bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}):
@@ -52,8 +52,8 @@ func bomEncoding(data []byte) string {
 	return ""
 }
 
-// xmlDeclEncoding czyta kodowanie z deklaracji XML na początku zasobu (XML 1.0, dodatek F); puste, gdy
-// deklaracji albo pseudoatrybutu encoding nie ma.
+// xmlDeclEncoding reads the encoding from the XML declaration at the start of the resource (XML 1.0, appendix F); empty when
+// there is no declaration or no encoding pseudo-attribute.
 func xmlDeclEncoding(data []byte) string {
 	text := ""
 	switch {
@@ -103,8 +103,8 @@ func decodeUTF16(data []byte, bigEndian bool) string {
 	return string(utf16.Decode(units))
 }
 
-// decodeText zamienia oktety na napis w podanym kodowaniu; ok=false, gdy oktetów nie da się tak odczytać,
-// known=false, gdy kodowania nie znamy.
+// decodeText turns octets into a string in the given encoding; ok=false when the octets cannot be read that way,
+// known=false when we do not know the encoding.
 func decodeText(data []byte, encoding string) (text string, known, ok bool) {
 	switch strings.ToLower(encoding) {
 	case "utf-8", "utf8":
@@ -121,14 +121,14 @@ func decodeText(data []byte, encoding string) (text string, known, ok bool) {
 			return "", true, false
 		}
 		text = decodeUTF16(data, bigEndian)
-		// samotny surogat to błąd kodowania (dekoder dałby za niego znak zastępczy)
+		// a lone surrogate is an encoding error (the decoder would give a replacement character for it)
 		for i := 0; i+1 < len(data); i += 2 {
 			hi := data[i]
 			if !bigEndian {
 				hi = data[i+1]
 			}
 			if hi >= 0xD8 && hi <= 0xDF {
-				// para surogatów musi być kompletna: górny, potem dolny
+				// a surrogate pair must be complete: high, then low
 				if hi >= 0xDC || i+3 >= len(data) {
 					return "", true, false
 				}
@@ -162,8 +162,8 @@ func decodeText(data []byte, encoding string) (text string, known, ok bool) {
 	return strings.TrimPrefix(text, "\uFEFF"), true, true
 }
 
-// loadText czyta zasób tekstowy; encoding to argument funkcji ("" gdy go nie ma), anyChar pozwala na znaki
-// spoza XML (json-doc).
+// loadText reads a text resource; encoding is the argument of the function ("" when absent), anyChar allows characters
+// outside XML (json-doc).
 func loadText(c *evalCtx, s *staticCtx, what, href, encoding string, hasEncoding, anyChar bool) (string, error) {
 	if !validURIRef(href) || strings.Contains(href, "#") {
 		return "", xerr("FOUT1170", what+": "+strconv.Quote(href)+" is not a URI without a fragment identifier")
@@ -220,7 +220,7 @@ func readText(c *evalCtx, what, uri, encoding string, hasEncoding, anyChar bool)
 	if err := c.step(len(res.Data)/16 + 1); err != nil {
 		return "", err
 	}
-	// kolejność z F&O 14.6.5: informacja zewnętrzna, reguły XML, argument, znacznik kolejności bajtów, UTF-8
+	// the order from F&O 14.6.5: external information, XML rules, the argument, the byte order mark, UTF-8
 	enc, inferred := res.Encoding, false
 	if enc == "" && xmlMediaType(res.MediaType) {
 		if enc = bomEncoding(res.Data); enc == "" {
@@ -258,8 +258,8 @@ func readText(c *evalCtx, what, uri, encoding string, hasEncoding, anyChar bool)
 	return text, nil
 }
 
-// textLines dzieli tekst na wiersze (F&O 14.6.6): końcem wiersza jest CR LF, CR albo LF, a ostatni pusty
-// wiersz odpada.
+// textLines splits a text into lines (F&O 14.6.6): a line ends with CR LF, CR or LF, and a last empty
+// line is dropped.
 func textLines(text string) []string {
 	var lines []string
 	start := 0
@@ -332,7 +332,7 @@ func init() {
 		href, enc, has := args(a)
 		_, err := loadText(c, s, "fn:unparsed-text-available", href, enc, has, false)
 		if e, ok := err.(*Error); err != nil && (!ok || e.Space != NamespaceErrors) {
-			// limit albo anulowanie to nie odpowiedź „niedostępny”
+			// a limit or a cancellation is not the answer "unavailable"
 			return nil, err
 		}
 		return seqBool(err == nil), nil
@@ -349,7 +349,7 @@ func init() {
 		if err != nil {
 			return nil, err
 		}
-		// znak spoza XML staje się ucieczką JSON (F&O 17.5.2), więc trafia do funkcji fallback
+		// a character outside XML becomes a JSON escape (F&O 17.5.2), so it goes to the fallback function
 		if strings.IndexFunc(text, func(r rune) bool { return !isXMLChar(r) }) >= 0 {
 			var b strings.Builder
 			for _, r := range text {

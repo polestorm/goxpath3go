@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// Szybkie ścieżki xs:decimal na int64 (FO-002) mają dawać to samo co rachunek na big.Int: ta sama wartość, ten sam
-// typ, ta sama skala po usunięciu końcowych zer, ten sam błąd.
+// The fast paths of xs:decimal on int64 (FO-002) must give the same as the computation on big.Int: the same value, the same
+// type, the same scale after removing trailing zeros, the same error.
 
-// decLexicals: zapisy brzegowe i losowe, także niepoprawne.
+// decLexicals: edge and random forms, invalid ones too.
 func decLexicals(r *rand.Rand) []string {
 	out := []string{
 		"0", "-0", "+0", "0.0", "-0.000", "00012.3400", ".5", "-.5", "+.5", "5.", "-5.", ".", "+", "-", "", "1.2.3",
@@ -78,7 +78,7 @@ func TestSmallDecimalParse(t *testing.T) {
 				t.Errorf("%q: fast %v scale %d, want %v scale %d", s, got.i, got.scale, want.i, want.scale)
 			}
 		}
-		// przez rzutowanie, jak w xs:decimal(price); rzutowanie obcina białe znaki na brzegach
+		// through a cast, as in xs:decimal(price); the cast trims whitespace at the ends
 		want, wok = slowDecimal(strings.Trim(s, " \t\r\n"))
 		got, err := castAtomic(String(s), TypeDecimal, nil)
 		if (err == nil) != wok || wok && !sameAtomic(got, want) {
@@ -106,7 +106,7 @@ func decOperands(r *rand.Rand) []Atomic {
 	return out
 }
 
-// slowArithmetic: działanie przez dec (big.Int), jak przed szybkimi ścieżkami.
+// slowArithmetic: the operation through dec (big.Int), as before the fast paths.
 func slowArithmetic(op byte, a, b Atomic) Atomic {
 	x, y := a.dec(), b.dec()
 	var z dec

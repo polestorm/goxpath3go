@@ -1,6 +1,6 @@
 package xpath3
 
-// Funkcje dat, czasów i czasów trwania (F&O 3.1, rozdz. 8 i 9).
+// Functions of dates, times and durations (F&O 3.1, chapters 8 and 9).
 
 func optDateTime(a Sequence) (*dateTime, bool) {
 	if len(a) == 0 {
@@ -9,7 +9,7 @@ func optDateTime(a Sequence) (*dateTime, bool) {
 	return a[0].(Atomic).dateTime(), true
 }
 
-// timezoneArg czyta strefę z xs:dayTimeDuration: całe minuty od -PT14H do PT14H (FODT0003).
+// timezoneArg reads a timezone from an xs:dayTimeDuration: whole minutes from -PT14H to PT14H (FODT0003).
 func timezoneArg(a Atomic) (int16, *Error) {
 	us := a.duration().micros
 	if us%microsPerMinute != 0 || us < -14*microsPerHour || us > 14*microsPerHour {
@@ -23,7 +23,7 @@ func timezoneDuration(tz int16) Atomic {
 }
 
 func init() {
-	// Składniki czasu trwania (8.3).
+	// Components of durations (8.3).
 	durPart := func(local, ret string, f func(d *duration) Atomic) {
 		fn(local, "xs:duration?", ret, func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 			if len(a[0]) == 0 {
@@ -39,7 +39,7 @@ func init() {
 	durPart("minutes-from-duration", "xs:integer?", func(d *duration) Atomic { return Integer(d.micros % microsPerHour / microsPerMinute) })
 	durPart("seconds-from-duration", "xs:decimal?", func(d *duration) Atomic { return decimalValue(microsDec(d.micros % microsPerMinute)) })
 
-	// Składniki dat i czasów (9.5).
+	// Components of dates and times (9.5).
 	part := func(local, arg, ret string, f func(d *dateTime) Sequence) {
 		fn(local, arg+"?", ret, func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 			d, ok := optDateTime(a[0])
@@ -97,7 +97,7 @@ func init() {
 		return Sequence{dateTimeValue(TypeDateTime, out)}, nil
 	})
 
-	// Zmiana strefy (9.6).
+	// Timezone adjustment (9.6).
 	adjust := func(local string, typ Type) {
 		impl := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 			d, ok := optDateTime(a[0])
@@ -123,7 +123,7 @@ func init() {
 			case !d.hasTZ:
 				out.tz, out.hasTZ = target, true
 			default:
-				// ta sama chwila w nowej strefie
+				// the same instant in the new timezone
 				shifted, err := fromLocal(d.local()+int64(target-d.tz)*microsPerMinute, d)
 				if err != nil {
 					return nil, err
@@ -147,7 +147,7 @@ func init() {
 	adjust("adjust-date-to-timezone", TypeDate)
 	adjust("adjust-time-to-timezone", TypeTime)
 
-	// Kontekst (15.3–15.6): jedna chwila na całe obliczenie.
+	// Context (15.3–15.6): one instant for the whole evaluation.
 	fn("current-dateTime", "", "xs:dateTimeStamp", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
 		return Sequence{dateTimeValue(TypeDateTimeStamp, c.d.currentDateTime())}, nil
 	})

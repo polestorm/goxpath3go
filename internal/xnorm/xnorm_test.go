@@ -10,11 +10,11 @@ import (
 	"unicode"
 )
 
-// goUnicode to wersja Unicode pakietu unicode w Go 1.26, wersji z go.mod: z niej są tablice.
+// goUnicode is the Unicode version of the unicode package in Go 1.26, the version in go.mod: the tables come from it.
 const goUnicode = "15.0.0"
 
-// TestTablesVersion: tablice powstały z wersji Unicode, którą ma Go z go.mod. Nowsze Go ma nowszy Unicode;
-// tablice zostają wtedy przy swojej wersji (wynik normalizacji nie zależy od wersji Go), a test to odnotowuje.
+// TestTablesVersion: the tables come from the Unicode version of the Go in go.mod. A newer Go has a newer Unicode;
+// the tables then keep their version (normalization does not depend on the Go version), and the test logs it.
 func TestTablesVersion(t *testing.T) {
 	if tablesVersion != goUnicode {
 		t.Fatalf("tables are of Unicode %s, want %s: run gentables.go", tablesVersion, goUnicode)
@@ -24,7 +24,7 @@ func TestTablesVersion(t *testing.T) {
 	}
 }
 
-// TestConformance: plik testów zgodności normalizacji z bazy znaków Unicode (NormalizationTest.txt).
+// TestConformance: the normalization conformance test file from the Unicode Character Database (NormalizationTest.txt).
 func TestConformance(t *testing.T) {
 	f, err := os.Open("testdata/NormalizationTest-" + tablesVersion + ".txt.gz")
 	if err != nil {
@@ -92,7 +92,7 @@ func TestConformance(t *testing.T) {
 	if lines < 18000 {
 		t.Fatalf("only %d test lines were read", lines)
 	}
-	// znak, którego nie ma w części 1, nie zmienia się w żadnej postaci
+	// a character not listed in part 1 does not change in any form
 	for r := rune(0); r <= unicode.MaxRune; r++ {
 		if listed[r] || r >= 0xD800 && r <= 0xDFFF {
 			continue

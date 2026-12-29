@@ -18,7 +18,7 @@ const (
 // DefaultMaxExprDepth is the default limit on the nesting of an expression.
 const DefaultMaxExprDepth = 256
 
-// maxArity: największa liczba argumentów w odwołaniu f#n (dotyczy fn:concat, jedynej funkcji o dowolnej liczbie).
+// maxArity: the largest number of arguments in a reference f#n (for fn:concat, the only function with any number).
 const maxArity = 1 << 17
 
 // NamespaceResolver gives the namespace bound to a prefix in the static context of an expression. The empty
@@ -66,13 +66,13 @@ type CompileOptions struct {
 	Functions []HostFunction
 }
 
-// expr to węzeł drzewa wyrażenia.
+// expr is a node of the expression tree.
 type expr interface {
 	eval(c *evalCtx) (Sequence, error)
 }
 
-// Zakresy zmiennych: wiązanie zmiennej i zakres funkcji (wyrażenie główne albo funkcja inline), w którym
-// zmienna ma numer miejsca w ramce.
+// Variable scopes: the binding of a variable and the function scope (the main expression or an inline function) in
+// which the variable has a slot number in the frame.
 type binding struct {
 	parent *binding
 	fn     *fnScope
@@ -96,21 +96,21 @@ type parser struct {
 	// host: the functions of the caller (CompileOptions.Functions)
 	host map[funcKey]*builtin
 	opts *CompileOptions
-	// formats: formaty dziesiętne z opcji, uzupełnione i sprawdzone
+	// formats: the decimal formats from the options, completed and checked
 	formats map[Name]*DecimalFormat
 	depth   int
 	max     int
 	vars    *binding
 	fn      *fnScope
-	// usesFocus: wyrażenie korzysta z elementu kontekstu (do sprawdzeń API)
+	// usesFocus: the expression uses the context item (for API checks)
 	err *Error
-	// v20: język to XPath 2.0 (CompileOptions.Language); składnia i funkcje późniejszych wersji są błędem
+	// v20: the language is XPath 2.0 (CompileOptions.Language); syntax and functions of later versions are an error
 	v20 bool
-	// folding: zwijanie wyrażeń stałych (XP-016); wyłączone w podzbiorze alternatyw typów XSD 1.1
+	// folding: constant folding (XP-016); turned off in the subset of XSD 1.1 type alternatives
 	folding bool
 }
 
-// later zgłasza błąd, gdy w trybie XPath 2.0 pojawia się konstrukcja późniejszej wersji języka.
+// later reports an error when a construct of a later language version appears in XPath 2.0 mode.
 func (p *parser) later(t *token, what string) *Error {
 	if !p.v20 {
 		return nil
@@ -193,14 +193,14 @@ func (p *parser) lookupPrefix(prefix string) (string, bool) {
 	return uri, ok
 }
 
-// Sposób rozwiązywania nazwy bez prefiksu.
+// How a name without a prefix is resolved.
 const (
-	nameNoDefault = iota // zmienne, atrybuty, klucze: bez przestrzeni nazw
-	nameElement          // elementy i typy: domyślna przestrzeń elementów
-	nameFunction         // funkcje: przestrzeń fn
+	nameNoDefault = iota // variables, attributes, keys: no namespace
+	nameElement          // elements and types: the default element namespace
+	nameFunction         // functions: the fn namespace
 )
 
-// eqname rozwiązuje token nazwy (tName albo tURIName) do nazwy rozszerzonej.
+// eqname resolves a name token (tName or tURIName) to an expanded name.
 func (p *parser) eqname(t *token, mode int) (Name, *Error) {
 	if t.kind == tURIName {
 		if t.uri == "http://www.w3.org/2000/xmlns/" {
@@ -229,7 +229,7 @@ func (p *parser) isName() bool {
 	return k == tName || k == tURIName
 }
 
-// Zmienne.
+// Variables.
 
 func (p *parser) declare(name Name) int {
 	slot := p.fn.nslots
@@ -257,7 +257,7 @@ func (p *parser) resolve(fn *fnScope, b *binding) int {
 }
 
 func (p *parser) varRef() (expr, *Error) {
-	// po "$"
+	// after "$"
 	if !p.isName() {
 		return nil, p.syntax("expected a variable name")
 	}
@@ -290,7 +290,7 @@ func (p *parser) varName() (Name, *Error) {
 	return name, nil
 }
 
-// Wyrażenia.
+// Expressions.
 
 func (p *parser) parseExpr() (expr, *Error) {
 	first, err := p.parseExprSingle()
@@ -334,7 +334,7 @@ func (p *parser) parseExprSingle() (expr, *Error) {
 	return p.parseOr()
 }
 
-// parseBinding: for, let, some, every. Każde wiązanie to osobny węzeł; kolejne zagnieżdża się w poprzednim.
+// parseBinding: for, let, some, every. Each binding is a separate node; the next one nests in the previous one.
 func (p *parser) parseBinding(kind string) (expr, *Error) {
 	p.pos++
 	saved := p.vars
@@ -360,7 +360,7 @@ func (p *parser) parseBinding(kind string) (expr, *Error) {
 		if err != nil {
 			return nil, err
 		}
-		// zmienna jest widoczna dopiero po swoim wyrażeniu
+		// the variable is visible only after its own expression
 		clauses = append(clauses, clause{p.declare(name), e})
 		if !p.acceptSym(",") {
 			break
@@ -439,7 +439,7 @@ func (p *parser) parseAnd() (expr, *Error) {
 	return l, err
 }
 
-// Operatory porównań.
+// Comparison operators.
 const (
 	opEq = iota
 	opNe
@@ -636,8 +636,8 @@ func (p *parser) parseCast() (expr, *Error) {
 	return l, err
 }
 
-// literalOnly: w XPath 2.0 napis rzutuje się na xs:QName tylko wtedy, gdy jest literałem (XPath 2.0, 3.10.2);
-// XPath 3.0 zniósł to ograniczenie.
+// literalOnly: in XPath 2.0 a string is cast to xs:QName only when it is a literal (XPath 2.0, 3.10.2);
+// XPath 3.0 removed this restriction.
 func (p *parser) literalOnly(operand expr, t Type) bool {
 	if !p.v20 || t != TypeQName {
 		return false
@@ -650,7 +650,7 @@ func (p *parser) literalOnly(operand expr, t Type) bool {
 	return true
 }
 
-// nsSnapshot daje funkcję rozwiązującą prefiksy w czasie obliczania (rzutowanie napisu na xs:QName).
+// nsSnapshot gives a function that resolves prefixes at evaluation time (a cast of a string to xs:QName).
 func (p *parser) nsSnapshot() nsLookup {
 	opts := p.opts
 	return func(prefix string) (string, bool) {
@@ -680,7 +680,7 @@ func (p *parser) parseSingleType() (Type, bool, *Error) {
 	return typ, p.acceptSym("?"), nil
 }
 
-// atomicType rozwiązuje nazwę typu atomowego; cast: cel rzutowania (inne kody błędów, zakazane typy).
+// atomicType resolves the name of an atomic type; cast: the target of a cast (other error codes, forbidden types).
 func (p *parser) atomicType(t *token, cast bool) (Type, *Error) {
 	name, err := p.eqname(t, nameElement)
 	if err != nil {
@@ -688,7 +688,7 @@ func (p *parser) atomicType(t *token, cast bool) (Type, *Error) {
 	}
 	typ, ok := typeByName[name.Local]
 	if p.v20 && typ == typeNumeric {
-		ok = false // xs:numeric jest typem XPath 3.1
+		ok = false // xs:numeric is a type of XPath 3.1
 	}
 	if cast && p.peek(1).is("(") {
 		return 0, p.fail(t.pos, "XPST0003", "expected the name of an atomic type")
@@ -788,7 +788,7 @@ func (p *parser) parseSimpleMap() (expr, *Error) {
 	return l, err
 }
 
-// startsStep: token może zaczynać krok ścieżki (po samotnym "/").
+// startsStep: the token can start a path step (after a lone "/").
 func (p *parser) startsStep() bool {
 	t := p.tok()
 	switch t.kind {
@@ -859,8 +859,8 @@ var reservedFunctionNames = map[string]bool{
 	"switch": true, "text": true, "typeswitch": true,
 }
 
-// later20: nazwy zastrzeżone dopiero od XPath 3.0 i 3.1 (XPath 3.1, dodatek H); w XPath 2.0 są zwykłymi
-// nazwami funkcji, a namespace-node() nie jest testem rodzaju.
+// later20: names reserved only from XPath 3.0 and 3.1 on (XPath 3.1, appendix H); in XPath 2.0 they are ordinary
+// function names, and namespace-node() is not a kind test.
 var later20 = map[string]bool{"array": true, "function": true, "map": true, "namespace-node": true, "switch": true}
 
 func (p *parser) reserved(local string) bool {
@@ -922,7 +922,7 @@ func (p *parser) parseStep() (expr, *Error) {
 		return nil, err
 	}
 	if !explicit && (test.kind == KindAttribute) {
-		// attribute(...) bez osi wybiera oś atrybutów (3.3.5)
+		// attribute(...) without an axis selects the attribute axis (3.3.5)
 		ax = axisAttribute
 	}
 	if !explicit && test.kind == KindNamespace {
@@ -948,7 +948,7 @@ func (p *parser) parsePredicates(s *stepExpr) (expr, *Error) {
 	return s, nil
 }
 
-// parseNodeTest czyta test nazwy albo test rodzaju w kroku osi ax.
+// parseNodeTest reads a name test or a kind test in a step on axis ax.
 func (p *parser) parseNodeTest(ax axis) (*nodeTest, *Error) {
 	principal := KindElement
 	switch ax {
@@ -1071,7 +1071,7 @@ func (p *parser) parseKindTest() (*nodeTest, *Error) {
 				}
 			}
 		}
-	default: // schema-element, schema-attribute: nie ma deklaracji ze schematu
+	default: // schema-element, schema-attribute: there are no declarations from a schema
 		if !p.isName() {
 			return nil, p.syntax("expected a name")
 		}
@@ -1086,7 +1086,7 @@ func (p *parser) parseKindTest() (*nodeTest, *Error) {
 	return test, nil
 }
 
-// parsePostfix: wyrażenie pierwotne z predykatami, listami argumentów i wyszukiwaniami.
+// parsePostfix: a primary expression with predicates, argument lists and lookups.
 func (p *parser) parsePostfix() (expr, *Error) {
 	e, err := p.parsePrimary()
 	if err != nil {
@@ -1127,8 +1127,8 @@ func (p *parser) parsePostfix() (expr, *Error) {
 	}
 }
 
-// parseArgs czyta listę argumentów od "("; first (jeśli podany) jest pierwszym argumentem (operator =>).
-// Argument "?" daje nil; placeholders mówi, czy był choć jeden.
+// parseArgs reads an argument list from "("; first (if given) is the first argument (the => operator).
+// The argument "?" gives nil; placeholders says whether there was at least one.
 func (p *parser) parseArgs(first expr) (args []expr, placeholders bool, err *Error) {
 	p.pos++
 	if first != nil {
@@ -1314,7 +1314,7 @@ func (p *parser) parsePrimary() (expr, *Error) {
 	return nil, p.syntax("expected an expression")
 }
 
-// staticCall rozwiązuje wywołanie funkcji po nazwie i liczbie argumentów.
+// staticCall resolves a function call by name and number of arguments.
 func (p *parser) staticCall(t *token, args []expr) (expr, *Error) {
 	name, err := p.eqname(t, nameFunction)
 	if err != nil {
@@ -1325,7 +1325,7 @@ func (p *parser) staticCall(t *token, args []expr) (expr, *Error) {
 		return nil, err
 	}
 	if p.v20 && name == (Name{Space: NamespaceXS, Local: "QName"}) && len(args) == 1 && args[0] != nil {
-		// konstruktor to rzutowanie, więc podlega temu samemu ograniczeniu co cast as
+		// a constructor is a cast, so it is subject to the same restriction as cast as
 		return &castExpr{e: args[0], typ: TypeQName, optional: true, ns: p.nsSnapshot(), literalOnly: p.literalOnly(args[0], TypeQName)}, nil
 	}
 	for _, a := range args {
@@ -1350,7 +1350,7 @@ func (p *parser) lookupFunction(t *token, name Name, arity int) (*builtin, *Erro
 		return f, nil
 	}
 	if name.Space == NamespaceXS {
-		// funkcja konstruktora typu atomowego (F&O 18)
+		// a constructor function of an atomic type (F&O 18)
 		if arity == 1 && constructorType(name.Local) {
 			return constructorFunction(typeByName[name.Local], p.nsSnapshot()), nil
 		}
@@ -1375,7 +1375,7 @@ func (p *parser) parseNamedFunctionRef() (expr, *Error) {
 	arity, perr := strconv.Atoi(a.text)
 	if perr != nil || arity > maxArity {
 		if name == (Name{NamespaceFn, "concat"}) {
-			// fn:concat ma każdą liczbę argumentów; ta przekracza limit implementacji
+			// fn:concat has any number of arguments; this one exceeds the implementation limit
 			return nil, p.fail(a.pos, "FOAR0002", "fn:concat with that many arguments is beyond the limit of "+strconv.Itoa(maxArity))
 		}
 		return nil, p.fail(a.pos, "XPST0017", "there is no function "+t.local+" with that many arguments")
@@ -1479,7 +1479,7 @@ func (p *parser) parseInlineFunction() (expr, *Error) {
 	return f, nil
 }
 
-// Typy sekwencji.
+// Sequence types.
 
 func (p *parser) parseSeqType() (*seqType, *Error) {
 	if p.tok().isWord("empty-sequence") && p.peek(1).is("(") {
@@ -1609,7 +1609,7 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 	return &seqType{kind: ikAtomic, atomic: typ}, nil
 }
 
-// static daje kontekst statyczny potrzebny funkcjom w czasie obliczania.
+// static gives the static context needed by functions at evaluation time.
 func (p *parser) static() *staticCtx {
 	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats, host: p.host}
 }
@@ -1621,7 +1621,7 @@ func constructorType(local string) bool {
 		(typ.atomic() || typ >= TypeNMTOKENS && typ <= TypeENTITIES || typ == typeNumeric || typ == typeError)
 }
 
-// staticCtx to część kontekstu statycznego widoczna w czasie obliczania.
+// staticCtx is the part of the static context visible at evaluation time.
 type staticCtx struct {
 	ns      nsLookup
 	baseURI string

@@ -4,14 +4,14 @@ import (
 	"strconv"
 )
 
-// builtin to funkcja biblioteki o ustalonej liczbie argumentów.
+// builtin is a library function with a fixed number of arguments.
 type builtin struct {
 	name   Name
 	params []seqType
 	ret    seqType
-	// impl dostaje argumenty już przekształcone do typów parametrów
+	// impl gets the arguments already converted to the parameter types
 	impl func(c *evalCtx, s *staticCtx, args []Sequence) (Sequence, error)
-	// focus: funkcja zależy od fokusu (element kontekstu, pozycja, rozmiar); odwołanie do niej zapamiętuje fokus
+	// focus: the function depends on the focus (context item, position, size); a reference to it remembers the focus
 	focus bool
 	// host: a function of the caller (CompileOptions.Functions, ADR 0013)
 	host bool
@@ -24,7 +24,7 @@ type funcKey struct {
 
 var builtins = map[funcKey]*builtin{}
 
-// findBuiltin szuka funkcji biblioteki; fn:concat ma dowolną liczbę argumentów od dwóch w górę.
+// findBuiltin looks up a library function; fn:concat has any number of arguments from two up.
 func findBuiltin(name Name, arity int) *builtin {
 	if f, ok := builtins[funcKey{name, arity}]; ok {
 		return f
@@ -39,7 +39,7 @@ func findBuiltin(name Name, arity int) *builtin {
 	return nil
 }
 
-// convert stosuje reguły przekształcania argumentu funkcji do typu oczekiwanego (XPath 3.1, 3.1.5.2).
+// convert applies the rules for converting a function argument to the expected type (XPath 3.1, 3.1.5.2).
 func convert(c *evalCtx, v Sequence, t *seqType, what func() string) (Sequence, error) {
 	if t.kind == ikItem && t.occ == '*' {
 		return v, nil
@@ -50,7 +50,7 @@ func convert(c *evalCtx, v Sequence, t *seqType, what func() string) (Sequence, 
 			return nil, xe
 		}
 		v = a
-		var out Sequence // kopia dopiero przy pierwszej zmianie
+		var out Sequence // copy only at the first change
 		for i, it := range v {
 			x := it.(Atomic)
 			changed := false
@@ -88,7 +88,7 @@ func convert(c *evalCtx, v Sequence, t *seqType, what func() string) (Sequence, 
 			v = out
 		}
 	} else if t.kind == ikFunction && !t.any {
-		// koercja funkcji: funkcja o tej samej liczbie argumentów dostaje sygnaturę oczekiwaną
+		// function coercion: a function with the same number of arguments gets the expected signature
 		var out Sequence
 		for i, it := range v {
 			if t.matchesItem(it) {
@@ -116,7 +116,7 @@ func convert(c *evalCtx, v Sequence, t *seqType, what func() string) (Sequence, 
 	return v, nil
 }
 
-// coerceFunction opakowuje funkcję (także mapę i tablicę) w funkcję o sygnaturze t.
+// coerceFunction wraps a function (also a map and an array) in a function with signature t.
 func coerceFunction(it Item, t *seqType) (*Function, bool) {
 	arity := -1
 	switch f := it.(type) {
@@ -142,10 +142,10 @@ func coerceFunction(it Item, t *seqType) (*Function, bool) {
 	}, true
 }
 
-// callSteps: tyle kroków kosztuje wywołanie elementu będącego funkcją (pomiar: ADR 0008).
+// callSteps: the number of steps a call of an item that is a function costs (measurement: ADR 0008).
 const callSteps = 4
 
-// callItem wywołuje funkcję, mapę albo tablicę z gotowymi argumentami (XPath 3.1, 3.2.2).
+// callItem calls a function, map or array with ready arguments (XPath 3.1, 3.2.2).
 func callItem(c *evalCtx, f Item, args []Sequence) (Sequence, error) {
 	switch fn := f.(type) {
 	case *Function:
@@ -172,7 +172,7 @@ func callItem(c *evalCtx, f Item, args []Sequence) (Sequence, error) {
 		if d.callDepth >= d.maxCallDepth {
 			return nil, ownErr(CodeLimitCallDepth, "function calls are nested deeper than "+strconv.Itoa(d.maxCallDepth))
 		}
-		// wywołanie funkcji (ramka, konwersja argumentów i wyniku) kosztuje więcej niż zwykły krok
+		// a function call (frame, conversion of arguments and result) costs more than a plain step
 		if err := c.step(callSteps); err != nil {
 			return nil, err
 		}
@@ -231,7 +231,7 @@ func arrayMember(a *Array, k Atomic) (Sequence, error) {
 	return a.members[k.i-1], nil
 }
 
-// evalArgs oblicza argumenty wywołania.
+// evalArgs evaluates the arguments of a call.
 func evalArgs(c *evalCtx, args []expr) ([]Sequence, error) {
 	out := make([]Sequence, len(args))
 	for i, a := range args {
@@ -244,7 +244,7 @@ func evalArgs(c *evalCtx, args []expr) ([]Sequence, error) {
 	return out, nil
 }
 
-// callExpr: wywołanie funkcji biblioteki znanej przy kompilacji.
+// callExpr: a call of a library function known at compile time.
 type callExpr struct {
 	f      *builtin
 	args   []expr
@@ -285,7 +285,7 @@ func callBuiltin(c *evalCtx, f *builtin, s *staticCtx, args []Sequence) (Sequenc
 	return out, c.chargeText(out)
 }
 
-// funcRefExpr: odwołanie do funkcji biblioteki po nazwie (name#arity).
+// funcRefExpr: a reference to a library function by name (name#arity).
 type funcRefExpr struct {
 	f      *builtin
 	static *staticCtx
@@ -295,8 +295,8 @@ func (e *funcRefExpr) eval(c *evalCtx) (Sequence, error) {
 	return Sequence{builtinItem(c, e.f, e.static)}, nil
 }
 
-// builtinItem robi element funkcyjny z funkcji biblioteki; funkcja zależna od fokusu zapamiętuje fokus
-// z chwili utworzenia (XPath 3.1, 3.1.6).
+// builtinItem makes a function item from a library function; a function dependent on the focus remembers the focus
+// from the moment of creation (XPath 3.1, 3.1.6).
 func builtinItem(c *evalCtx, f *builtin, s *staticCtx) *Function {
 	fn := &Function{name: f.name, params: f.params, ret: f.ret}
 	if f.focus {
@@ -321,7 +321,7 @@ func builtinItem(c *evalCtx, f *builtin, s *staticCtx) *Function {
 	return fn
 }
 
-// dynCallExpr: wywołanie dynamiczne F(args); argument nil to miejsce na argument (częściowe zastosowanie).
+// dynCallExpr: a dynamic call F(args); a nil argument is an argument placeholder (partial application).
 type dynCallExpr struct {
 	fn   expr
 	args []expr
@@ -347,7 +347,7 @@ func (e *dynCallExpr) eval(c *evalCtx) (Sequence, error) {
 	return callItem(c, f[0], args)
 }
 
-// partialExpr: częściowe zastosowanie funkcji (XPath 3.1, 3.2.2.1 i 3.1.5.1).
+// partialExpr: partial application of a function (XPath 3.1, 3.2.2.1 and 3.1.5.1).
 type partialExpr struct {
 	fn   expr
 	args []expr
@@ -409,7 +409,7 @@ func (e *partialExpr) eval(c *evalCtx) (Sequence, error) {
 	}}, nil
 }
 
-// inlineExpr: funkcja inline (XPath 3.1, 3.1.7).
+// inlineExpr: an inline function (XPath 3.1, 3.1.7).
 type inlineExpr struct {
 	params   []seqType
 	ret      seqType
@@ -419,7 +419,7 @@ type inlineExpr struct {
 }
 
 func (e *inlineExpr) eval(c *evalCtx) (Sequence, error) {
-	// domknięcie: wartości zmiennych z zakresu zewnętrznego z chwili utworzenia funkcji
+	// closure: the values of variables from the outer scope at the moment the function is created
 	closed := make([]Sequence, len(e.captures))
 	for i, cp := range e.captures {
 		closed[i] = c.vars[cp.outer]
@@ -433,7 +433,7 @@ func (e *inlineExpr) eval(c *evalCtx) (Sequence, error) {
 			for i, cp := range e.captures {
 				frame[cp.inner] = closed[i]
 			}
-			// ciało funkcji nie ma fokusu
+			// the function body has no focus
 			fc := evalCtx{d: c.d, vars: frame}
 			v, err := e.body.eval(&fc)
 			if err != nil {
@@ -444,7 +444,7 @@ func (e *inlineExpr) eval(c *evalCtx) (Sequence, error) {
 	}}, nil
 }
 
-// mapConsExpr: konstruktor mapy.
+// mapConsExpr: a map constructor.
 type mapConsExpr struct{ keys, vals []expr }
 
 func (e *mapConsExpr) eval(c *evalCtx) (Sequence, error) {
@@ -471,7 +471,7 @@ func (e *mapConsExpr) eval(c *evalCtx) (Sequence, error) {
 	return Sequence{m}, nil
 }
 
-// arrayExpr: konstruktor tablicy; kwadratowy ma element na wyrażenie, klamrowy element na każdy element wyniku.
+// arrayExpr: an array constructor; the square one has a member per expression, the curly one per result item.
 type arrayExpr struct {
 	square  bool
 	members []expr
@@ -509,7 +509,7 @@ func (e *arrayExpr) eval(c *evalCtx) (Sequence, error) {
 	return Sequence{&Array{members}}, nil
 }
 
-// lookupExpr: wyszukiwanie w mapie albo tablicy (operator ?); base == nil to forma jednoargumentowa.
+// lookupExpr: lookup in a map or an array (the ? operator); base == nil is the unary form.
 type lookupExpr struct {
 	base    expr
 	key     Sequence

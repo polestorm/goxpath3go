@@ -71,7 +71,7 @@ func fuzzHost(tb testing.TB) ([]HostFunction, *Function) {
 		})
 }
 
-// fuzzLimits: małe limity, żeby jedno wejście nie zajmowało fuzzera na długo.
+// fuzzLimits: small limits, so that one input does not occupy the fuzzer for long.
 var fuzzLimits = EvalOptions{MaxSteps: 200_000, MaxSequence: 20_000, MaxStringLength: 1 << 16, MaxCallDepth: 64}
 
 func mustBeError(t *testing.T, what string, err error) {
@@ -82,7 +82,7 @@ func mustBeError(t *testing.T, what string, err error) {
 	}
 }
 
-// FuzzCompile: kompilacja dowolnego tekstu kończy się wyrażeniem albo *Error, bez paniki i bez zawieszenia.
+// FuzzCompile: compiling any text ends with an expression or an *Error, without a panic and without hanging.
 // REQ: SAFE-007
 func FuzzCompile(f *testing.F) {
 	for _, s := range fuzzSeeds {
@@ -95,7 +95,7 @@ func FuzzCompile(f *testing.F) {
 		if err == nil && e.String() != src {
 			t.Fatalf("String() = %q, want %q", e.String(), src)
 		}
-		// tryb XPath 2.0 i podzbiór alternatyw typu: to, co przyjmują, przyjmuje też język szerszy
+		// XPath 2.0 mode and the type alternative subset: what they accept the wider language accepts too
 		_, err20 := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, Language: LanguageXPath20})
 		mustBeError(t, "Compile as XPath 2.0", err20)
 		_, errAlt := Compile(src, CompileOptions{Namespaces: ns, Variables: []Name{v}, Language: LanguageXSDTypeAlternative})
@@ -106,8 +106,8 @@ func FuzzCompile(f *testing.F) {
 	})
 }
 
-// FuzzEvaluate: obliczenie dowolnego wyrażenia na przykładowym dokumencie kończy się wynikiem albo *Error
-// w granicach limitów; wynik zawiera tylko poprawne elementy i jest taki sam przy powtórzeniu.
+// FuzzEvaluate: evaluating any expression on a sample document ends with a result or an *Error
+// within the limits; the result holds only valid items and is the same when repeated.
 // REQ: SAFE-007
 func FuzzEvaluate(f *testing.F) {
 	for _, s := range fuzzSeeds {
@@ -122,7 +122,7 @@ func FuzzEvaluate(f *testing.F) {
 	hostNs := Namespaces{"p": "urn:p", "h": hostNS}
 	opts := fuzzLimits
 	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}, g: {gf}}
-	// stała chwila: wynik ma być powtarzalny także dla current-dateTime()
+	// a fixed instant: the result must be repeatable also for current-dateTime()
 	opts.Now = time.Date(2026, 12, 14, 10, 30, 15, 250_000_000, time.FixedZone("", 3600))
 	f.Fuzz(func(t *testing.T, src string) {
 		e, err := Compile(src, CompileOptions{Namespaces: hostNs, Variables: []Name{v, g}, BaseURI: "http://example.org/", Functions: host})
@@ -154,8 +154,8 @@ func FuzzEvaluate(f *testing.F) {
 	})
 }
 
-// FuzzParseDocument: budowa modelu z dowolnych bajtów kończy się dokumentem albo *Error; dokument da się
-// przejść wszystkimi osiami.
+// FuzzParseDocument: building the model from any bytes ends with a document or an *Error; the document can be
+// walked along all axes.
 // REQ: SAFE-007
 func FuzzParseDocument(f *testing.F) {
 	f.Add([]byte(sampleXML))
@@ -176,8 +176,8 @@ func FuzzParseDocument(f *testing.F) {
 	})
 }
 
-// FuzzJSON: czytanie dowolnego tekstu jako JSON kończy się wartością albo *Error; wartość zapisana z powrotem
-// (serialize z metodą json, xml-to-json po json-to-xml) czyta się jako ta sama wartość.
+// FuzzJSON: reading any text as JSON ends with a value or an *Error; the value written back
+// (serialize with the json method, xml-to-json after json-to-xml) reads as the same value.
 // REQ: SAFE-007 SAFE-009
 func FuzzJSON(f *testing.F) {
 	for _, s := range []string{`{"a":[1,2.5e3,"x\n",null,true,false],"b":{}}`, `[[],[[]],""]`, `"` + "\\" + `ud834` + "\\" + `udd1e` + "\\" + `udead\\\/"`, `{"a":1,"a":2}`, `-0.0e-0`, `1e400`, ` [1 , 2] `, `{"k`, `[1,]`, "\"\x01\""} {
@@ -205,7 +205,7 @@ func FuzzJSON(f *testing.F) {
 		_, terr := tree.Evaluate(ctx, nil, opts)
 		mustBeError(t, "json-to-xml", terr)
 		if strings.HasPrefix(code(err), "xpath3-") || strings.HasPrefix(code(terr), "xpath3-") {
-			// limit albo anulowanie: obie funkcje mają własne limity zagnieżdżenia
+			// a limit or a cancellation: both functions have their own nesting limits
 			return
 		}
 		if (code(err) == "FOJS0001") != (code(terr) == "FOJS0001") {

@@ -31,8 +31,8 @@ type Name struct {
 	Local string
 }
 
-// qname to wartość xs:QName albo xs:NOTATION: nazwa rozszerzona z prefiksem, który nie bierze udziału
-// w porównaniu.
+// qname is a value of xs:QName or xs:NOTATION: an expanded name with a prefix that takes no part
+// in comparison.
 type qname struct {
 	space, local, prefix string
 }
@@ -42,17 +42,17 @@ type qname struct {
 // never change.
 type Atomic struct {
 	typ Type
-	// s: napisy, xs:untypedAtomic, xs:anyURI; surowe bajty typów binarnych
+	// s: strings, xs:untypedAtomic, xs:anyURI; the raw bytes of binary types
 	s string
-	// f: xs:double i xs:float (float trzymany jako float64 o wartości float32)
+	// f: xs:double and xs:float (a float kept as a float64 with a float32 value)
 	f float64
-	// i: xs:boolean (0, 1); liczba całkowita albo współczynnik xs:decimal, gdy big == nil
+	// i: xs:boolean (0, 1); an integer or the coefficient of an xs:decimal when big == nil
 	i int64
-	// big: liczba całkowita albo współczynnik xs:decimal poza zakresem int64
+	// big: an integer or the coefficient of an xs:decimal outside the int64 range
 	big *big.Int
-	// scale: liczba cyfr po przecinku xs:decimal
+	// scale: the number of digits after the decimal point of an xs:decimal
 	scale int32
-	// x: *qname, wartości dat i czasów trwania
+	// x: *qname, date, time and duration values
 	x any
 }
 
@@ -101,7 +101,7 @@ func decimalValue(d dec) Atomic {
 	return Atomic{typ: TypeDecimal, big: d.c, scale: d.scale}
 }
 
-// dec zwraca wartość xs:decimal albo xs:integer jako liczbę dziesiętną.
+// dec returns an xs:decimal or xs:integer value as a decimal number.
 func (a Atomic) dec() dec {
 	if a.big != nil {
 		return dec{a.big, a.scale}
@@ -180,7 +180,7 @@ func (a Atomic) String() string {
 	return temporalString(a)
 }
 
-// formatDouble zapisuje xs:double (bits 64) albo xs:float (bits 32) według F&O 19.1.2.3.
+// formatDouble writes an xs:double (bits 64) or an xs:float (bits 32) according to F&O 19.1.2.3.
 func formatDouble(f float64, bits int) string {
 	switch {
 	case math.IsNaN(f):
@@ -214,12 +214,12 @@ func formatDouble(f float64, bits int) string {
 	return mant + "E" + sign + exp
 }
 
-// isXMLSpace: biały znak XML.
+// isXMLSpace: an XML white space character.
 func isXMLSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 
-// collapse usuwa białe znaki z brzegów i zwija wewnętrzne ciągi do jednej spacji (whiteSpace=collapse).
+// collapse removes white space from the edges and collapses inner runs into one space (whiteSpace=collapse).
 func collapse(s string) string {
-	// szybka ścieżka: nic do zmiany
+	// fast path: nothing to change
 	clean := true
 	for i := 0; i < len(s); i++ {
 		if isXMLSpace(s[i]) && (s[i] != ' ' || i == 0 || i == len(s)-1 || s[i-1] == ' ') {
@@ -246,7 +246,7 @@ func collapse(s string) string {
 	return b.String()
 }
 
-// parseDouble czyta zapis leksykalny xs:double i xs:float (XSD 1.1: także "+INF").
+// parseDouble reads the lexical form of xs:double and xs:float (XSD 1.1: also "+INF").
 func parseDouble(s string, bits int) (float64, bool) {
 	switch s {
 	case "INF", "+INF":
@@ -342,7 +342,7 @@ var (
 	maxUint64 = new(big.Int).SetUint64(math.MaxUint64)
 )
 
-// integerInRange sprawdza zakres typu pochodnego od xs:integer.
+// integerInRange checks the range of a type derived from xs:integer.
 func integerInRange(a Atomic, t Type) bool {
 	if a.big != nil {
 		switch t {
@@ -397,7 +397,7 @@ func castNotAllowed(from, to Type) *Error {
 	return xerr("XPTY0004", "casting from "+from.String()+" to "+to.String()+" is not allowed")
 }
 
-// nsLookup rozwiązuje prefiks przy rzutowaniu napisu na xs:QName; nil, gdy nie ma kontekstu statycznego.
+// nsLookup resolves a prefix when a string is cast to xs:QName; nil when there is no static context.
 type nsLookup func(prefix string) (string, bool)
 
 // Cast casts the value to the type t (XPath 3.1, section 3.14.2; F&O 3.1, section 19). Casting a string to
@@ -410,7 +410,7 @@ func (a Atomic) Cast(t Type) (Atomic, error) {
 	return v, nil
 }
 
-// castAtomic rzutuje wartość atomową na typ atomowy t.
+// castAtomic casts an atomic value to the atomic type t.
 func castAtomic(a Atomic, t Type, ns nsLookup) (Atomic, *Error) {
 	if !t.atomic() || t == TypeAnyAtomic || t == TypeNOTATION {
 		return Atomic{}, xerr("XPST0080", "cannot cast to "+t.String())
@@ -419,7 +419,7 @@ func castAtomic(a Atomic, t Type, ns nsLookup) (Atomic, *Error) {
 		return a, nil
 	}
 	sp, tp := a.typ.primitive(), t.primitive()
-	// z napisu i xs:untypedAtomic: zapis leksykalny typu docelowego
+	// from a string and xs:untypedAtomic: the lexical form of the target type
 	if sp == TypeString || sp == TypeUntypedAtomic {
 		if tp == TypeString || tp == TypeUntypedAtomic {
 			return stringAs(a.s, t, a)
@@ -427,7 +427,7 @@ func castAtomic(a Atomic, t Type, ns nsLookup) (Atomic, *Error) {
 		return parseLexical(a.s, t, a, ns)
 	}
 	if a.typ.DerivesFrom(t) {
-		// w górę hierarchii: ta sama wartość z typem podstawowym
+		// up the hierarchy: the same value with the base type
 		a.typ = t
 		return a, nil
 	}
@@ -512,7 +512,7 @@ func castAtomic(a Atomic, t Type, ns nsLookup) (Atomic, *Error) {
 	return v, nil
 }
 
-// stringAs robi wartość typu napisowego t (xs:string i pochodne, xs:untypedAtomic) z tekstu s.
+// stringAs makes a value of the string type t (xs:string and derived types, xs:untypedAtomic) from the text s.
 func stringAs(s string, t Type, from Atomic) (Atomic, *Error) {
 	ok := true
 	switch t {
@@ -543,7 +543,7 @@ func stringAs(s string, t Type, from Atomic) (Atomic, *Error) {
 	return Atomic{typ: t, s: s}, nil
 }
 
-// parseLexical czyta zapis leksykalny typu t (innego niż napisowy) z tekstu s; from służy komunikatowi.
+// parseLexical reads the lexical form of type t (other than a string type) from the text s; from is for the message.
 func parseLexical(s string, t Type, from Atomic, ns nsLookup) (Atomic, *Error) {
 	s = collapse(s)
 	var v Atomic
@@ -640,7 +640,7 @@ func parseLexical(s string, t Type, from Atomic, ns nsLookup) (Atomic, *Error) {
 	return v, nil
 }
 
-// decodeBase64 czyta zapis xs:base64Binary: białe znaki między znakami są dozwolone, dopełnienie wymagane.
+// decodeBase64 reads the lexical form of xs:base64Binary: white space between characters allowed, padding required.
 func decodeBase64(s string) ([]byte, bool) {
 	if strings.ContainsRune(s, ' ') {
 		s = strings.ReplaceAll(s, " ", "")
@@ -650,7 +650,7 @@ func decodeBase64(s string) ([]byte, bool) {
 	}
 	b, err := base64.StdEncoding.Strict().DecodeString(s)
 	if err != nil {
-		// Strict odrzuca niezerowe bity dopełnienia, których XSD też nie dopuszcza
+		// Strict rejects non-zero padding bits, which XSD does not allow either
 		return nil, false
 	}
 	return b, true

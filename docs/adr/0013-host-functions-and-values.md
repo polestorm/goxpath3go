@@ -3,7 +3,7 @@
 Status: **accepted** 2026-12-29 (drafted on the owner's instruction "tak" of 2026-12-29; accepted by their "Tak" to
 the question "Czy przyjmujesz ADR 0013 w tej postaci?", that is with the names from points 1–6 and with the error
 `CodeUsage` for limits given next to a budget; code 2026-12-29). Question 3 (release together with stage 9 or
-separately) stays open. Extends ADR 0002 (section "Czego jeszcze nie ma w API", what the API does not have yet). The change only adds API: nothing from
+separately) stays open. Extends ADR 0002 (section "What is not in the API yet"). The change only adds API: nothing from
 v0.2.0 changes meaning, so goxsdgo will not notice it. Translated from Polish on 2026-12-29 (owner's rule of that
 day: all text in go*go repositories in English); the content did not change.
 

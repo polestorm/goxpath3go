@@ -9,9 +9,9 @@ import (
 
 // fn:format-dateTime, fn:format-date, fn:format-time (F&O 3.1, 9.8).
 //
-// Wybory zostawione implementacji: języki angielski i polski (inny dostaje angielski z przedrostkiem „[Language: en]”),
-// kalendarze AD (domyślny) i ISO (inny dostaje AD z przedrostkiem „[Calendar: AD]”), miejsce jest pomijane,
-// nazwy stref tylko dla kilku przesunięć, reszta jako +01:01.
+// Choices left to the implementation: the languages English and Polish (another gets English with the prefix "[Language: en]"),
+// the calendars AD (default) and ISO (another gets AD with the prefix "[Calendar: AD]"), the place is ignored,
+// zone names only for a few offsets, the rest as +01:01.
 
 func dateFormatErr(msg string) *Error { return xerr("FOFD1340", msg) }
 
@@ -19,22 +19,22 @@ var (
 	monthNames = []string{"January", "February", "March", "April", "May", "June", "July", "August", "September",
 		"October", "November", "December"}
 	dayNames = []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
-	// calendarNames: oznaczenia kalendarzy z F&O 9.8.4.8
+	// calendarNames: the calendar designators from F&O 9.8.4.8
 	calendarNames = map[string]bool{"AD": true, "AH": true, "AME": true, "AM": true, "AP": true, "AS": true,
 		"BE": true, "CB": true, "CE": true, "CL": true, "CS": true, "EE": true, "FE": true, "ISO": true, "JE": true,
 		"KE": true, "KY": true, "ME": true, "MS": true, "NS": true, "OS": true, "RS": true, "SE": true, "SH": true,
 		"SS": true, "TE": true, "VE": true, "VS": true}
-	// zoneNames: nazwy stref dla [ZN], gdy nie ma miejsca (przesunięcie w minutach)
+	// zoneNames: zone names for [ZN] when there is no place (offset in minutes)
 	zoneNames = map[int16]string{-600: "HST", -540: "AKST", -480: "PST", -420: "MST", -360: "CST", -300: "EST",
 		0: "GMT", 60: "CET", 120: "EET", 330: "IST"}
 )
 
-// marker to jeden znacznik zmiennej obrazu, [Y0001] albo [MNn,3-3].
+// marker is one variable marker of a picture, [Y0001] or [MNn,3-3].
 type marker struct {
 	spec   byte
 	first  string
 	second byte
-	// minW, maxW: szerokość; 0 znaczy brak (albo *)
+	// minW, maxW: the width; 0 means none (or *)
 	minW, maxW int
 	hasWidth   bool
 }
@@ -85,22 +85,22 @@ func parseMarker(body string) (marker, *Error) {
 	return m, nil
 }
 
-// dateFormatter trzyma to, co wspólne dla jednego wywołania funkcji.
+// dateFormatter holds what is common to one call of the function.
 type dateFormatter struct {
 	typ Type
 	d   *dateTime
 	iso bool
-	// lang: "pl" albo angielski
+	// lang: "pl" or English
 	lang string
-	// withDay: obraz ma składnik D, więc polska nazwa miesiąca stoi w dopełniaczu (14 grudnia)
+	// withDay: the picture has a D component, so the Polish month name is in the genitive (14 grudnia)
 	withDay bool
 }
 
-func (f *dateFormatter) weekday() int { // 1 = poniedziałek
+func (f *dateFormatter) weekday() int { // 1 = Monday
 	return int(floorDiv(daysFromCivil(f.d.year, f.d.month, f.d.day)+3, 7)*-7 + daysFromCivil(f.d.year, f.d.month, f.d.day) + 3 + 1)
 }
 
-// thursday: dzień (liczba dni od epoki) czwartku tygodnia, w którym leży data.
+// thursday: the day (number of days from the epoch) of the Thursday of the week in which the date lies.
 func (f *dateFormatter) thursday() int64 {
 	return daysFromCivil(f.d.year, f.d.month, f.d.day) - int64(f.weekday()) + 4
 }
@@ -201,7 +201,7 @@ func (f *dateFormatter) component(m marker) (string, *Error) {
 			names, short = polishDays, polishDaysShort
 		}
 	case 'W':
-		// tydzień ISO: numer czwartku tego tygodnia w jego roku
+		// ISO week: the number of the Thursday of this week in its year
 		th := f.thursday()
 		y, _, _ := civilFromDays(th)
 		value = (th-daysFromCivil(y, 1, 1))/7 + 1
@@ -297,10 +297,10 @@ func (f *dateFormatter) component(m marker) (string, *Error) {
 	return out, nil
 }
 
-// named zapisuje nazwę według modyfikatora n, N albo Nn (domyślnie n) i dopasowuje ją do szerokości.
+// named writes a name according to the modifier n, N or Nn (default n) and fits it to the width.
 func named(name string, m marker) string {
 	if m.maxW != 0 {
-		// skrót: trzy pierwsze litery (Mon, Jan), a przy mniejszej szerokości tyle, ile się mieści
+		// abbreviation: the first three letters (Mon, Jan), and with a smaller width as many as fit
 		if r := []rune(name); len(r) > m.maxW {
 			name = string(r[:min(m.maxW, 3)])
 		}
@@ -316,13 +316,13 @@ func named(name string, m marker) string {
 	return padRight(name, m.minW)
 }
 
-// fraction: ułamek sekundy (9.8.4.5), liczony wprost od lewej zamiast przez odwrócenie wzorca.
+// fraction: the fraction of a second (9.8.4.5), computed directly from the left instead of by reversing the picture.
 func (f *dateFormatter) fraction(m marker) (string, *Error) {
 	first := m.first
 	if first == "" || !hasDigit(first) {
 		first = "1"
 	}
-	// wzorzec od lewej: cyfry obowiązkowe, potem #; separatory po określonej liczbie cyfr
+	// the picture from the left: mandatory digits, then #; separators after a given number of digits
 	zero := rune(-1)
 	mandatory, optional := 0, 0
 	seps := map[int]rune{}
@@ -390,7 +390,7 @@ func (f *dateFormatter) fraction(m marker) (string, *Error) {
 	return b.String(), nil
 }
 
-// timezone: składniki Z i z (9.8.4.6).
+// timezone: the components Z and z (9.8.4.6).
 func (f *dateFormatter) timezone(m marker) (string, *Error) {
 	d := f.d
 	first := m.first
@@ -401,7 +401,7 @@ func (f *dateFormatter) timezone(m marker) (string, *Error) {
 		return "", nil
 	}
 	numeric := func(pattern string) (string, *Error) {
-		// rozkład wzorca: cyfry godzin, separator, cyfry minut
+		// breakdown of the picture: hour digits, separator, minute digits
 		var zero rune = -1
 		var sep rune = -1
 		hourDigits, minuteDigits := 0, 0
@@ -467,7 +467,7 @@ func (f *dateFormatter) timezone(m marker) (string, *Error) {
 		case tz == 0:
 			out = "Z"
 		case tz > 0:
-			// A…M bez J
+			// A…M without J
 			letter := 'A' + rune(tz/60-1)
 			if letter >= 'J' {
 				letter++
@@ -498,7 +498,7 @@ func (f *dateFormatter) timezone(m marker) (string, *Error) {
 	return padRight(out, m.minW), nil
 }
 
-// calendarArg sprawdza argument $calendar; iso, gdy kalendarz ISO; fallback, gdy kalendarza nie obsługujemy.
+// calendarArg checks the $calendar argument; iso when the calendar is ISO; fallback when we do not support the calendar.
 func calendarArg(s *staticCtx, name string) (iso, fallback bool, err *Error) {
 	space, local := "", name
 	switch {

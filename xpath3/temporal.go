@@ -8,11 +8,11 @@ import (
 	"time"
 )
 
-// Daty, czasy i czasy trwania (XML Schema 1.1 część 2, 3.3.6–3.3.14; F&O 3.1, rozdz. 8 i 9).
+// Dates, times and durations (XML Schema 1.1 part 2, 3.3.6–3.3.14; F&O 3.1, chapters 8 and 9).
 //
-// Chwile i czasy trwania liczymy w mikrosekundach w int64: zakres ok. ±292 000 lat, dokładność sześciu cyfr
-// ułamka sekundy (rekomendacja wymaga co najmniej trzech). Dalsze cyfry zapisu są obcinane. Rok poza
-// zakresem ±maxYear daje FODT0001, czas trwania poza zakresem FODT0002.
+// We count instants and durations in microseconds in int64: a range of about ±292 000 years, a precision of six
+// digits of a second's fraction (the recommendation requires at least three). Further digits are truncated. A year
+// outside the range ±maxYear gives FODT0001, a duration outside the range FODT0002.
 
 const (
 	microsPerSecond = int64(1_000_000)
@@ -22,17 +22,17 @@ const (
 	maxYear         = 250_000
 )
 
-// duration to czas trwania: miesiące i mikrosekundy, o wspólnym znaku.
+// duration is a duration: months and microseconds, with a common sign.
 type duration struct {
 	months, micros int64
 }
 
-// dateTime to wartość każdego z ośmiu typów dat i czasów; typ wartości mówi, które pola się liczą.
+// dateTime is a value of any of the eight date and time types; the type of the value says which fields count.
 type dateTime struct {
 	year                             int64
 	month, day, hour, minute, second int8
 	micro                            int32
-	// tz: przesunięcie strefy w minutach; hasTZ, gdy zapis miał strefę
+	// tz: the time zone offset in minutes; hasTZ when the lexical form had a time zone
 	tz    int16
 	hasTZ bool
 }
@@ -73,7 +73,7 @@ func daysInMonth(y int64, m int8) int8 {
 	return 31
 }
 
-// daysFromCivil: liczba dni od 1970-01-01 w proleptycznym kalendarzu gregoriańskim (rok 0 to 1 p.n.e.).
+// daysFromCivil: the number of days since 1970-01-01 in the proleptic Gregorian calendar (year 0 is 1 BC).
 func daysFromCivil(y int64, m, d int8) int64 {
 	mm := int64(m)
 	if mm <= 2 {
@@ -105,7 +105,7 @@ func civilFromDays(z int64) (y int64, m, d int8) {
 	return y, m, d
 }
 
-// local: mikrosekundy od 1970-01-01T00:00:00 w czasie lokalnym wartości (bez strefy).
+// local: microseconds since 1970-01-01T00:00:00 in the local time of the value (without a time zone).
 func (d *dateTime) local() int64 {
 	return daysFromCivil(d.year, d.month, d.day)*microsPerDay + d.timeOfDay()
 }
@@ -114,7 +114,7 @@ func (d *dateTime) timeOfDay() int64 {
 	return int64(d.hour)*microsPerHour + int64(d.minute)*microsPerMinute + int64(d.second)*microsPerSecond + int64(d.micro)
 }
 
-// instant: chwila w UTC; wartość bez strefy dostaje strefę domyślną implicit (minuty).
+// instant: the instant in UTC; a value without a time zone gets the default time zone implicit (minutes).
 func (d *dateTime) instant(implicit int) int64 {
 	tz := int64(implicit)
 	if d.hasTZ {
@@ -123,7 +123,7 @@ func (d *dateTime) instant(implicit int) int64 {
 	return d.local() - tz*microsPerMinute
 }
 
-// fromLocal robi wartość z mikrosekund czasu lokalnego, zachowując strefę wzorca.
+// fromLocal makes a value from microseconds of local time, keeping the time zone of the template.
 func fromLocal(us int64, like *dateTime) (dateTime, *Error) {
 	days := floorDiv(us, microsPerDay)
 	rest := us - days*microsPerDay
@@ -139,7 +139,7 @@ func fromLocal(us int64, like *dateTime) (dateTime, *Error) {
 	return out, nil
 }
 
-// Zapis leksykalny.
+// Lexical form.
 
 type scanner struct {
 	s string
@@ -156,13 +156,13 @@ func (p *scanner) eat(c byte) bool {
 	return false
 }
 
-// digits czyta dokładnie n cyfr (n > 0) albo dowolną dodatnią liczbę cyfr (n == 0).
+// digits reads exactly n digits (n > 0) or any positive number of digits (n == 0).
 func (p *scanner) digits(n int) (int64, int, bool) {
 	start := p.i
 	var v int64
 	for p.i < len(p.s) && p.s[p.i] >= '0' && p.s[p.i] <= '9' && (n == 0 || p.i-start < n) {
 		if v > (math.MaxInt64-9)/10 {
-			// za długa liczba: reszta cyfr jest czytana, a wartość zostaje nasycona
+			// a number too long: the rest of the digits is read, and the value stays saturated
 			v = math.MaxInt64 / 10
 		} else {
 			v = v*10 + int64(p.s[p.i]-'0')
@@ -173,7 +173,7 @@ func (p *scanner) digits(n int) (int64, int, bool) {
 	return v, count, count > 0 && (n == 0 || count == n)
 }
 
-// fraction czyta ".cyfry" i zwraca mikrosekundy; dalsze cyfry obcina.
+// fraction reads ".digits" and returns microseconds; it truncates further digits.
 func (p *scanner) fraction() (int32, bool) {
 	if !p.eat('.') {
 		return 0, true
@@ -224,7 +224,7 @@ func (p *scanner) timezone(d *dateTime) bool {
 	return p.eof()
 }
 
-// year czyta rok: co najmniej cztery cyfry, bez zer wiodących ponad cztery, opcjonalny minus.
+// year reads a year: at least four digits, no leading zeros beyond four, an optional minus.
 func (p *scanner) year(d *dateTime) (ok, overflow bool) {
 	neg := p.eat('-')
 	start := p.i
@@ -254,7 +254,7 @@ func (p *scanner) day(d *dateTime) bool {
 	return ok && v >= 1 && v <= 31
 }
 
-// clock czyta hh:mm:ss(.s+)?; endOfDay, gdy zapis to 24:00:00.
+// clock reads hh:mm:ss(.s+)?; endOfDay when the lexical form is 24:00:00.
 func (p *scanner) clock(d *dateTime) (ok, endOfDay bool) {
 	h, _, ok1 := p.digits(2)
 	if !ok1 || !p.eat(':') {
@@ -276,7 +276,7 @@ func (p *scanner) clock(d *dateTime) (ok, endOfDay bool) {
 	return h <= 23, false
 }
 
-// parseDateTime czyta zapis typu t (jeden z ośmiu typów pierwotnych dat i czasów).
+// parseDateTime reads the lexical form of type t (one of the eight primitive date and time types).
 func parseDateTime(s string, t Type) (dateTime, bool, *Error) {
 	d := dateTime{year: 1972, month: 12, day: 31}
 	p := &scanner{s: s}
@@ -302,10 +302,10 @@ func parseDateTime(s string, t Type) (dateTime, bool, *Error) {
 		}
 	case TypeTime:
 		ok, endOfDay = p.clock(&d)
-		endOfDay = false // 24:00:00 to 00:00:00
+		endOfDay = false // 24:00:00 is 00:00:00
 	case TypeGMonthDay:
 		ok = p.eat('-') && p.eat('-') && p.month(&d) && p.eat('-') && p.day(&d)
-		// rok przestępny, żeby 29 lutego było poprawne
+		// a leap year, so that 29 February is valid
 	case TypeGDay:
 		ok = p.eat('-') && p.eat('-') && p.eat('-') && p.day(&d)
 		d.month = 12
@@ -334,7 +334,7 @@ func parseDateTime(s string, t Type) (dateTime, bool, *Error) {
 	return d, true, nil
 }
 
-// parseDuration czyta zapis xs:duration; t zawęża go do xs:yearMonthDuration albo xs:dayTimeDuration.
+// parseDuration reads the lexical form of xs:duration; t narrows it to xs:yearMonthDuration or xs:dayTimeDuration.
 func parseDuration(s string, t Type) (duration, bool, *Error) {
 	bad := func() (duration, bool, *Error) { return duration{}, false, nil }
 	p := &scanner{s: s}
@@ -351,7 +351,7 @@ func parseDuration(s string, t Type) (duration, bool, *Error) {
 		}
 		*acc += v * unit
 	}
-	// oznaczenia muszą iść w kolejności Y, M, D, a po T: H, M, S; każde najwyżej raz
+	// the designators must come in the order Y, M, D, and after T: H, M, S; each at most once
 	const dateUnits, timeUnits = "YMD", "HMS"
 	units, next := dateUnits, 0
 	any, hasYM, hasDT := false, false, false
@@ -447,7 +447,7 @@ func parseTemporal(s string, t Type, from Atomic) (Atomic, *Error) {
 	return dateTimeValue(t, d), nil
 }
 
-// Zapis kanoniczny (F&O 19.1.2; strefa zostaje taka, jak w wartości).
+// Canonical form (F&O 19.1.2; the time zone stays as it is in the value).
 
 func writeInt(b *strings.Builder, v int64, width int) {
 	s := strconv.FormatInt(v, 10)
@@ -503,7 +503,7 @@ func (d *duration) format(t Type) string {
 	var b strings.Builder
 	if months < 0 || micros < 0 {
 		b.WriteByte('-')
-		// najmniejsza wartość int64 nie ma przeciwnej; uint64 ją mieści
+		// the smallest int64 value has no negation; uint64 holds it
 	}
 	um, uu := abs64(months), abs64(micros)
 	b.WriteByte('P')
@@ -586,7 +586,7 @@ func temporalString(a Atomic) string {
 	return b.String()
 }
 
-// temporalKey: klucz op:same-key. Wartości ze strefą porównuje chwila, wartości bez strefy są osobną grupą.
+// temporalKey: the op:same-key key. Values with a time zone compare by instant; those without one form a group.
 func temporalKey(k Atomic) string {
 	if k.typ.primitive() == TypeDuration {
 		d := k.duration()
@@ -599,7 +599,7 @@ func temporalKey(k Atomic) string {
 	return "l" + strconv.FormatInt(d.local(), 10)
 }
 
-// Rzutowanie między typami dat i czasów trwania (F&O 19.1.5 i 19.1.4).
+// Casting between date, time and duration types (F&O 19.1.5 and 19.1.4).
 func castTemporal(a Atomic, t Type) (Atomic, *Error) {
 	sp, tp := a.typ.primitive(), t.primitive()
 	if !isTemporal(sp) || !isTemporal(tp) {
@@ -622,7 +622,7 @@ func castTemporal(a Atomic, t Type) (Atomic, *Error) {
 	switch {
 	case sp == tp:
 	case sp == TypeDateTime && tp != TypeDateTime:
-		// xs:dateTime na każdy inny typ: zostają pola tego typu
+		// xs:dateTime to any other type: the fields of that type stay
 	case sp == TypeDate && tp != TypeTime:
 	default:
 		return Atomic{}, castNotAllowed(a.typ, t)
@@ -651,7 +651,7 @@ func castTemporal(a Atomic, t Type) (Atomic, *Error) {
 	return dateTimeValue(t, d), nil
 }
 
-// Porównania (F&O 8.2, 9.4).
+// Comparisons (F&O 8.2, 9.4).
 func compareTemporal(op int, a, b Atomic, tz int) (bool, *Error) {
 	pa, pb := a.typ.primitive(), b.typ.primitive()
 	if pa != pb {
@@ -694,7 +694,7 @@ func addChecked(a, b int64) (int64, bool) {
 	return c, (c > a) == (b > 0)
 }
 
-// scaleDuration mnoży wartość przez liczbę zmiennoprzecinkową i zaokrągla do liczby całkowitej.
+// scaleDuration multiplies a value by a floating-point number and rounds to an integer.
 func scaleDuration(v int64, f float64, halfUp bool) (int64, *Error) {
 	if math.IsNaN(f) {
 		return 0, xerr("FOCA0005", "a duration is multiplied or divided by NaN")
@@ -711,10 +711,10 @@ func scaleDuration(v int64, f float64, halfUp bool) (int64, *Error) {
 	return int64(r), nil
 }
 
-// microsDec: mikrosekundy jako xs:decimal sekund.
+// microsDec: microseconds as xs:decimal seconds.
 func microsDec(us int64) dec { return dec{big.NewInt(us), 6}.norm() }
 
-// temporalArithmetic: działania na datach i czasach trwania (F&O 8.4, 9.7).
+// temporalArithmetic: operations on dates, times and durations (F&O 8.4, 9.7).
 func temporalArithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 	undefined := func() (Atomic, *Error) {
 		return Atomic{}, xerr("XPTY0004", "arithmetic on "+a.typ.String()+" and "+b.typ.String()+" is not defined")
@@ -782,7 +782,7 @@ func temporalArithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 		if isYM(dur.typ) {
 			m, err := scaleDuration(d.months, f, true)
 			if op == '/' && err == nil {
-				// dzielenie liczymy wprost, żeby odwrotność nie zmieniła wyniku na granicy połówki
+				// we compute the division directly, so that a reciprocal does not change the result at a half boundary
 				if g := num.Float64(); !math.IsInf(g, 0) {
 					m = int64(math.Floor(float64(d.months)/g + 0.5))
 				}
@@ -817,7 +817,7 @@ func temporalArithmetic(op byte, a, b Atomic, tz int) (Atomic, *Error) {
 	return undefined()
 }
 
-// addDuration dodaje czas trwania do xs:dateTime, xs:date albo xs:time (F&O 9.7.5–9.7.13, XSD dodatek E).
+// addDuration adds a duration to xs:dateTime, xs:date or xs:time (F&O 9.7.5–9.7.13, XSD appendix E).
 func addDuration(v Atomic, dur *duration, yearMonth, negate bool) (Atomic, *Error) {
 	p := v.typ.primitive()
 	d := *v.dateTime()
@@ -853,7 +853,7 @@ func addDuration(v Atomic, dur *duration, yearMonth, negate bool) (Atomic, *Erro
 		d.micro = int32(us % microsPerSecond)
 		return dateTimeValue(typ, d), nil
 	case TypeDate:
-		// do daty dodaje się całe dni czasu trwania liczonego od północy
+		// to a date, the whole days of the duration counted from midnight are added
 		us, ok := addChecked(d.local(), micros)
 		if !ok {
 			return Atomic{}, dateOverflow()
@@ -875,7 +875,7 @@ func addDuration(v Atomic, dur *duration, yearMonth, negate bool) (Atomic, *Erro
 	return dateTimeValue(typ, out), nil
 }
 
-// fromTime robi xs:dateTime z chwili Go, ze strefą tej chwili (do minut).
+// fromTime makes an xs:dateTime from a Go time, with the time zone of that time (to minutes).
 func fromTime(t time.Time) dateTime {
 	_, offset := t.Zone()
 	y, m, d := t.Date()
@@ -886,7 +886,7 @@ func fromTime(t time.Time) dateTime {
 	}
 }
 
-// currentDateTime: chwila bieżąca jednego obliczenia, czytana raz.
+// currentDateTime: the current instant of one evaluation, read once.
 func (d *dynamic) currentDateTime() dateTime {
 	if d.now.IsZero() {
 		d.now = time.Now().UTC()

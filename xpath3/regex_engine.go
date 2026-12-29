@@ -2,29 +2,29 @@ package xpath3
 
 import "strconv"
 
-// Silnik wyrażeń regularnych jest wybierany przy kompilacji (ADR 0004, ADR 0006):
+// The regular expression engine is chosen at compile time (ADR 0004, ADR 0006):
 //
-//   - domyślnie (od ADR 0010) własny silnik github.com/polestorm/goregexgo (regex_goregexgo.go): z odwołaniami
-//     wstecznymi, a jego praca idzie na konto limitu kroków obliczenia;
-//   - ze znacznikiem budowania stdregexp regexp z Go za warstwą internal/xregex (regex_re2.go): bez odwołań
-//     wstecznych i bez limitu pracy dopasowania (FindAll bywa kwadratowe względem napisu, ADR 0010).
+//   - by default (since ADR 0010) our own engine github.com/polestorm/goregexgo (regex_goregexgo.go): with back-
+//     references, and its work is charged to the step limit of the evaluation;
+//   - with the build tag stdregexp, regexp from Go behind the internal/xregex layer (regex_re2.go): without
+//     back-references and without a limit on the work of matching (FindAll can be quadratic in the string, ADR 0010).
 //
-// Każdy wariant daje compileRegex i stałą regexEngine; binarka linkuje tylko wybrany.
+// Each variant provides compileRegex and the constant regexEngine; the binary links only the chosen one.
 
-// compiledRegex to skompilowane wyrażenie. Dopasowanie dostaje obliczenie, żeby odliczyć swoją pracę od jego
-// limitu kroków; może się nie udać (limit kroków obliczenia albo limit silnika), i błąd jest wtedy błędem tego
-// pakietu, nigdy odpowiedzią „nie pasuje”.
+// compiledRegex is a compiled expression. Matching gets the evaluation, to deduct its work from the
+// step limit of the evaluation; it can fail (the step limit of the evaluation or a limit of the engine), and the error is then an error of this
+// package, never the answer "does not match".
 type compiledRegex interface {
-	// MatchString mówi, czy jakiś fragment s pasuje do wyrażenia.
+	// MatchString says whether some substring of s matches the expression.
 	MatchString(c *evalCtx, s string) (bool, error)
-	// FindAll zwraca kolejne nienakładające się dopasowania w s: pary indeksów bajtów całego dopasowania
-	// i grup (−1, gdy grupa nie brała udziału).
+	// FindAll returns the successive non-overlapping matches in s: pairs of byte indexes of the whole match
+	// and of the groups (−1 when a group did not take part).
 	FindAll(c *evalCtx, s string) ([][]int, error)
-	// MatchesEmpty mówi, czy wyrażenie pasuje do napisu pustego (FORX0003).
+	// MatchesEmpty says whether the expression matches the empty string (FORX0003).
 	MatchesEmpty() (bool, error)
-	// Groups zwraca liczbę grup przechwytujących.
+	// Groups returns the number of capturing groups.
 	Groups() int
-	// Parent zwraca numer grupy, w której bezpośrednio leży grupa n (od 1); 0, gdy w żadnej.
+	// Parent returns the number of the group in which group n directly lies (from 1); 0 when in none.
 	Parent(n int) int
 }
 

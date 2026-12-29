@@ -5,13 +5,13 @@ import (
 	"unicode"
 )
 
-// rangeSet to zbiór znaków jako posortowane, rozłączne i niesąsiadujące przedziały kodów.
-// Klasy znaków XSD liczymy jawnie na zbiorach (odejmowanie klas, dopełnienia względem znaków XML),
-// a do RE2 trafia gotowa lista przedziałów.
+// rangeSet is a set of characters as sorted, disjoint and non-adjacent ranges of code points.
+// XSD character classes are computed explicitly on sets (class subtraction, complements relative to XML
+// characters), and RE2 receives a ready list of ranges.
 type rangeSet []struct{ lo, hi rune }
 
-// xmlChars to znaki XML 1.0: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF].
-// Dopełnienie klasy w XSD jest liczone względem tego zbioru (F.1, negatywna grupa znaków).
+// xmlChars are the XML 1.0 characters: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF].
+// The complement of a class in XSD is computed relative to this set (F.1, negative character group).
 var xmlChars = rangeSet{{0x9, 0xA}, {0xD, 0xD}, {0x20, 0xD7FF}, {0xE000, 0xFFFD}, {0x10000, 0x10FFFF}}
 
 func (s rangeSet) normalize() rangeSet {
@@ -57,7 +57,7 @@ func (s rangeSet) intersect(t rangeSet) rangeSet {
 	return out
 }
 
-// invert zwraca dopełnienie s w całej przestrzeni kodów [0, MaxRune].
+// invert returns the complement of s in the whole code point space [0, MaxRune].
 func (s rangeSet) invert() rangeSet {
 	var gaps rangeSet
 	next := rune(0)
@@ -73,10 +73,10 @@ func (s rangeSet) invert() rangeSet {
 	return gaps
 }
 
-// complement zwraca znaki XML spoza s.
+// complement returns the XML characters outside s.
 func (s rangeSet) complement() rangeSet { return s.invert().intersect(xmlChars) }
 
-// subtract zwraca znaki z s, których nie ma w t.
+// subtract returns the characters of s that are not in t.
 func (s rangeSet) subtract(t rangeSet) rangeSet { return s.intersect(t.invert()) }
 
 func (s rangeSet) contains(c rune) bool {
@@ -84,7 +84,7 @@ func (s rangeSet) contains(c rune) bool {
 	return i < len(s) && s[i].lo <= c
 }
 
-// fromTable zamienia tablicę Unicode z biblioteki standardowej na rangeSet.
+// fromTable converts a Unicode table from the standard library into a rangeSet.
 func fromTable(t *unicode.RangeTable) rangeSet {
 	var s rangeSet
 	for _, r := range t.R16 {

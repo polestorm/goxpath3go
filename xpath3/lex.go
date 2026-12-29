@@ -7,12 +7,12 @@ import (
 	"github.com/polestorm/goxmlgo/xmlchars"
 )
 
-// Rodzaje tokenów.
+// Kinds of tokens.
 type tokKind uint8
 
 const (
 	tEOF        tokKind = iota
-	tName               // NCName albo QName: prefix, local
+	tName               // NCName or QName: prefix, local
 	tURIName            // Q{uri}local: uri, local
 	tPrefixWild         // prefix:*
 	tLocalWild          // *:local
@@ -21,28 +21,28 @@ const (
 	tDecimal
 	tDouble
 	tString
-	tSym // znak albo operator: text
+	tSym // a character or an operator: text
 )
 
 type token struct {
 	kind   tokKind
 	pos    int
-	text   string // symbol, zapis liczby, wartość napisu
+	text   string // symbol, the form of a number, the value of a string
 	prefix string
 	local  string
 	uri    string
 }
 
-// is: token jest symbolem s.
+// is: the token is the symbol s.
 func (t *token) is(s string) bool { return t.kind == tSym && t.text == s }
 
-// isWord: token jest nazwą bez prefiksu równą s (słowo kluczowe w danym miejscu).
+// isWord: the token is a name without a prefix equal to s (a keyword in the given place).
 func (t *token) isWord(s string) bool { return t.kind == tName && t.prefix == "" && t.local == s }
 
 func isNCNameStart(r rune) bool { return r != ':' && xmlchars.IsNameStart5(r) }
 func isNCNameChar(r rune) bool  { return r != ':' && xmlchars.IsNameChar5(r) }
 
-// ncNameEnd zwraca koniec NCName zaczynającego się w s[i:] (i, gdy nie ma tam nazwy).
+// ncNameEnd returns the end of an NCName that starts at s[i:] (i when there is no name there).
 func ncNameEnd(s string, i int) int {
 	r, w := utf8.DecodeRuneInString(s[i:])
 	if w == 0 || !isNCNameStart(r) {
@@ -60,7 +60,7 @@ func ncNameEnd(s string, i int) int {
 var symbols3 = []string{}
 var symbols2 = []string{"//", "||", "!=", "<=", "<<", ">=", ">>", ":=", "::", "=>", ".."}
 
-// tokenize dzieli wyrażenie na tokeny (XPath 3.1, A.2).
+// tokenize splits an expression into tokens (XPath 3.1, A.2).
 func tokenize(src string) ([]token, *Error) {
 	var out []token
 	fail := func(pos int, msg string) ([]token, *Error) {
@@ -70,7 +70,7 @@ func tokenize(src string) ([]token, *Error) {
 	}
 	i := 0
 	for {
-		// białe znaki i komentarze
+		// whitespace and comments
 		for i < len(src) {
 			if isXMLSpace(src[i]) {
 				i++
@@ -130,7 +130,7 @@ func tokenize(src string) ([]token, *Error) {
 					i = j
 				}
 			}
-			// liczba musi być oddzielona od nazwy, która po niej następuje (A.2.2)
+			// a number must be separated from a name that follows it (A.2.2)
 			if r, _ := utf8.DecodeRuneInString(src[i:]); i < len(src) && (isNCNameStart(r) || r == '.') {
 				return fail(i, "a numeric literal must be separated from what follows it")
 			}

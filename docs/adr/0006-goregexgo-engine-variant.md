@@ -1,84 +1,84 @@
-# ADR 0006: goregexgo jako wariant silnika wyrażeń regularnych
+# ADR 0006: goregexgo as a regular expression engine variant
 
-**Zmieniona przez ADR 0010** (2026-12-17): goregexgo jest silnikiem domyślnym, `regexp` z Go wybiera znacznik
-`stdregexp`. Niżej stan z 2026-12-15.
+**Changed by ADR 0010** (2026-12-17): goregexgo is the default engine, Go's `regexp` is chosen by the
+`stdregexp` tag. Below is the state as of 2026-12-15.
 
-Status: **przyjęta** 2026-12-15 (propozycja z 2026-12-14): właściciel zgodził się, żeby goregexgo zostało
-w `go.mod`, choć odbiorcy (goxsdgo) zobaczą je na liście modułów. Kod wariantu jest za znacznikiem budowania
-i bez niego nie trafia do binarki (pkt 3). Silnikiem domyślnym zostaje `regexp` co najmniej do v0.1.0;
-zmiana domyślnego dopiero po kampanii fuzzingu goregexgo (decyzja właściciela z 2026-12-15 przekazana przez sesję
-XSLT, `open-questions.md` pkt 8). Wariant wymaga goregexgo z wywołaniami `*Steps`
-(od commitu `b884bdf` z 2026-12-14; ostatnio sprawdzony `a5f6397`). Od `1fd3de3` krok silnika nie mierzy już
-czasu (przejścia odczytane z tablicy kosztują tyle co wyliczone), więc limit jest ostrożniejszy, nigdy luźniejszy.
+Status: **accepted** 2026-12-15 (proposal of 2026-12-14): the owner agreed that goregexgo stays
+in `go.mod`, even though consumers (goxsdgo) will see it in the module list. The variant's code is behind a build tag
+and without it does not reach the binary (point 3). The default engine stays `regexp` at least until v0.1.0;
+the default changes only after a fuzzing campaign of goregexgo (decision of the owner of 2026-12-15 passed on by the
+XSLT session, `open-questions.md` point 8). The variant needs goregexgo with the `*Steps` calls
+(since commit `b884bdf` of 2026-12-14; last checked `a5f6397`). Since `1fd3de3` an engine step no longer measures
+time (transitions read from a table cost as much as computed ones), so the limit is more cautious, never looser.
 
-## Kontekst
+## Context
 
-Decyzja właściciela z 2026-12-14 (`open-questions.md` pkt 13): wyrażenia regularne ruszają na `regexp` z Go,
-własny silnik `goregexgo` rozwija się obok, „na razie jako opt-in, później jako opt-out”, a wybór zapada przy
-kompilacji. ADR 0004 opisuje wariant na `regexp`. Sesja goregexgo zgłosiła 2026-12-14 gotowość silnika
-(commit `c380d13`: odmiana XPath 3.1, odwołania wsteczne, zestaw `fn/matches.re.xml` przechodzi na samym
-silniku) i poprosiła o podłączenie.
+Decision of the owner of 2026-12-14 (`open-questions.md` point 13): regular expressions start on Go's `regexp`,
+the own engine `goregexgo` is developed alongside, "na razie jako opt-in, później jako opt-out" ("opt-in for now,
+opt-out later"), and the choice is made at compile time. ADR 0004 describes the `regexp` variant. The goregexgo
+session reported on 2026-12-14 that the engine was ready (commit `c380d13`: the XPath 3.1 flavour, back-references,
+the `fn/matches.re.xml` test set passes on the engine alone) and asked for it to be connected.
 
-## Decyzje
+## Decisions
 
-1. **Dwa warianty za jedną warstwą.** `xpath3/regex_engine.go` definiuje to, czego funkcje potrzebują od
-   silnika (`compiledRegex`: `MatchString`, `FindAll`, `MatchesEmpty`, `Groups`, `Parent`; dopasowanie może
-   zwrócić błąd). `regex_re2.go` (bez znacznika) to dotychczasowy `internal/xregex`; `regex_goregexgo.go`
-   (znacznik budowania `goregexgo`) to `github.com/polestorm/goregexgo/regex`. Binarka linkuje jeden.
-2. **Domyślny zostaje wariant na `regexp`**, dopóki goregexgo nie ma wydania i kampanii fuzzingu; zmiana
-   domyślnego (opt-out) to osobna decyzja.
-3. **Zależność.** goregexgo jest prywatne i bez tagu, więc `go.mod` go jeszcze nie wymienia: wariant buduje
-   się w przestrzeni roboczej Go (`go.work` z `.`, `tools/qt3run` i `../goregexgo`, poza gitem, wskazany przez
-   `GOWORK`). Skutek: budowa domyślna i CI nie zmieniają się, ale `go mod tidy` nie przejdzie, dopóki moduł nie
-   jest dostępny, a wariantu nie zbuduje nikt bez kopii goregexgo obok. **Do decyzji właściciela:** czy tak
-   zostaje do pierwszego tagu goregexgo (propozycja), czy `go.mod` dostaje od razu `require` z pseudowersją
-   (wtedy CI potrzebuje dostępu do prywatnego repozytorium). Po tagu: `require` w `go.mod` i `go.sum`
-   w katalogu głównym (odstępstwo od „jedyna zależność: goxmlgo”, zapowiedziane w pkt 13).
+1. **Two variants behind one layer.** `xpath3/regex_engine.go` defines what the functions need from the
+   engine (`compiledRegex`: `MatchString`, `FindAll`, `MatchesEmpty`, `Groups`, `Parent`; a match may
+   return an error). `regex_re2.go` (no tag) is the existing `internal/xregex`; `regex_goregexgo.go`
+   (build tag `goregexgo`) is `github.com/polestorm/goregexgo/regex`. A binary links one of them.
+2. **The `regexp` variant stays the default** until goregexgo has a release and a fuzzing campaign; changing the
+   default (opt-out) is a separate decision.
+3. **Dependency.** goregexgo is private and without a tag, so `go.mod` does not list it yet: the variant builds
+   in a Go workspace (`go.work` with `.`, `tools/qt3run` and `../goregexgo`, outside git, pointed to by
+   `GOWORK`). Consequence: the default build and CI do not change, but `go mod tidy` will not pass until the module
+   is available, and nobody can build the variant without a copy of goregexgo next to it. **For the owner to
+   decide:** whether it stays like this until the first goregexgo tag (proposal), or `go.mod` gets a `require` with a
+   pseudo-version right away (then CI needs access to the private repository). After the tag: `require` in `go.mod`
+   and `go.sum` in the root directory (a deviation from "the only dependency: goxmlgo", announced in point 13).
 
-   **Zmiana 2026-12-15.** goregexgo jest publiczne (jeszcze bez tagu), a zostawienie `go.mod` bez zmian okazało
-   się nie do utrzymania: `go mod vendor` (którego używa `fuzzboard submit`) i `go mod tidy` czytają pliki
-   wszystkich znaczników budowania i kończą się błędem „no required module provides package”, więc kampanii
-   fuzzingu nie dało się zlecić. `go.mod` ma odtąd `require github.com/polestorm/goregexgo` z pseudowersją
-   commitu `ea295c7` (kod biblioteki ten sam co w zmierzonym `a5f6397`), jest `go.sum`, test `TestModule`
-   i wymaganie API-003 dopuszczają obie zależności. Przestrzeń robocza `out/go.work` nie jest już potrzebna.
-   Tego samego dnia goregexgo wydało **v0.1.0** (podpisany tag na `0bf4257`, kod biblioteki z `a5f6397`)
-   i `go.mod` wymaga odtąd `v0.1.0`; QT3 w wariancie na tagu: 21 662 / 46 / 10 113, pięć zestawów wyrażeń
-   regularnych 1 343 / 0 / 24. Zrobione przez Claude'a bez osobnej decyzji właściciela
-   (pkt 16 pytań otwartych pytał o to samo); właściciel potwierdził wpis tego samego dnia.
-4. **Błędy wariantu goregexgo:**
-   - błąd składni, wyrażenie za duże albo za głęboko zagnieżdżone: `FORX0002`. Dwa ostatnie to limity silnika,
-     nie błędy gramatyki, ale QT3 (`cbcl-matches-004`, licznik ponad 2^31) oczekuje `FORX0002` albo wyniku;
-     wariant na `regexp` daje dla wyrażeń za dużych `xpath3-limit-regex`;
-   - odwołania wsteczne działają, więc `xpath3-regex-back-reference` nie występuje;
-   - silnik nie zna odpowiedzi w limicie pracy (`budget`): `xpath3-limit-steps`, gdy skończył się limit
-     obliczenia, inaczej `xpath3-limit-regex`; nigdy „nie pasuje”;
-   - defekt silnika (`internal`): nowy kod `xpath3-internal`.
-5. **Praca dopasowania idzie na konto limitu kroków obliczenia.** Silnik sam ogranicza pracę wyrażenia bez
-   odwołań tylko iloczynem długości napisu i 16 384 stanów; zmierzone 2026-12-14 na goregexgo `c380d13`:
-   `matches` z `(a?){500}a{500}b` na 100 000 znaków trwało 16,4 s w jednym wywołaniu (wariant na `regexp`:
-   0,9 s), a obliczenie nie umiało go przerwać. Po zgłoszeniu goregexgo dostało wywołania z budżetem kroków
-   (`MatchStringSteps`, `FindAllSteps`), które zwracają też wykonaną pracę. Wariant daje dopasowaniu to, co
-   zostało z `EvalOptions.MaxSteps` (1 krok obliczenia = 4 kroki silnika), i odlicza wykonane kroki: długie
-   dopasowanie kończy się `xpath3-limit-steps`, tak samo na każdej maszynie. Przy domyślnych 20 mln kroków
-   zmierzone najgorsze przypadki trwają 1,4–2,8 s (goregexgo `a5f6397`, Mac właściciela; na `a4728be` było
-   2,4–4,6 s); przelicznik można zmniejszyć, gdy to za dużo. Limit stanów silnika na jednej pozycji zostaje i daje `xpath3-limit-regex`.
-6. **Testy.** Wiersze zależne od silnika są w `regex_re2_test.go` i `regex_goregexgo_test.go`; reszta testów
-   jest wspólna. `known.tsv` opisuje wariant domyślny; wynik wariantu goregexgo zapisujemy osobno
-   w `docs/results/`.
+   **Change 2026-12-15.** goregexgo is public (still without a tag), and leaving `go.mod` unchanged turned out
+   to be untenable: `go mod vendor` (which `fuzzboard submit` uses) and `go mod tidy` read the files of all
+   build tags and end with the error "no required module provides package", so a fuzzing campaign could not be
+   submitted. `go.mod` now has `require github.com/polestorm/goregexgo` with the pseudo-version of commit
+   `ea295c7` (the library code is the same as in the measured `a5f6397`), there is a `go.sum`, the `TestModule` test
+   and requirement API-003 allow both dependencies. The workspace `out/go.work` is no longer needed.
+   On the same day goregexgo released **v0.1.0** (signed tag on `0bf4257`, library code from `a5f6397`)
+   and `go.mod` now requires `v0.1.0`; QT3 in the variant on the tag: 21 662 / 46 / 10 113, the five regular
+   expression test sets 1 343 / 0 / 24. Done by Claude without a separate decision of the owner
+   (point 16 of the open questions asked about the same); the owner confirmed the entry the same day.
+4. **Errors of the goregexgo variant:**
+   - a syntax error, an expression too large or too deeply nested: `FORX0002`. The last two are engine limits,
+     not grammar errors, but QT3 (`cbcl-matches-004`, a quantifier above 2^31) expects `FORX0002` or a result;
+     the `regexp` variant gives `xpath3-limit-regex` for expressions that are too large;
+   - back-references work, so `xpath3-regex-back-reference` does not occur;
+   - the engine does not know the answer within the work limit (`budget`): `xpath3-limit-steps` when the evaluation
+     limit ran out, otherwise `xpath3-limit-regex`; never "does not match";
+   - an engine defect (`internal`): a new code `xpath3-internal`.
+5. **Matching work is charged to the evaluation step limit.** The engine itself bounds the work of an expression
+   without back-references only by the product of the string length and 16 384 states; measured 2026-12-14 on
+   goregexgo `c380d13`: `matches` with `(a?){500}a{500}b` on 100 000 characters took 16.4 s in one call (the
+   `regexp` variant: 0.9 s), and the evaluation could not interrupt it. After the report goregexgo got calls with a
+   step budget (`MatchStringSteps`, `FindAllSteps`), which also return the work done. The variant gives the match
+   what is left of `EvalOptions.MaxSteps` (1 evaluation step = 4 engine steps), and subtracts the steps done: a long
+   match ends with `xpath3-limit-steps`, the same on every machine. With the default 20 million steps the measured
+   worst cases take 1.4–2.8 s (goregexgo `a5f6397`, the owner's Mac; on `a4728be` it was 2.4–4.6 s); the ratio can
+   be reduced if that is too much. The engine's limit of states at one position stays and gives `xpath3-limit-regex`.
+6. **Tests.** Engine-dependent rows are in `regex_re2_test.go` and `regex_goregexgo_test.go`; the rest of the tests
+   is shared. `known.tsv` describes the default variant; the result of the goregexgo variant is recorded separately
+   in `docs/results/`.
 
-## Różnice między wariantami (QT3 `201a6e4`, 2026-12-14)
+## Differences between the variants (QT3 `201a6e4`, 2026-12-14)
 
-| | `regexp` (domyślny) | `goregexgo` |
+| | `regexp` (default) | `goregexgo` |
 |---|---|---|
-| pięć zestawów z wyrażeniami regularnymi (`matches`, `matches.re`, `replace`, `tokenize`, `analyze-string`) | 1 317 przechodzi, 26 nie | 1 343 przechodzi, 0 nie |
-| cały zestaw | 21 636 / 72 / 10 113 | 21 662 / 46 / 10 113 |
+| five test sets with regular expressions (`matches`, `matches.re`, `replace`, `tokenize`, `analyze-string`) | 1 317 pass, 26 do not | 1 343 pass, 0 do not |
+| whole suite | 21 636 / 72 / 10 113 | 21 662 / 46 / 10 113 |
 
-Różni się dokładnie 26 przypadków (23 odwołania wsteczne, 2 wielkie liczniki, 1 kotwica w trybie
-wielowierszowym), wszystkie na korzyść goregexgo; żaden przypadek nie przechodzi tylko w wariancie domyślnym
-i żaden nie trafia w limit pracy.
+Exactly 26 test cases differ (23 back-references, 2 huge quantifiers, 1 anchor in multi-line
+mode), all in favour of goregexgo; no test case passes only in the default variant
+and none hits the work limit.
 
-## Co sprawdzono, a co nie
+## What was checked and what was not
 
-Testy jednostkowe obu wariantów, wariant goregexgo także z `-race`; QT3 w obu wariantach; 45 s `FuzzEvaluate`
-w wariancie goregexgo (1 547 631 wykonań, bez błędu). Nie mierzono szybkości wariantów na zwykłych wyrażeniach
-i nie było kampanii fuzzingu wariantu goregexgo.
+Unit tests of both variants, the goregexgo variant also with `-race`; QT3 in both variants; 45 s of `FuzzEvaluate`
+in the goregexgo variant (1 547 631 executions, no error). The speed of the variants on ordinary expressions was not
+measured and there was no fuzzing campaign of the goregexgo variant.

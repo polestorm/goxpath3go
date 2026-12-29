@@ -5,9 +5,9 @@ import (
 	"testing"
 )
 
-// Węzły z typami od wywołującego (ADR 0007, etap 7): adnotacja typu i wartość typowaną daje walidator schematu.
+// Nodes with types from the caller (ADR 0007, stage 7): the type annotation and the typed value come from the schema validator.
 
-// typedTree buduje drzewo, jakie walidator XSD 1.1 dałby asercji: korzeniem jest element.
+// typedTree builds a tree such as an XSD 1.1 validator would give to an assertion: the root is an element.
 func typedTree(t *testing.T) *Node {
 	t.Helper()
 	b := NewBuilder(BuildOptions{ElementRoot: true})
@@ -52,7 +52,7 @@ func typedTree(t *testing.T) *Node {
 func TestTypedNodes(t *testing.T) {
 	root := typedTree(t)
 	for _, tc := range []struct{ src, want string }{
-		// atrybuty z typami porównują się jak liczby, bez typów jak napisy
+		// attributes with types compare as numbers, without types as strings
 		{`@a lt @b`, `true`},
 		{`@a lt @u`, `XPTY0004`},
 		{`string(@a) lt string(@u)`, `false`},
@@ -68,7 +68,7 @@ func TestTypedNodes(t *testing.T) {
 		{`@u instance of attribute(*, xs:untypedAtomic)`, `true`},
 		{`@u instance of attribute(*, xs:integer)`, `false`},
 		{`string(@a)`, `"3"`},
-		// elementy
+		// elements
 		{`n = 5`, `true`},
 		{`n + n`, `10`},
 		{`n instance of element(*, xs:integer)`, `true`},
@@ -80,26 +80,26 @@ func TestTypedNodes(t *testing.T) {
 		{`. instance of element(*, xs:untyped)`, `true`},
 		{`n/text() instance of text()`, `true`},
 		{`data(n/text()) instance of xs:untypedAtomic`, `true`},
-		// lista: wartość typowana to sekwencja
+		// list: the typed value is a sequence
 		{`count(data(l))`, `3`},
 		{`sum(l)`, `6`},
 		{`l = 2`, `true`},
 		{`string(l)`, `"1 2 3"`},
-		// zawartość tylko elementowa: atomizacja jest błędem, wartość napisowa nie
+		// element-only content: atomization is an error, the string value is not
 		{`data(e)`, `FOTY0012`},
 		{`e = 'inner'`, `FOTY0012`},
 		{`string(e)`, `"inner"`},
 		{`e/x = 'inner'`, `true`},
 		{`count(e/x)`, `1`},
-		// nil i pusta zawartość
+		// nil and empty content
 		{`nilled(nil)`, `true`},
 		{`nilled(n)`, `false`},
 		{`nilled(plain)`, `false`},
 		{`count(data(nil))`, `0`},
 		{`count(data(empty))`, `0`},
 		{`empty(nil[. = 1])`, `true`},
-		// funkcje atomizujące argument
-		{`string-length(n)`, `XPTY0004`}, // xs:integer nie jest napisem; bez typu byłby xs:untypedAtomic
+		// functions that atomize their argument
+		{`string-length(n)`, `XPTY0004`}, // xs:integer is not a string; without a type it would be xs:untypedAtomic
 		{`string-length(plain)`, `1`},
 		{`max((@a, @b, n))`, `12`},
 		{`distinct-values((@a, n, l))`, `3 5 1 2`},
@@ -176,7 +176,7 @@ func TestTypedNodeRefusals(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	// błąd zostawia budowę używalną
+	// an error leaves the building usable
 	if err := b.SetAttributeType("", "a", NodeType{Type: TypeInteger, Kind: ValueTyped, Value: []Atomic{Integer(1)}}); err != nil {
 		t.Error(err)
 	}

@@ -5,9 +5,9 @@ import (
 	"math/bits"
 )
 
-// Szybkie ścieżki xs:decimal na int64. Wartość c × 10^-scale z |c| < 2^63 liczymy bez big.Int, gdy wynik też się
-// mieści; w przeciwnym razie zostaje rachunek na dec. Wynik ma tę samą postać co z dec.norm (bez końcowych zer
-// części ułamkowej, zero ze skalą 0), więc obie drogi dają tę samą wartość Atomic.
+// Fast paths of xs:decimal on int64. A value c × 10^-scale with |c| < 2^63 is computed without big.Int when the result
+// also fits; otherwise the computation on dec remains. The result has the same form as from dec.norm (no trailing zeros
+// in the fractional part, zero with scale 0), so both paths give the same Atomic value.
 
 // pow10i64[n] = 10^n.
 var pow10i64 = func() [19]int64 {
@@ -19,8 +19,8 @@ var pow10i64 = func() [19]int64 {
 	return t
 }()
 
-// parseSmallDec czyta zapis leksykalny xs:decimal o najwyżej 18 cyfrach. fast jest false dla zapisu dłuższego
-// i dla niepoprawnego; ten drugi rozpoznaje potem parseDec.
+// parseSmallDec reads the lexical form of an xs:decimal with at most 18 digits. fast is false for a longer form
+// and for an invalid one; parseDec then recognizes the latter.
 func parseSmallDec(s string) (c int64, scale int32, fast bool) {
 	t := s
 	neg := false
@@ -56,7 +56,7 @@ func parseSmallDec(s string) (c int64, scale int32, fast bool) {
 	return c, scale, true
 }
 
-// normSmall usuwa końcowe zera części ułamkowej.
+// normSmall removes the trailing zeros of the fractional part.
 func normSmall(c int64, scale int32) (int64, int32) {
 	if c == 0 {
 		return 0, 0
@@ -68,7 +68,7 @@ func normSmall(c int64, scale int32) (int64, int32) {
 	return c, scale
 }
 
-// alignSmall sprowadza a i b do wspólnej skali; ok jest false, gdy któraś wartość wyszłaby poza int64.
+// alignSmall brings a and b to a common scale; ok is false when either value would go outside int64.
 func alignSmall(a, b Atomic) (x, y int64, scale int32, ok bool) {
 	x, y, scale = a.i, b.i, a.scale
 	switch {
@@ -83,7 +83,7 @@ func alignSmall(a, b Atomic) (x, y int64, scale int32, ok bool) {
 	return x, y, scale, ok
 }
 
-// mulPow10 mnoży v przez 10^n, gdy wynik mieści się w int64.
+// mulPow10 multiplies v by 10^n when the result fits in int64.
 func mulPow10(v int64, n int32) (int64, bool) {
 	if n >= int32(len(pow10i64)) {
 		return 0, v == 0
@@ -95,7 +95,7 @@ func mulPow10(v int64, n int32) (int64, bool) {
 	return v * p, true
 }
 
-// compareSmallDecimals porównuje dwie wartości bez big.Int; ok jest false, gdy trzeba dec.
+// compareSmallDecimals compares two values without big.Int; ok is false when dec is needed.
 func compareSmallDecimals(a, b Atomic) (int, bool) {
 	if a.big != nil || b.big != nil {
 		return 0, false
@@ -113,7 +113,7 @@ func compareSmallDecimals(a, b Atomic) (int, bool) {
 	return 0, true
 }
 
-// smallDecimal wykonuje +, - albo * na wartościach xs:decimal (albo xs:decimal z xs:integer) bez big.Int.
+// smallDecimal performs +, - or * on xs:decimal values (or xs:decimal with xs:integer) without big.Int.
 func smallDecimal(op byte, a, b Atomic) (Atomic, bool) {
 	if a.big != nil || b.big != nil {
 		return Atomic{}, false

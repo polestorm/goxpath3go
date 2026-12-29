@@ -1,69 +1,74 @@
-# ADR 0012: proste skróty obliczania (`//`, `[last()]`, wyrażenia stałe przy kompilacji, porównania bez sekwencji)
+# ADR 0012: simple evaluation shortcuts (`//`, `[last()]`, constant expressions at compile time, comparisons without sequences)
 
-Status: **przyjęta** 2026-12-20 (etap 9 roadmapy, polecenie właściciela „zgoda na te kroki” z 2026-12-18
-i „kontynuuj” z 2026-12-20; szczegóły zostawione wykonawcy, tak jak w ADR 0008 i 0011).
+Status: **accepted** 2026-12-20 (stage 9 of the roadmap, the owner's instruction "zgoda na te kroki" ("agreed to
+these steps") of 2026-12-18 and "kontynuuj" ("continue") of 2026-12-20; details left to the implementer, as in
+ADR 0008 and 0011).
 
-## Kontekst
+## Context
 
-goxpath3go to interpreter, który chodzi po drzewie wyrażenia, bez optymalizatora. Porównanie z 2026-12-17
-(`docs/testing.md`) pokazało trzy miejsca, gdzie traci bez powodu wynikającego z rekomendacji: `//name`
-(ok. 9 razy wolniej niż knroy/go-xml), `[last()]` (ok. 4 razy wolniej niż speedata/goxpath) i wyrażenia stałe
-(liczone od nowa przy każdym obliczeniu, np. `$value le 10 * 1000` w asercji XSD 1.1). Roadmapa (etap 9) wymienia
-szybsze `//` i zwijanie stałych.
+goxpath3go is an interpreter that walks the expression tree, without an optimizer. The comparison of 2026-12-17
+(`docs/testing.md`) showed three places where it loses for no reason arising from the recommendation: `//name`
+(about 9 times slower than knroy/go-xml), `[last()]` (about 4 times slower than speedata/goxpath) and constant
+expressions (computed anew at every evaluation, e.g. `$value le 10 * 1000` in an XSD 1.1 assertion). The roadmap
+(stage 9) lists a faster `//` and constant folding.
 
-## Decyzja
+## Decision
 
-1. **`E//T[P]` to `E/descendant::T[P]`**, gdy krok po `//` jest krokiem osi `child` i żaden predykat nie może
-   zależeć od pozycji: wartość predykatu na pewno nie jest liczbą (porównanie, `and`/`or`, `instance of`, krok
-   osi, ścieżka kończąca się krokiem osi, funkcja zwracająca `xs:boolean`) i predykat nie woła `position()` ani
-   `last()` dla swojego fokusu. Uzasadnienie równoważności: rekomendacja 3.3.5 definiuje `//` przez
-   `descendant-or-self::node()/`; każdy potomek węzła jest dzieckiem dokładnie jednego węzła z
-   `descendant-or-self`, a predykat niepozycyjny daje dla węzła ten sam wynik bez względu na to, z którego rodzica
-   go wybrano. Analiza jest zachowawcza: nieznany rodzaj wyrażenia traktujemy jak pozycyjny (XP-014,
+1. **`E//T[P]` is `E/descendant::T[P]`** when the step after `//` is a step on the `child` axis and no predicate
+   can depend on position: the value of the predicate is certainly not a number (comparison, `and`/`or`,
+   `instance of`, axis step, path ending in an axis step, function returning `xs:boolean`) and the predicate does
+   not call `position()` or `last()` for its own focus. Justification of the equivalence: recommendation 3.3.5
+   defines `//` through `descendant-or-self::node()/`; every descendant of a node is a child of exactly one node of
+   `descendant-or-self`, and a non-positional predicate gives the same result for a node regardless of the parent it
+   was selected from. The analysis is conservative: an unknown kind of expression is treated as positional (XP-014,
    `xpath3/rewrite.go`).
-2. **`[last()]` wybiera ostatni element** sekwencji bez obliczania predykatu dla każdego elementu, tak jak już
-   dotąd stała liczbowa `[n]` (XP-015, `filter` w `xpath3/eval.go`).
-3. **Wyrażenia stałe zwija parser** (XP-016, `xpath3/fold.go`): operator arytmetyczny, porównanie, `and`, `or`,
-   `||`, rzutowanie, konstruktor `xs:…`, `if` ze stałym warunkiem i wybrane funkcje F&O, gdy każdy argument jest
-   pojedynczą liczbą, napisem albo wartością logiczną. Zasady:
-   - wynik zastępuje wyrażenie tylko wtedy, gdy jest jedną taką wartością albo pustą sekwencją; daty, czasy
-     i czasy trwania nie są zwijane, bo ich porównania zależą od strefy domyślnej z `EvalOptions.Now`;
-   - błąd przy zwijaniu (np. `1 div 0`) zostawia wyrażenie bez zmian, więc zgłosi go obliczenie i tylko wtedy,
-     gdy do niego dojdzie (gałąź `if`, prawa strona `and`);
-   - stała pamięta najdłuższy napis, który obliczenie bez zwijania sprawdziłoby limitem `MaxStringLength`,
-     i sprawdza go przy każdym obliczeniu, więc ten limit daje ten sam wynik ze zwijaniem i bez;
-   - wynik jest osobnym węzłem `constExpr`, nie literałem, więc reguły wymagające literału w źródle (rzutowanie
-     na `xs:QName` w XPath 2.0) widzą wyrażenie, jak je napisano; w podzbiorze alternatyw typów XSD 1.1
-     (`LanguageXSDTypeAlternative`) zwijania nie ma, bo sprawdzenie podzbioru patrzy na składnię;
-   - funkcje bez argumentów, które czytają fokus (`string()`, `number()`), nie są zwijane; zwijane bez
-     argumentów są tylko `true()` i `false()`.
-4. **Limity kroków i pamięci nie liczą pracy, którą skróty pomijają albo wykonują przy kompilacji.** Liczba kroków
-   i oszacowanie pamięci tego samego wyrażenia mogą więc być mniejsze niż przed tą zmianą; nadal są
-   deterministyczne. Praca przy kompilacji jest ograniczona osobno (65 536 kroków, sekwencja 16, napis 64 KiB
-   na jedno zwinięcie) i rośnie liniowo z długością wyrażenia, które ogranicza `MaxExprDepth` i sam wywołujący.
-5. **Porównanie ogólne, `and` i `or` dają wartość logiczną bez sekwencji** (XP-017, dopisane 2026-12-27 po
-   „kontynuuj, przyspiesz sumę zbiorów `|`”): predykat i warunek (`filter`, `evalBool`) pytają o nią wprost,
-   pojedynczy węzeł bez adnotacji typu jest operandem porównania bez budowania sekwencji jego wartości, a `@nazwa`
-   bez predykatu bierze atrybut wprost z węzła kontekstu. Pomiar pokazał, że `|` sam jest tani: czas
-   `/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']` szedł na sześć przydziałów pamięci na element w
-   predykacie. Inaczej niż w pkt 4 ten skrót **liczy kroki i pamięć dokładnie tak jak droga zwykła** (te same
-   wywołania `step`, `checkLen`, `chargeMem` co krok osi i `evalAtomized`), bo niczego nie pomija, tylko nie buduje
-   wartości pośrednich.
+2. **`[last()]` selects the last item** of the sequence without evaluating the predicate for each item, as a
+   numeric constant `[n]` already did (XP-015, `filter` in `xpath3/eval.go`).
+3. **Constant expressions are folded by the parser** (XP-016, `xpath3/fold.go`): arithmetic operator, comparison,
+   `and`, `or`, `||`, cast, `xs:…` constructor, `if` with a constant condition and selected F&O functions, when
+   every argument is a single number, string or boolean. Rules:
+   - the result replaces the expression only when it is one such value or the empty sequence; dates, times
+     and durations are not folded, because their comparisons depend on the default timezone from `EvalOptions.Now`;
+   - an error during folding (e.g. `1 div 0`) leaves the expression unchanged, so the evaluation raises it, and
+     only when it reaches it (an `if` branch, the right-hand side of `and`);
+   - the constant remembers the longest string that the evaluation without folding would have checked against the
+     `MaxStringLength` limit, and checks it at every evaluation, so this limit gives the same result with folding
+     and without;
+   - the result is a separate `constExpr` node, not a literal, so rules that require a literal in the source (cast
+     to `xs:QName` in XPath 2.0) see the expression as written; in the XSD 1.1 type alternative subset
+     (`LanguageXSDTypeAlternative`) there is no folding, because the subset check looks at the syntax;
+   - functions without arguments that read the focus (`string()`, `number()`) are not folded; the only ones folded
+     without arguments are `true()` and `false()`.
+4. **The step and memory limits do not count work that the shortcuts skip or perform at compile time.** The number
+   of steps and the memory estimate of the same expression may therefore be smaller than before this change; they
+   are still deterministic. Work at compile time is bounded separately (65 536 steps, sequence 16, string 64 KiB
+   per folding) and grows linearly with the length of the expression, which is bounded by `MaxExprDepth` and by the
+   caller.
+5. **General comparison, `and` and `or` give a boolean without a sequence** (XP-017, added 2026-12-27 after
+   "kontynuuj, przyspiesz sumę zbiorów `|`" ("continue, speed up the union `|`")): the predicate and the condition
+   (`filter`, `evalBool`) ask for it directly, a single node without a type annotation is an operand of the
+   comparison without building a sequence of its values, and `@name` without a predicate takes the attribute
+   directly from the context node. The measurement showed that `|` itself is cheap: the time of
+   `/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']` went into six memory allocations per item in the
+   predicate. Unlike item 4, this shortcut **counts steps and memory exactly like the ordinary path** (the same
+   calls of `step`, `checkLen`, `chargeMem` as the axis step and `evalAtomized`), because it skips nothing, it only
+   does not build intermediate values.
 
-## Sprawdzenie
+## Verification
 
-Testy porównują wynik i kod błędu z wynikiem bez przepisania: dla `//` pełny zapis
-`/descendant-or-self::node()/child::`, którego parser nie przepisuje (45 wyrażeń, także z predykatami
-pozycyjnymi na zagnieżdżonych elementach), dla `[last()]` zapis `[position() = last()]`, dla stałych ta sama
-kompilacja z wyłączonym zwijaniem (49 wyrażeń, limit napisu przy pięciu wartościach), dla porównań ta sama
-postać z operandami przez `data(…)` i predykatem przez `if` (22 wyrażenia, także atrybuty z adnotacją typu i błędy)
-oraz najmniejsze `MaxSteps` i `MaxMemory` 17 wyrażeń, równe zmierzonym na `6dd9ce1`. QT3 w obu trybach bez zmian.
-Pomiary: `docs/testing.md`, `docs/test-log.md`.
+The tests compare the result and the error code with the result without the rewrite: for `//` the full form
+`/descendant-or-self::node()/child::`, which the parser does not rewrite (45 expressions, including positional
+predicates on nested elements), for `[last()]` the form `[position() = last()]`, for constants the same
+compilation with folding turned off (49 expressions, string limit at five values), for comparisons the same
+form with operands through `data(…)` and the predicate through `if` (22 expressions, including attributes with a
+type annotation and errors), and the smallest `MaxSteps` and `MaxMemory` of 17 expressions, equal to those measured
+on `6dd9ce1`. QT3 in both modes unchanged. Measurements: `docs/testing.md`, `docs/test-log.md`.
 
-## Odrzucone
+## Rejected
 
-- **Ogólny optymalizator** (przepisywanie drzewa w osobnym przebiegu, analiza typów statycznych): duży nakład
-  i ryzyko błędnej równoważności przy wyniku, który dają już trzy lokalne przepisania.
-- **Zwijanie zakresów i sekwencji** (`1 to 3`, `(1, 2)`): wynik może być duży, a jego koszt omijałby limity
-  sekwencji i pamięci obliczenia.
-- **Zwijanie dat i czasów**: wynik porównania zależy od strefy domyślnej, którą daje dopiero obliczenie.
+- **A general optimizer** (rewriting the tree in a separate pass, static type analysis): a large effort
+  and the risk of a wrong equivalence, for a result that the three local rewrites already give.
+- **Folding ranges and sequences** (`1 to 3`, `(1, 2)`): the result may be large, and its cost would bypass the
+  sequence and memory limits of the evaluation.
+- **Folding dates and times**: the result of a comparison depends on the default timezone, which only the
+  evaluation provides.
