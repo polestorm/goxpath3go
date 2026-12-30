@@ -187,3 +187,44 @@ func ExampleBudget() {
 	// false
 	// true
 }
+
+// A host language charges its own work to a budget, and gives one evaluation inside it a smaller limit of its own.
+func ExampleBudget_Charge() {
+	expr, _ := xpath3.Compile(`count(1 to 1000)`, xpath3.CompileOptions{})
+	budget := xpath3.NewBudget(xpath3.EvalOptions{MaxSteps: 1_000_000})
+	_ = budget.Charge(500, 0) // e.g. the work of an XSLT template rule
+	_, err := expr.Evaluate(context.Background(), nil, xpath3.EvalOptions{Budget: budget, MaxSteps: 100})
+	fmt.Println(xpath3.IsLimit(err), budget.Steps() > 500)
+	_, err = expr.Evaluate(context.Background(), nil, xpath3.EvalOptions{Budget: budget})
+	fmt.Println(err)
+	// Output:
+	// true true
+	// <nil>
+}
+
+// The default collation applies to comparisons and to the functions called without a collation argument.
+func ExampleCompileOptions_defaultCollation() {
+	expr, err := xpath3.Compile(`"Tea" = "TEA", distinct-values(("tea", "Tea", "TEA"))`, xpath3.CompileOptions{
+		DefaultCollation: "http://www.w3.org/2005/xpath-functions/collation/html-ascii-case-insensitive"})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	result, _ := expr.Evaluate(context.Background(), nil, xpath3.EvalOptions{})
+	fmt.Println(result)
+	// Output: [true tea]
+}
+
+// A node without a parent, such as an attribute made by an XSLT instruction, is the root of a tree of its own.
+func ExampleNewNode() {
+	attr, err := xpath3.NewNode(xpath3.KindAttribute, xpath3.Name{Space: "urn:price", Local: "p:net"}, "12.50",
+		xpath3.BuildOptions{})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	expr, _ := xpath3.Compile(`name(), xs:decimal(.) * 2, exists(..), root() is .`, xpath3.CompileOptions{})
+	result, _ := expr.Evaluate(context.Background(), attr, xpath3.EvalOptions{})
+	fmt.Println(result)
+	// Output: [p:net 25 false true]
+}

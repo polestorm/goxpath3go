@@ -34,6 +34,28 @@ var fuzzSeeds = []string{
 	`math:pow(2, 0.5)`, `random-number-generator(1)?permute(1 to 5)`, `apply(concat#3, ["a", "b", "c"])`, `?a`, `.?1`, `1!2!3`, `a//b/..//@c`,
 	`h:id((1, "a")), //a ! h:ctx()`, `h:eval("abc") + h:map()?a`, `$g(3), h:id#1(2), h:eval(?)("x")`, `for-each(1 to 3, $g)`,
 	`//a[h:ctx()[2] = 1]`, `h:eval(string-join(1 to 50))`,
+	`$n ! (name(), string(), base-uri(), path(), root() is ., ../node())`, `$n[1] is $n[1], $n[2] << $n[3], $n ! /`,
+	`"A" = "a", "a" lt "B", compare("Ab", "aB"), default-collation(), sort(("b", "A", "a"))`, `distinct-values(("x", "X")), index-of(("a", "A"), "a")`,
+}
+
+// fuzzParentless: parentless nodes from NewNode (ADR 0014) for the variable $n of FuzzEvaluate.
+func fuzzParentless(tb testing.TB) Sequence {
+	var seq Sequence
+	for _, x := range []struct {
+		kind  Kind
+		name  Name
+		value string
+	}{
+		{KindAttribute, Name{"urn:p", "p:a"}, "v"}, {KindText, Name{}, "t"}, {KindText, Name{}, ""},
+		{KindComment, Name{}, "c"}, {KindProcInst, Name{Local: "pi"}, "d"}, {KindNamespace, Name{Local: "q"}, "urn:q"},
+	} {
+		n, err := NewNode(x.kind, x.name, x.value, BuildOptions{BaseURI: "http://example.org/n/"})
+		if err != nil {
+			tb.Fatal(err)
+		}
+		seq = append(seq, n)
+	}
+	return seq
 }
 
 // fuzzHost: functions of the caller for FuzzEvaluate (ADR 0013): h:id, h:ctx with the focus, h:eval with an
@@ -119,15 +141,17 @@ func FuzzEvaluate(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	v, g := Name{Local: "v"}, Name{Local: "g"}
+	v, g, nv := Name{Local: "v"}, Name{Local: "g"}, Name{Local: "n"}
 	host, gf := fuzzHost(f)
 	hostNs := Namespaces{"p": "urn:p", "h": hostNS}
 	opts := fuzzLimits
-	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}, g: {gf}}
+	opts.Variables = map[Name]Sequence{v: {Integer(3), String("s"), d.Root()}, g: {gf}, nv: fuzzParentless(f)}
+	vars := []Name{v, g, nv}
 	// a fixed instant: the result must be repeatable also for current-dateTime()
 	opts.Now = time.Date(2026, 12, 14, 10, 30, 15, 250_000_000, time.FixedZone("", 3600))
 	f.Fuzz(func(t *testing.T, src string) {
-		e, err := Compile(src, CompileOptions{Namespaces: hostNs, Variables: []Name{v, g}, BaseURI: "http://example.org/", Functions: host})
+		copts := CompileOptions{Namespaces: hostNs, Variables: vars, BaseURI: "http://example.org/", Functions: host}
+		e, err := Compile(src, copts)
 		if err != nil {
 			return
 		}
@@ -152,6 +176,49 @@ func FuzzEvaluate(f *testing.F) {
 		}
 		if code(err1) != code(err2) || len(r1) != len(r2) {
 			t.Fatalf("not repeatable: %d items, %v; then %d items, %v", len(r1), err1, len(r2), err2)
+		}
+
+		// ADR 0014, point 4: the codepoint collation named as the default is the same as none; another default
+		// collation still ends with a result or an *Error
+		copts.DefaultCollation = collationCodepoint
+		ecp, err := Compile(src, copts)
+		if err != nil {
+			t.Fatalf("compiles without DefaultCollation but not with the codepoint one: %v", err)
+		}
+		r3, err3 := ecp.Evaluate(ctx, d.Root(), opts)
+		if code(err3) == CodeCanceled {
+			return
+		}
+		if code(err1) != code(err3) || len(r1) != len(r3) {
+			t.Fatalf("the codepoint DefaultCollation differs: %d items, %v; then %d items, %v", len(r1), err1, len(r3), err3)
+		}
+		copts.DefaultCollation = collationHTMLASCII
+		if ehtml, err := Compile(src, copts); err == nil {
+			_, err := ehtml.Evaluate(ctx, d.Root(), opts)
+			mustBeError(t, "Evaluate with the html-ascii default collation", err)
+		} else {
+			mustBeError(t, "Compile with the html-ascii default collation", err)
+		}
+
+		// ADR 0014, point 7: smaller limits of one evaluation inside a budget with a memory limit only add errors;
+		// what succeeds there gives the result of the evaluation without them, and the budget keeps the steps
+		b := NewBudget(EvalOptions{MaxSteps: fuzzLimits.MaxSteps, MaxMemory: 64 << 20})
+		if err := b.Charge(10, 100); err != nil {
+			t.Fatalf("Charge: %v", err)
+		}
+		bopts := opts
+		bopts.MaxSteps, bopts.MaxSequence = 50_000, 5_000
+		bopts.Budget = b
+		r4, err4 := e.Evaluate(ctx, d.Root(), bopts)
+		mustBeError(t, "Evaluate inside a budget", err4)
+		if code(err4) == CodeCanceled {
+			return
+		}
+		if err4 == nil && (err1 != nil || len(r1) != len(r4)) {
+			t.Fatalf("inside a budget: %d items; without it: %d items, %v", len(r4), len(r1), err1)
+		}
+		if b.Steps() < 10 {
+			t.Fatalf("the budget lost its steps: %d", b.Steps())
 		}
 	})
 }
