@@ -2,6 +2,7 @@ package xpath3
 
 import (
 	"context"
+	"math"
 	"strconv"
 )
 
@@ -12,7 +13,8 @@ import (
 // reference (name#arity), in a partial application and through fn:function-lookup.
 type HostFunction struct {
 	// Name is the name of the function. It must have a namespace, and not one of the namespaces of the
-	// library (fn, xs, math, map, array, err).
+	// library (xs, math, map, array, err). The fn namespace is allowed for a function that the library of
+	// the chosen Language does not have, such as the XSLT functions current or key (docs/adr/0014).
 	Name Name
 	// Params are the types of the parameters; their number is the arity of the function. A nil type means
 	// item()*. Arguments are converted to these types by the function conversion rules (XPath 3.1, 3.1.5.2)
@@ -147,6 +149,27 @@ func NewBudget(opts EvalOptions) *Budget {
 	return &Budget{&c}
 }
 
+// Charge adds work of the caller to the budget: steps and a memory estimate in bytes (zero or less for none;
+// the memory counts only when the budget has a MaxMemory). Exceeding a limit gives the error that an
+// evaluation would give (CodeLimitSteps, CodeLimitMemory), and the budget stays exhausted: a later evaluation
+// in it ends with the same error as soon as it counts a step or a value (docs/adr/0014).
+func (b *Budget) Charge(steps int, memory int64) error {
+	c := b.c
+	if steps > 0 {
+		c.steps += steps
+		if c.steps > c.maxSteps {
+			return ownErr(CodeLimitSteps, "the budget took more than "+strconv.Itoa(c.maxSteps)+" steps")
+		}
+	}
+	if memory > 0 && c.maxMemory != math.MaxInt64 {
+		c.mem += memory
+		if c.mem > c.maxMemory {
+			return memoryError(c.maxMemory)
+		}
+	}
+	return nil
+}
+
 // Steps returns the steps counted so far.
 func (b *Budget) Steps() int { return b.c.steps }
 
@@ -211,17 +234,28 @@ func typeOrAny(t *SequenceType) seqType {
 	return t.t
 }
 
-// reservedFunctionSpace: the namespaces of library functions, in which the caller adds no functions.
-func reservedFunctionSpace(space string) bool {
-	switch space {
-	case "", NamespaceFn, NamespaceXS, NamespaceMath, NamespaceMap, NamespaceArray, NamespaceErrors:
+// reservedFunctionSpace: the namespaces of library functions, in which the caller adds no functions; in fn the
+// caller may add a function that the library of the language does not have (XSLT functions, ADR 0014 point 1).
+func reservedFunctionSpace(name Name, arity int, lang Language) bool {
+	switch name.Space {
+	case NamespaceFn:
+		return libraryHas(name, arity, lang)
+	case "", NamespaceXS, NamespaceMath, NamespaceMap, NamespaceArray, NamespaceErrors:
 		return true
 	}
 	return false
 }
 
+// libraryHas reports whether the library of the language has a function with the name and number of arguments.
+func libraryHas(name Name, arity int, lang Language) bool {
+	if lang != LanguageXPath31 && !inXPath20(name, arity) {
+		return false
+	}
+	return findBuiltin(name, arity) != nil || name.Space == NamespaceXS && arity == 1 && constructorType(name.Local)
+}
+
 // hostBuiltins turns the functions of the caller into functions in the form of library ones (checked at Compile).
-func hostBuiltins(fns []HostFunction) (map[funcKey]*builtin, *Error) {
+func hostBuiltins(fns []HostFunction, lang Language) (map[funcKey]*builtin, *Error) {
 	if len(fns) == 0 {
 		return nil, nil
 	}
@@ -229,7 +263,9 @@ func hostBuiltins(fns []HostFunction) (map[funcKey]*builtin, *Error) {
 	for i := range fns {
 		h := &fns[i]
 		switch {
-		case reservedFunctionSpace(h.Name.Space):
+		case h.Name.Space == NamespaceFn && reservedFunctionSpace(h.Name, len(h.Params), lang):
+			return nil, ownErr(CodeUsage, "the host function fn:"+h.Name.Local+" would replace a library function")
+		case reservedFunctionSpace(h.Name, len(h.Params), lang):
 			return nil, ownErr(CodeUsage, "the host function "+h.Name.Local+" must have a namespace other than those of the library")
 		case h.Name.Local == "":
 			return nil, ownErr(CodeUsage, "a host function has no local name")
@@ -293,13 +329,7 @@ func HasFunction(name Name, arity int, opts CompileOptions) bool {
 			return true
 		}
 	}
-	if opts.Language != LanguageXPath31 && !inXPath20(name, arity) {
-		return false
-	}
-	if findBuiltin(name, arity) != nil {
-		return true
-	}
-	return name.Space == NamespaceXS && arity == 1 && constructorType(name.Local)
+	return libraryHas(name, arity, opts.Language)
 }
 
 // MapEntry is an entry of a map made by NewMap.

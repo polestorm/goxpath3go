@@ -26,7 +26,7 @@ func (n *Node) baseURI() string {
 			}
 		}
 		if e.parent == nil && e.doc != nil {
-			doc = e.doc.uri
+			doc = e.doc.baseURI()
 		}
 	}
 	base := doc

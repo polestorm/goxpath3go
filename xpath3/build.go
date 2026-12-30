@@ -21,8 +21,13 @@ const (
 
 // BuildOptions configure a Builder. The zero value is the default.
 type BuildOptions struct {
-	// URI is the address of the document, returned by Document.URI. The package never reads it.
+	// URI is the address of the document, returned by Document.URI and by fn:document-uri. The package never
+	// reads it.
 	URI string
+	// BaseURI, when not empty, is the base URI of the document node (fn:base-uri) apart from URI, which then
+	// may be empty: a temporary tree of XSLT has a base URI and no document URI (docs/adr/0014). Empty means
+	// that URI is also the base URI.
+	BaseURI string
 	// Sequence orders the document among other documents (see Before): nodes of a document with a smaller
 	// Sequence come first. A caller that works with several documents numbers them in the order it makes
 	// them, so that results do not depend on anything else.
@@ -81,6 +86,9 @@ type Builder struct {
 func NewBuilder(opts BuildOptions) *Builder {
 	b := &Builder{doc: newDocument(opts.URI, opts.Sequence), maxNodes: opts.MaxNodes, maxDepth: opts.MaxDepth,
 		elementRoot: opts.ElementRoot, maxText: max(opts.MaxText, 0)}
+	if opts.BaseURI != "" {
+		b.doc.base, b.doc.hasBase = opts.BaseURI, true
+	}
 	if b.maxNodes <= 0 {
 		b.maxNodes = DefaultMaxNodes
 	}
@@ -242,6 +250,75 @@ func (b *Builder) EndElement() error {
 	}
 	b.cur = b.cur.parent
 	b.depth--
+	return nil
+}
+
+// NewNode returns a node without a parent, the root of a tree of its own (XDM 3.1 allows such nodes; XSLT makes
+// them, for example with xsl:attribute in a variable): an attribute, a text node, a comment, a processing
+// instruction or a namespace node (docs/adr/0014). Elements and documents come from a Builder.
+//
+// name is the name of an attribute (Local may carry a prefix, "p:local", for an attribute in a namespace), the
+// target of a processing instruction (Local only) or the prefix of a namespace node (Local; empty for the default
+// namespace); for a text node and a comment it must be zero. value is the value, text or data, or the namespace
+// URI of a namespace node, which is not empty when there is a prefix. A text node may be empty, unlike a text
+// node made by a Builder. opts gives URI, BaseURI, Sequence and MaxText; a wrong kind or name is CodeBuild.
+// From such a node the expression "/" is an error (XPDY0050), and Builder.Copy copies it as it copies a node
+// of the same kind inside a tree.
+func NewNode(kind Kind, name Name, value string, opts BuildOptions) (*Node, error) {
+	prefix, local := "", name.Local
+	switch kind {
+	case KindAttribute:
+		if p, l, ok := strings.Cut(local, ":"); ok {
+			prefix, local = p, l
+		}
+		if local == "" || prefix != "" && name.Space == "" {
+			return nil, buildErr(CodeBuild, "an attribute needs a local name, and a prefix only with a namespace")
+		}
+	case KindProcInst:
+		if local == "" || name.Space != "" || strings.EqualFold(local, "xml") {
+			return nil, buildErr(CodeBuild, "a processing instruction needs a target without a namespace other than xml")
+		}
+	case KindNamespace:
+		if name.Space != "" || local != "" && value == "" {
+			return nil, buildErr(CodeBuild, "a namespace node has a prefix without a namespace and a URI when it has a prefix")
+		}
+	case KindText, KindComment:
+		if name != (Name{}) {
+			return nil, buildErr(CodeBuild, "a text node or a comment has no name")
+		}
+	default:
+		return nil, buildErr(CodeBuild, "NewNode makes attributes, text nodes, comments, processing instructions and namespace nodes")
+	}
+	if opts.MaxText > 0 && len(value) > opts.MaxText {
+		return nil, buildErr(CodeLimitText, "the text of the node is longer than "+strconv.Itoa(opts.MaxText)+" bytes")
+	}
+	d := newDocument(opts.URI, opts.Sequence)
+	if opts.BaseURI != "" {
+		d.base, d.hasBase = opts.BaseURI, true
+	}
+	// the node takes the place of the document node, as the root element of BuildOptions.ElementRoot does
+	n := d.root
+	n.kind = kind
+	n.space, n.local, n.prefix, n.value = name.Space, local, prefix, value
+	return n, nil
+}
+
+// SetUnparsedEntity gives the document an unparsed entity (Document.UnparsedEntity). As in a DTD, the first
+// declaration of a name counts and a later one is ignored. An empty name or system identifier is CodeBuild.
+func (b *Builder) SetUnparsedEntity(name, systemID, publicID string) error {
+	if err := b.usable(); err != nil {
+		return err
+	}
+	if name == "" || systemID == "" {
+		return b.fail(buildErr(CodeBuild, "an unparsed entity needs a name and a system identifier"))
+	}
+	if _, ok := b.doc.unparsed[name]; ok {
+		return nil
+	}
+	if b.doc.unparsed == nil {
+		b.doc.unparsed = map[string][2]string{}
+	}
+	b.doc.unparsed[name] = [2]string{systemID, publicID}
 	return nil
 }
 
@@ -564,6 +641,8 @@ func (b *Builder) Document() (*Document, error) {
 type ParseOptions struct {
 	// URI is the address of the document, returned by Document.URI. The package never reads it.
 	URI string
+	// BaseURI is the base URI apart from URI; see BuildOptions.BaseURI.
+	BaseURI string
 	// Sequence orders the document among other documents; see BuildOptions.Sequence.
 	Sequence int
 	// MaxNodes limits the number of nodes; see BuildOptions.MaxNodes.
@@ -582,7 +661,7 @@ type ParseOptions struct {
 }
 
 func (o ParseOptions) builder() *Builder {
-	return NewBuilder(BuildOptions{URI: o.URI, Sequence: o.Sequence, MaxNodes: o.MaxNodes, MaxDepth: o.MaxDepth})
+	return NewBuilder(BuildOptions{URI: o.URI, BaseURI: o.BaseURI, Sequence: o.Sequence, MaxNodes: o.MaxNodes, MaxDepth: o.MaxDepth})
 }
 
 func (o ParseOptions) isID(space, local, typ string) bool {

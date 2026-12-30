@@ -67,12 +67,24 @@ func compile(src string, opts CompileOptions, fold bool) (*Expr, error) {
 	if ferr != nil {
 		return nil, ferr
 	}
-	host, herr := hostBuiltins(opts.Functions)
+	host, herr := hostBuiltins(opts.Functions, opts.Language)
 	if herr != nil {
 		return nil, herr
 	}
 	p := &parser{src: src, toks: toks, opts: &opts, max: opts.MaxDepth, fn: &fnScope{}, formats: formats,
 		folding: fold && opts.Language != LanguageXSDTypeAlternative, host: host}
+	if uri := opts.DefaultCollation; uri != "" {
+		if !isAbsoluteURI(uri) && opts.BaseURI != "" {
+			uri = resolveURI(uri, opts.BaseURI)
+		}
+		coll, cerr := findCollation(uri)
+		if cerr != nil {
+			return nil, cerr
+		}
+		if coll != codepointCollator {
+			p.coll, p.collURI = coll, uri
+		}
+	}
 	switch opts.Language {
 	case LanguageXPath31:
 	case LanguageXPath20, LanguageXSDTypeAlternative:
@@ -154,8 +166,9 @@ type EvalOptions struct {
 	// Exceeding it is CodeLimitMemory.
 	MaxMemory int64
 	// Budget makes the evaluation count its steps, memory estimate and depth of function calls in a budget
-	// shared with other evaluations, and take its limits from there (docs/adr/0013). The limits above must
-	// then be zero; giving both is an error with the code CodeUsage. Nil means a budget of its own.
+	// shared with other evaluations, and take its limits from there (docs/adr/0013). Limits given above as
+	// well apply to this evaluation only, counted from the state of the budget when it starts; the
+	// evaluation ends at whichever limit comes first (docs/adr/0014). Nil means a budget of its own.
 	Budget *Budget
 	// State is a value of the caller for this evaluation, given to its host functions by Call.State.
 	State any
@@ -207,17 +220,25 @@ func (e *Expr) run(ctx context.Context, item Item, opts EvalOptions, parent *dyn
 		ctx = context.Background()
 	}
 	d := &dynamic{ctx: ctx, now: opts.Now, opts: dynOptsOf(&opts)}
+	var outer *counters
 	switch {
-	case (opts.Budget != nil || parent != nil) && opts.hasLimits():
-		return nil, usage{}, e.wrap(ownErr(CodeUsage, "EvalOptions gives limits together with a Budget or inside a function call"))
 	case parent != nil:
-		d.counters = parent.counters
+		outer = parent.counters
 		inherit(d, parent)
 	case opts.Budget != nil:
-		d.counters = opts.Budget.c
-	default:
+		outer = opts.Budget.c
+	}
+	switch {
+	case outer == nil:
 		d.own = newCounters(&opts)
 		d.counters = &d.own
+	case opts.hasLimits():
+		// limits of this evaluation inside the budget (ADR 0014 point 7)
+		d.own = outer.within(&opts)
+		d.counters = &d.own
+		defer outer.absorb(&d.own)
+	default:
+		d.counters = outer
 	}
 	if !d.now.IsZero() {
 		_, offset := d.now.Zone()

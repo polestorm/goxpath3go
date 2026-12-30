@@ -136,7 +136,8 @@ func TestHostFunctionsCompile(t *testing.T) {
 		src  string
 		want string
 	}{
-		{[]HostFunction{one(Name{NamespaceFn, "mine"}, 0)}, `1`, CodeUsage},
+		{[]HostFunction{one(Name{NamespaceFn, "count"}, 1)}, `1`, CodeUsage},
+		{[]HostFunction{one(Name{NamespaceFn, "mine"}, 0)}, `1`, ""},
 		{[]HostFunction{one(Name{NamespaceXS, "mine"}, 0)}, `1`, CodeUsage},
 		{[]HostFunction{one(Name{"", "mine"}, 0)}, `1`, CodeUsage},
 		{[]HostFunction{one(Name{hostNS, "f"}, 1), one(Name{hostNS, "f"}, 1)}, `1`, CodeUsage},
@@ -321,16 +322,27 @@ func TestBudget(t *testing.T) {
 	if _, err := two.Evaluate(context.Background(), nil, EvalOptions{Budget: mem}); code(err) != CodeLimitMemory {
 		t.Errorf("second evaluation in a small memory budget: %v", err)
 	}
-	// limits in both places are a usage error
-	for _, o := range []EvalOptions{{MaxSteps: 10}, {MaxMemory: 10}, {MaxCallDepth: 10}, {MaxSequence: 10}, {MaxStringLength: 10}} {
-		o.Budget = b
-		if _, err := one.Evaluate(context.Background(), d.Root(), o); code(err) != CodeUsage {
-			t.Errorf("limits and budget %+v: %v", o, err)
-		}
+	big2, _ := Compile(`count(1 to 100)`, CompileOptions{})
+	// limits in both places: those of EvalOptions apply to the one evaluation inside the budget (ADR 0014)
+	before := b.Steps()
+	if _, err := two.Evaluate(context.Background(), nil, EvalOptions{Budget: b, MaxSteps: u2.steps / 2}); code(err) != CodeLimitSteps {
+		t.Errorf("a step limit of one evaluation inside a budget: %v", err)
+	}
+	if _, err := two.Evaluate(context.Background(), nil, EvalOptions{Budget: b, MaxSteps: u2.steps + 1}); err != nil {
+		t.Errorf("an evaluation within its own limit inside a budget: %v", err)
+	}
+	if got := b.Steps() - before; got < u2.steps+u2.steps/2 {
+		t.Errorf("the budget counted %d steps of the two evaluations, want at least %d", got, u2.steps+u2.steps/2)
+	}
+	if _, err := two.Evaluate(context.Background(), nil, EvalOptions{Budget: mem, MaxMemory: 1 << 40}); code(err) != CodeLimitMemory {
+		t.Errorf("a large limit of one evaluation does not lift the limit of the budget: %v", err)
+	}
+	if _, err := big2.Evaluate(context.Background(), nil, EvalOptions{Budget: b, MaxSequence: 10}); code(err) != CodeLimitSequence {
+		t.Errorf("a sequence limit of one evaluation inside a budget: %v", err)
 	}
 	// the sequence limit of the budget works
 	seq := NewBudget(EvalOptions{MaxSequence: 10})
-	big, _ := Compile(`count(1 to 100)`, CompileOptions{})
+	big := big2
 	if _, err := big.Evaluate(context.Background(), nil, EvalOptions{Budget: seq}); code(err) != CodeLimitSequence {
 		t.Errorf("sequence limit from the budget: %v", err)
 	}

@@ -123,8 +123,20 @@ func compareAtomic(op int, a, b Atomic, tz int) (bool, *Error) {
 	return false, notComparable(a, b)
 }
 
+// compareCollated is compareAtomic with a collation for two strings (or xs:anyURI values); coll nil is the codepoint
+// collation, which compareAtomic uses.
+func compareCollated(op int, a, b Atomic, tz int, coll *collator) (bool, *Error) {
+	if coll != nil {
+		pa, pb := a.typ.primitive(), b.typ.primitive()
+		if (pa == TypeString || pa == TypeAnyURI) && (pb == TypeString || pb == TypeAnyURI) {
+			return cmpResult(op, coll.compare(a.s, b.s)), nil
+		}
+	}
+	return compareAtomic(op, a, b, tz)
+}
+
 // generalCompare performs a general comparison of one pair (XPath 3.1, 3.7.2).
-func generalCompare(op int, a, b Atomic, tz int, ns nsLookup) (bool, *Error) {
+func generalCompare(op int, a, b Atomic, tz int, ns nsLookup, coll *collator) (bool, *Error) {
 	ua, ub := a.typ == TypeUntypedAtomic, b.typ == TypeUntypedAtomic
 	var err *Error
 	switch {
@@ -138,7 +150,7 @@ func generalCompare(op int, a, b Atomic, tz int, ns nsLookup) (bool, *Error) {
 	if err != nil {
 		return false, err
 	}
-	return compareAtomic(op, a, b, tz)
+	return compareCollated(op, a, b, tz, coll)
 }
 
 // castUntypedLike casts an xs:untypedAtomic to the type of the other operand of a general comparison.

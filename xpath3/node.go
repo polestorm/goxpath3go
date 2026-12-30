@@ -418,12 +418,17 @@ type Document struct {
 	// noURI: a document built during evaluation (fn:parse-xml, fn:json-to-xml): uri is only the base
 	// URI, and document-uri is absent
 	noURI bool
+	// base, hasBase: the base URI given apart from uri (BuildOptions.BaseURI, ADR 0014 point 6)
+	base    string
+	hasBase bool
 	// seq and id decide the order of nodes from different documents: seq is given by the caller, id is a counter
 	// of created documents (it breaks ties)
 	seq int
 	id  uint64
 	// ids: identifiers for id()
 	ids map[string]*Node
+	// unparsed: the unparsed entities of the document, name to system and public identifier (ADR 0014 point 5)
+	unparsed map[string][2]string
 	// count: the number of numbered nodes, also the next order number
 	count int
 	// slab: nodes allocated in blocks
@@ -436,6 +441,23 @@ type Document struct {
 }
 
 var documentCounter atomic.Uint64
+
+// UnparsedEntity returns the system and public identifiers of an unparsed entity of the document (for the XSLT
+// functions unparsed-entity-uri and unparsed-entity-public-id), as written in its declaration: the caller
+// resolves the system identifier against the base URI. ok is false for a name that the document does not have.
+// The entities come from Builder.SetUnparsedEntity (docs/adr/0014).
+func (d *Document) UnparsedEntity(name string) (systemID, publicID string, ok bool) {
+	ids, ok := d.unparsed[name]
+	return ids[0], ids[1], ok
+}
+
+// baseURI is the base URI of the document node before xml:base.
+func (d *Document) baseURI() string {
+	if d.hasBase {
+		return d.base
+	}
+	return d.uri
+}
 
 func newDocument(uri string, seq int) *Document {
 	d := &Document{uri: uri, seq: seq, id: documentCounter.Add(1)}
@@ -517,7 +539,8 @@ func Same(a, b *Node) bool {
 	if a == b {
 		return true
 	}
-	return a != nil && b != nil && a.kind == KindNamespace && b.kind == KindNamespace && a.parent == b.parent && a.local == b.local
+	return a != nil && b != nil && a.kind == KindNamespace && b.kind == KindNamespace && a.parent != nil && a.parent == b.parent &&
+		a.local == b.local
 }
 
 func compareNodes(a, b *Node) int {

@@ -64,6 +64,41 @@ type counters struct {
 	callDepth    int
 	// mem, maxMemory: the memory estimate of values made in the evaluation and its limit (ADR 0011)
 	mem, maxMemory int64
+	// stepBase, memBase: the counts at which the limit of one evaluation inside a budget starts (ADR 0014
+	// point 7); the error messages give the limit counted from there
+	stepBase int
+	memBase  int64
+}
+
+// within gives the counters of one evaluation inside c with limits of its own from opts: it starts at the counts of
+// c, and each limit is the one of opts counted from there or the one of c, whichever comes first (ADR 0014).
+func (c *counters) within(opts *EvalOptions) counters {
+	l := *c
+	if opts.MaxSteps > 0 && c.steps+opts.MaxSteps < c.maxSteps {
+		l.maxSteps, l.stepBase = c.steps+opts.MaxSteps, c.steps
+		l.nextCheck = min(l.nextCheck, l.maxSteps+1)
+	}
+	if opts.MaxMemory > 0 && c.mem+opts.MaxMemory < c.maxMemory {
+		l.maxMemory, l.memBase = c.mem+opts.MaxMemory, c.mem
+	}
+	if opts.MaxSequence > 0 {
+		l.maxSequence = min(l.maxSequence, opts.MaxSequence)
+	}
+	if opts.MaxStringLength > 0 {
+		l.maxString = min(l.maxString, opts.MaxStringLength)
+	}
+	if opts.MaxCallDepth > 0 {
+		l.maxCallDepth = min(l.maxCallDepth, c.callDepth+opts.MaxCallDepth)
+	}
+	return l
+}
+
+// absorb adds the work of an evaluation made by within back to c.
+func (c *counters) absorb(l *counters) {
+	c.steps = l.steps
+	if c.maxMemory != math.MaxInt64 {
+		c.mem = l.mem
+	}
 }
 
 func newCounters(opts *EvalOptions) counters {
@@ -101,7 +136,7 @@ func (c *evalCtx) step(n int) error {
 	// the next check in 4096 steps, but not further than just past the limit
 	d.nextCheck = min(d.steps+4096, max(d.maxSteps, d.steps)+1)
 	if d.steps > d.maxSteps {
-		return ownErr(CodeLimitSteps, "the evaluation took more than "+strconv.Itoa(d.maxSteps)+" steps")
+		return ownErr(CodeLimitSteps, "the evaluation took more than "+strconv.Itoa(d.maxSteps-d.stepBase)+" steps")
 	}
 	if err := d.ctx.Err(); err != nil {
 		e := ownErr(CodeCanceled, "the evaluation was canceled: "+err.Error())
@@ -172,7 +207,7 @@ func (c *evalCtx) chargeMem(n int64) error {
 	}
 	d.mem += n
 	if d.mem > d.maxMemory {
-		return memoryError(d.maxMemory)
+		return memoryError(d.maxMemory - d.memBase)
 	}
 	return nil
 }
@@ -185,7 +220,7 @@ func memoryError(max int64) error {
 // built in a library function is added later as its result.
 func (c *evalCtx) checkMem(n int64) error {
 	if c.d.mem+n > c.d.maxMemory {
-		return memoryError(c.d.maxMemory)
+		return memoryError(c.d.maxMemory - c.d.memBase)
 	}
 	return nil
 }
@@ -272,7 +307,7 @@ func (c *evalCtx) nodeLimit() (n int, byMemory bool) {
 // nodesByMemory turns a node limit error into a memory limit error when the node limit was set by memory.
 func (c *evalCtx) nodesByMemory(err error, byMemory bool) error {
 	if e, ok := err.(*Error); ok && byMemory && e.Code == CodeLimitNodes && e.Space == "" {
-		return memoryError(c.d.maxMemory)
+		return memoryError(c.d.maxMemory - c.d.memBase)
 	}
 	return err
 }
@@ -548,6 +583,8 @@ type generalCmp struct {
 	l, r expr
 	// ns resolves prefixes when an xs:untypedAtomic is cast to xs:QName (F&O 3.1, 19.2); nil in the XPath 2.0 mode
 	ns nsLookup
+	// coll: the default collation for strings; nil for the codepoint collation
+	coll *collator
 }
 
 func (e *generalCmp) eval(c *evalCtx) (Sequence, error) {
@@ -593,7 +630,7 @@ func (e *generalCmp) evalBool(c *evalCtx) (bool, error) {
 					return false, err
 				}
 			}
-			ok, xe := generalCompare(e.op, a, b, c.d.tz, e.ns)
+			ok, xe := generalCompare(e.op, a, b, c.d.tz, e.ns, e.coll)
 			if xe != nil {
 				return false, xe
 			}
@@ -648,6 +685,8 @@ func cmpOperand(c *evalCtx, x expr, one *Atomic) (s Sequence, single bool, err e
 type valueCmp struct {
 	op   int
 	l, r expr
+	// coll: the default collation for strings; nil for the codepoint collation
+	coll *collator
 }
 
 func (e *valueCmp) eval(c *evalCtx) (Sequence, error) {
@@ -671,7 +710,7 @@ func (e *valueCmp) eval(c *evalCtx) (Sequence, error) {
 	if err := c.chargeBytes(min(len(a.s), len(b.s))); err != nil {
 		return nil, err
 	}
-	ok, xe := compareAtomic(e.op, a, b, c.d.tz)
+	ok, xe := compareCollated(e.op, a, b, c.d.tz, e.coll)
 	if xe != nil {
 		return nil, xe
 	}

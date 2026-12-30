@@ -158,7 +158,7 @@ func init() {
 		return callItem(c, a[0][0], arr.members)
 	})
 	sortFn := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
-		coll := codepointCollator
+		coll := defaultCollator(s)
 		if len(a) > 1 && len(a[1]) > 0 {
 			var err error
 			if coll, err = collationArg(s, a, 1); err != nil {
@@ -540,7 +540,7 @@ func init() {
 		return Sequence{&Array{out}}, nil
 	})
 	arraySort := func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
-		coll := codepointCollator
+		coll := defaultCollator(s)
 		if len(a) > 1 && len(a[1]) > 0 {
 			var err error
 			if coll, err = collationArg(s, a, 1); err != nil {

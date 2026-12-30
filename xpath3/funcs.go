@@ -290,6 +290,9 @@ func init() {
 		return Sequence{Atomic{typ: TypeAnyURI, s: s.baseURI}}, nil
 	})
 	fn("default-collation", "", "xs:string", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {
+		if s != nil && s.collURI != "" {
+			return seqStr(s.collURI), nil
+		}
 		return seqStr(collationCodepoint), nil
 	})
 	fn("default-language", "", "xs:language", func(c *evalCtx, s *staticCtx, a []Sequence) (Sequence, error) {

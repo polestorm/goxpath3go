@@ -64,6 +64,11 @@ type CompileOptions struct {
 	// Functions are functions of the caller that the expression can call (docs/adr/0013), in every
 	// Language; the subset of XML Schema 1.1 type alternatives allows no call of them.
 	Functions []HostFunction
+	// DefaultCollation is the URI of the default collation (docs/adr/0014): value and general comparisons
+	// of strings, fn:default-collation and the functions called without a collation argument use it. A
+	// relative URI is resolved against BaseURI. Empty means the codepoint collation. A collation that the
+	// package does not support is FOCH0002 from Compile.
+	DefaultCollation string
 }
 
 // expr is a node of the expression tree.
@@ -95,7 +100,10 @@ type parser struct {
 	pos  int
 	// host: the functions of the caller (CompileOptions.Functions)
 	host map[funcKey]*builtin
-	opts *CompileOptions
+	// coll, collURI: the default collation when it is not the codepoint one (nil, "")
+	coll    *collator
+	collURI string
+	opts    *CompileOptions
 	// formats: the decimal formats from the options, completed and checked
 	formats map[Name]*DecimalFormat
 	depth   int
@@ -463,7 +471,7 @@ func (p *parser) parseComparison() (expr, *Error) {
 	case tSym:
 		if op, ok := generalOps[t.text]; ok {
 			mk = func(r expr) expr {
-				g := &generalCmp{op: op, l: l, r: r}
+				g := &generalCmp{op: op, l: l, r: r, coll: p.coll}
 				if !p.v20 {
 					g.ns = p.nsSnapshot()
 				}
@@ -475,7 +483,7 @@ func (p *parser) parseComparison() (expr, *Error) {
 	case tName:
 		if t.prefix == "" {
 			if op, ok := valueOps[t.local]; ok {
-				mk = func(r expr) expr { return p.fold(&valueCmp{op, l, r}) }
+				mk = func(r expr) expr { return p.fold(&valueCmp{op: op, l: l, r: r, coll: p.coll}) }
 			} else if t.local == "is" {
 				mk = func(r expr) expr { return &nodeCmp{"is", l, r} }
 			}
@@ -1617,7 +1625,7 @@ func (p *parser) parseItemType() (*seqType, *Error) {
 
 // static gives the static context needed by functions at evaluation time.
 func (p *parser) static() *staticCtx {
-	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats, host: p.host}
+	return &staticCtx{ns: p.nsSnapshot(), baseURI: p.opts.BaseURI, formats: p.formats, host: p.host, coll: p.coll, collURI: p.collURI}
 }
 
 // constructorType: the type with this local name in the xs namespace has a constructor function (F&O 18).
@@ -1634,4 +1642,7 @@ type staticCtx struct {
 	formats map[Name]*DecimalFormat
 	// host: the functions of the caller for fn:function-lookup
 	host map[funcKey]*builtin
+	// coll, collURI: the default collation when it is not the codepoint one (CompileOptions.DefaultCollation)
+	coll    *collator
+	collURI string
 }

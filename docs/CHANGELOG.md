@@ -4,6 +4,23 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
 
 ## Unreleased
 
+API for goxslt3go after its first run of the W3C XSLT 3.0 suite (docs/adr/0014-xslt-static-context-and-parentless-nodes.md):
+
+- `HostFunction` may be in the `fn` namespace when the library of the chosen language has no function with that
+  name and number of arguments (the XSLT functions `current`, `key`, `document`…); replacing a library function is
+  still `CodeUsage`.
+- `NewNode` makes a parentless attribute, text node (also an empty one), comment, processing instruction or
+  namespace node, the root of a tree of its own.
+- `CompileOptions.DefaultCollation`: string comparisons, `fn:default-collation` and the functions called without a
+  collation argument use it; an unsupported collation is `FOCH0002` from `Compile`.
+- `Document.UnparsedEntity` and `Builder.SetUnparsedEntity`; `Parse` does not fill them yet (it needs goxmlgo to list
+  the entities).
+- `BuildOptions.BaseURI` and `ParseOptions.BaseURI`: a base URI apart from the document URI.
+- `Budget.Charge` adds steps and memory of the caller; limits in `EvalOptions` next to a `Budget`, or in
+  `Call.Evaluate`, now apply to that one evaluation inside the budget instead of being `CodeUsage` (ADR 0013,
+  question 2, changed by ADR 0014).
+- Two parentless namespace nodes with the same prefix are no longer the same node for `Same`.
+
 Fixes found by the W3C XSLT 3.0 suite in goxslt3go (2026-12-30), each checked against the Recommendation:
 
 - A general comparison of `xs:untypedAtomic` with `xs:QName` resolves the prefix with the statically known

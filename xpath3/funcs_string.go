@@ -69,10 +69,18 @@ func findCollation(uri string) (*collator, *Error) {
 	return nil, xerr("FOCH0002", "unknown collation "+strconv.Quote(uri))
 }
 
+// defaultCollator is the default collation of the static context (CompileOptions.DefaultCollation).
+func defaultCollator(s *staticCtx) *collator {
+	if s != nil && s.coll != nil {
+		return s.coll
+	}
+	return codepointCollator
+}
+
 // collationArg returns the collation from argument number i (if the function was called with it) or the default.
 func collationArg(s *staticCtx, a []Sequence, i int) (*collator, error) {
 	if len(a) <= i {
-		return codepointCollator, nil
+		return defaultCollator(s), nil
 	}
 	uri := str(a[i])
 	if !isAbsoluteURI(uri) && s != nil && s.baseURI != "" {
