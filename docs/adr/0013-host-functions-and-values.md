@@ -3,7 +3,7 @@
 Status: **accepted** 2026-12-29 (drafted on the owner's instruction "tak" of 2026-12-29; accepted by their "Tak" to
 the question "Czy przyjmujesz ADR 0013 w tej postaci?", that is with the names from points 1–6 and with the error
 `CodeUsage` for limits given next to a budget; code 2026-12-29). Question 3 (release together with stage 9 or
-separately) stays open. Extends ADR 0002 (section "What is not in the API yet"). The change only adds API: nothing from
+separately): together, as v0.3.0 (2026-12-29). Extends ADR 0002 (section "What is not in the API yet"). The change only adds API: nothing from
 v0.2.0 changes meaning, so goxsdgo will not notice it. Translated from Polish on 2026-12-29 (owner's rule of that
 day: all text in go*go repositories in English); the content did not change.
 
@@ -152,4 +152,5 @@ commit, a signed tag after the owner's approval). The goxslt3go session is told 
    *Accepted 2026-12-29.*
 2. Limits given both in `EvalOptions` and in `Budget`: an error (proposed) or precedence of the budget? *An error,
    accepted 2026-12-29.*
-3. Release this as v0.3.0 together with the speedups of stage 9, or separately? *Open.*
+3. Release this as v0.3.0 together with the speedups of stage 9, or separately? *Together: the owner's "tak" of
+   2026-12-29 to preparing v0.3.0 with the new API and the speedups of stage 9.*

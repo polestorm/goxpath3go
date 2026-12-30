@@ -2,7 +2,7 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
-## Unreleased
+## v0.3.0 (2026-12-30)
 
 - `EvalOptions.MaxMemory` limits an estimate of the memory of the values an evaluation creates (sequences,
   strings, maps, arrays, documents built by `parse-xml`, `json-to-xml` and `analyze-string`); exceeding it is
@@ -26,7 +26,6 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
   result, and `@name` as an operand of a general comparison takes the attribute directly from the context node;
   steps and the memory estimate are counted as before. `/catalog/item[@kind = 'k1'] | /catalog/item[@kind = 'k2']`
   on the comparison document: 1.72 ms → 0.71 ms, `/catalog/item[@id = '2500']` 0.80 ms → 0.32 ms (docs/testing.md).
-
 - Functions of the caller (docs/adr/0013-host-functions-and-values.md): `CompileOptions.Functions` declares
   `HostFunction`s with their parameter and result types; an expression calls them like functions of the library,
   also through `name#arity`, partial application and `function-lookup`. `Call` gives the function its focus (when

@@ -11,12 +11,12 @@ have time; when it is done and tested, we will move on to goxslt3go"). Agreed ea
 in goxsltgo): XSLT 2.0/3.0 does **not** extend goxsltgo (it stays a 1.0 processor) and there is **no** separate *xslt2;
 the order is goxpath3go first, then `../goxslt3go` (XSLT 3.0).
 
-**State (2026-12-18):** released **v0.2.0** (signed tag; v0.1.0 of 2026-12-16), stages 1–8 done (`docs/roadmap.md`). XSD 1.1 support (ADR 0007: `CompileOptions.Language`,
+**State (2026-12-30):** released **v0.3.0** (signed tag; v0.2.0 of 2026-12-18, v0.1.0 of 2026-12-16), stages 1–8 done (`docs/roadmap.md`). XSD 1.1 support (ADR 0007: `CompileOptions.Language`,
 `BuildOptions.ElementRoot`, `SetElementType`, `SetAttributeType`, `EvaluateBool`, `IsLimit`) has been checked by a trial
 in goxsdgo, which is its consumer; decision of the owner of 2026-12-15: one package with options, without a separate
 XPath 2.0 package. The regular expression engine has two variants: since 2026-12-17 goregexgo is the default, and Go's `regexp` is behind the build tag
 `stdregexp` (ADR 0010 changes ADR 0006; in v0.1.0 it was the other way round); `go.mod` requires goregexgo v0.3.0 (since 2026-12-17,
-linear `FindAll`). Stage 9 of the roadmap in progress: `MaxMemory` done 2026-12-18 (ADR 0011, no limit by default), faster `//` done 2026-12-18 (XP-014), `[last()]` and constant folding 2026-12-20 (XP-015, XP-016, ADR 0012), `xs:decimal` on int64 and comparisons without a sequence (XP-017) 2026-12-27; not released. Stage 10: the API for goxslt3go (functions of the caller, `SequenceType`, `Budget`, `NewMap`, `NewFunction`; ADR 0013) done 2026-12-29, not released; whether to release it together with stage 9 the owner has not decided. Public repository; module
+linear `FindAll`). Stage 9 of the roadmap in progress: `MaxMemory` done 2026-12-18 (ADR 0011, no limit by default), faster `//` done 2026-12-18 (XP-014), `[last()]` and constant folding 2026-12-20 (XP-015, XP-016, ADR 0012), `xs:decimal` on int64 and comparisons without a sequence (XP-017) 2026-12-27; released in v0.3.0. Stage 10: the API for goxslt3go (functions of the caller, `SequenceType`, `Budget`, `NewMap`, `NewFunction`; ADR 0013) done 2026-12-29, released in v0.3.0 together with stage 9. Public repository; module
 `github.com/polestorm/goxpath3go`, package `xpath3`; commit and push at the owner's request. Release fuzzing campaigns
 and measurements: `docs/test-log.md`. All questions in `docs/adr/open-questions.md` are closed; postponed until after v0.1.0:
 external entities in `parse-xml` (item 15), `MaxMemory` (item 17), `gounicodego` (item 12, ADR 0009). Not settled:

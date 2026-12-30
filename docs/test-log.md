@@ -341,3 +341,30 @@ documents, with the same Go token stream.
 | 2026-12-29 | `dd4881b`, clean tree | full rerun of `tools/compare`, 20 runs, Apple M4 on AC power, nothing else run by this session | agreement unchanged (goxpath3go 19 840 of 19 872, no panic, timeout or crash in any library); geometric mean of the 17 evaluations 370 µs (572 µs at `5c99849`); size 2044 kB (2010 kB); `docs/results/compare.md`; README table updated from it | `go -C tools/compare run . -root ../../testdata/qt3 -out ../../docs/results -runs 20 all` |
 | 2026-12-29 | the same | QT3 at `201a6e4` `-check`, XPath 2.0 mode `-check` | 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |
 | 2026-12-29 | the same | fuzzing campaign submitted: the four fuzzers of `xpath3`, 24 core hours each, M5 Pro, 3 processes per fuzzer, 8 h wall clock | pending | `fuzzboard submit goxpath3go 24h xpath3:FuzzCompile xpath3:FuzzEvaluate xpath3:FuzzJSON xpath3:FuzzParseDocument` |
+
+### Fuzzing for v0.3.0
+
+`dd4881b` (default build, goregexgo v0.3.0) on M5 Pro (darwin/arm64, Apple M5 Pro), 2026-12-30 00:34 to 08:34,
+8 h wall clock, 3 processes per fuzzer (12 in all), built with coverage instrumentation (every log starts with
+`gathering baseline coverage`), Go 1.26.6. No failure was found, so no input went to `testdata/fuzz`; the cache of
+the job was deleted after the campaign.
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 8 h | 3 | 24 | 1 544 576 109 | 2 758 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 8 h | 3 | 24 | 1 618 690 958 | 10 863 | 0 |
+| `FuzzJSON` (`./xpath3`) | 8 h | 3 | 24 | 1 800 508 276 | 482 | 0 |
+| `FuzzParseDocument` (`./xpath3`) | 8 h | 3 | 24 | 1 822 849 152 | 993 | 0 |
+
+On the library code of v0.3.0 (`dd4881b`): 24 core hours for each of the four fuzzers of `xpath3` (96 in all),
+6.8 billion executions, no failure, 8 h of wall clock. `FuzzEvaluate` includes the functions of the caller, a map
+from `NewMap` and a function from `NewFunction` (ADR 0013). The variant `stdregexp` differs from the default build
+only in `regex_re2.go`, whose token stream is the same as in v0.2.0; its campaign for v0.2.0 (24 core hours each
+for `FuzzCompile` and `FuzzEvaluate` on P16) still covers it. `FuzzString` and `FuzzTranslate` fuzz code unchanged
+since `1defa11` (only comments changed, same token stream), so their campaigns for v0.1.0 still apply.
+
+## v0.3.0 (2026-12-30)
+
+Released from the commit that follows `6b0e44b` (documentation only; the library code of `dd4881b`, on which the
+comparison, the QT3 checks and the fuzzing campaign above ran); tag `v0.3.0`, signed. Depends on goxmlgo v0.6.0 and
+goregexgo v0.3.0.

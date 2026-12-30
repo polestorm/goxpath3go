@@ -11,7 +11,7 @@ function library (Functions and Operators 3.1), written from the W3C recommendat
 | [lestrrat-go/helium](https://github.com/lestrrat-go/helium) | 🥉 19 835 | 🥇 0 | 1.70 ms | 🥇 3.85 ms | 10 830 kB |
 | [speedata/goxpath](https://github.com/speedata/goxpath) | 17 169 | 🥇 0 | 🥈 930 µs | 15.9 ms | 🥈 3364 kB |
 
-Measured 2026-12-29 on an Apple M4, goxpath3go at commit `dd4881b` (after v0.2.0);
+Measured 2026-12-29 on an Apple M4, goxpath3go at commit `dd4881b` (the code of v0.3.0);
 versions, settings and commands are in [docs/methodology.md](docs/methodology.md), all results in
 [docs/results/compare.md](docs/results/compare.md).
 
@@ -26,7 +26,7 @@ knroy/go-xml is faster on `count(distinct-values(...))` (0.54 ms against 0.70 ms
 predicates that compare an attribute. Differences below about 10% are noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
-**v0.2.0** (2026-12-18). The API may still change before v1.0.0; changes are listed in
+**v0.3.0** (2026-12-30). The API may still change before v1.0.0; changes are listed in
 [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Why goxpath3go
@@ -80,7 +80,7 @@ go into `CompileOptions.Functions`, and the state of one evaluation into `EvalOp
 
 ## Status
 
-All planned stages are done (2026-12-18, v0.2.0):
+All planned stages are done (2026-12-30, v0.3.0):
 
 | Part | State |
 |---|---|
@@ -95,7 +95,8 @@ All planned stages are done (2026-12-18, v0.2.0):
 | XPath 2.0 mode, the subset for type alternatives, element as the root of a tree, typed nodes given by the caller | done; tried with the XML Schema 1.1 validator of goxsdgo (docs/adr/0007) |
 | Comparison with other libraries, benchmarks, measured limits | done |
 | Fuzzing campaign | done: 24 core hours per fuzzer on the code of the release, no failure |
-| Release | v0.2.0, 2026-12-18 |
+| Functions of the caller, sequence types, a shared budget of limits, maps and functions from Go (for XSLT 3.0) | done (docs/adr/0013) |
+| Release | v0.3.0, 2026-12-30 |
 
 What the package does **not** do:
 
@@ -126,11 +127,12 @@ What the package does **not** do:
 - in the XPath 2.0 mode a few results follow XPath 3.1 where the two differ in detail (docs/adr/0007 has the
   list).
 
-Fuzzing (2026-12-17): the four fuzzers of `xpath3`, 24 core hours each (96 in all) on the library code of
-v0.2.0 (`8c275d5`), on linux/arm64, 11.1 billion executions, no failure; the runs took 9.6 h of wall clock, the
-longest 4.8 h. The variant on Go's `regexp` had 24 core hours for `FuzzCompile` and `FuzzEvaluate` on linux/amd64,
-no failure. The fuzzers of `internal/xnorm` and `internal/xregex` test code unchanged since v0.1.0, whose
-campaigns (24 core hours each on linux/arm64 and on darwin/arm64) still apply. Details:
+Fuzzing (2026-12-30): the four fuzzers of `xpath3`, 24 core hours each (96 in all) on the library code of
+v0.3.0 (`dd4881b`), on darwin/arm64, 6.8 billion executions, no failure; the runs took 8 h of wall clock. The
+variant on Go's `regexp` differs only in `regex_re2.go`, whose code has not changed since v0.2.0, when that variant
+had 24 core hours for `FuzzCompile` and `FuzzEvaluate` on linux/amd64. The fuzzers of `internal/xnorm` and
+`internal/xregex` test code unchanged since v0.1.0, whose campaigns (24 core hours each on linux/arm64 and on
+darwin/arm64) still apply. Details:
 [docs/test-log.md](docs/test-log.md).
 
 ## The test corpus
