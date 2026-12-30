@@ -1,5 +1,5 @@
-# goxpath3go tools/compare; date 2026-12-29; commit dd4881b; go1.26.11 darwin/arm64; Apple M4, 10 logical CPUs
-# module github.com/polestorm/goxpath3go working tree at dd4881b
+# goxpath3go tools/compare; date 2026-12-30; commit 908de1b; go1.27.5 darwin/arm64; Apple M4, 10 logical CPUs
+# module github.com/polestorm/goxpath3go working tree at 908de1b
 # module github.com/polestorm/goxmlgo v0.6.0
 # module github.com/polestorm/goregexgo v0.3.0
 # module github.com/speedata/goxpath v1.0.23
