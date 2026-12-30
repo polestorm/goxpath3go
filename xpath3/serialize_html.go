@@ -129,11 +129,13 @@ func (w *serializer) isContentTypeMeta(n *Node) bool {
 func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 	html := w.p.method == "html"
 	isHTML := w.isHTMLElement(n)
-	if html && !isHTML {
-		// an XML island: an element outside HTML goes by the rules of the xml method
+	v5 := w.p.htmlVersion >= 5
+	foreign := n.space == namespaceSVG || n.space == namespaceMathML
+	if html && !isHTML && !(v5 && foreign && n.prefix != "") {
+		// an XML island: an element outside HTML goes by the rules of the xml method; in HTML5 an SVG or MathML
+		// element with a prefix loses it below (Serialization 3.1, 7.1)
 		return w.element(n, top, indent, level)
 	}
-	v5 := w.p.htmlVersion >= 5
 	lname := strings.ToLower(n.local)
 	name := n.QName()
 	// prefix normalization (HTML5): XHTML, SVG and MathML elements without a prefix, with the default namespace
@@ -184,7 +186,8 @@ func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 			continue
 		}
 		value := a.value
-		if plain && w.p.escapeURI && htmlURIAttrs[aname] {
+		w.noMap = plain && w.p.escapeURI && htmlURIAttrs[aname]
+		if w.noMap {
 			value = escapeURIAttr(value)
 		}
 		w.b.WriteString(`="`)
@@ -197,6 +200,7 @@ func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 		default:
 			err = w.xmlText(value, true)
 		}
+		w.noMap = false
 		if err != nil {
 			return err
 		}
@@ -208,9 +212,10 @@ func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 		switch {
 		case html && void:
 			w.b.WriteByte('>')
-		case !html && void && !v5:
+		case !html && void:
+			// the space is required before 5.0 and allowed in 5.0, where the example is also <br /> (Serialization 3.1, 6)
 			w.b.WriteString(" />")
-		case !html && (void || !isHTML):
+		case !isHTML:
 			w.b.WriteString("/>")
 		default:
 			w.b.WriteString("></" + name + ">")
@@ -251,12 +256,9 @@ func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 			prefix = n.prefix + ":"
 		}
 		w.b.WriteString("<" + prefix + `meta http-equiv="Content-Type" content="` + w.p.mediaType + "; charset=" + w.p.encoding + `"`)
-		switch {
-		case html:
+		if html {
 			w.b.WriteByte('>')
-		case v5:
-			w.b.WriteString("/>")
-		default:
+		} else {
 			w.b.WriteString(" />")
 		}
 	}

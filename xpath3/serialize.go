@@ -461,6 +461,8 @@ type serializer struct {
 	// state of the html and xhtml methods: nesting in script or style, the default namespace written in the result
 	raw       int
 	defaultNS string
+	// noMap: a URI attribute that is %-escaped, to which character maps do not apply (Serialization 3.1, 11)
+	noMap bool
 }
 
 // serItem is an item of the normalized sequence: a node or text (n == nil).
@@ -554,7 +556,7 @@ func (w *serializer) chars(s string, escape func(string) error) error {
 		}
 		return escape(t)
 	}
-	if len(w.p.charMap) == 0 {
+	if len(w.p.charMap) == 0 || w.noMap {
 		return plain(s)
 	}
 	start := 0
@@ -570,6 +572,40 @@ func (w *serializer) chars(s string, escape func(string) error) error {
 		start = i + len(string(r))
 	}
 	return plain(s[start:])
+}
+
+// quoteLiteral encloses a public or system identifier in quotation marks, or in apostrophes when it contains a
+// quotation mark (XML 1.0, production SystemLiteral; Serialization 3.1 does not allow both in doctype-system).
+func quoteLiteral(s string) string {
+	if strings.ContainsRune(s, '"') {
+		return "'" + s + "'"
+	}
+	return `"` + s + `"`
+}
+
+// cdataText writes text as CDATA sections. "]]>" is split between two sections, and a character that the encoding
+// lacks closes the section and is written as a character reference (Serialization 3.1, 5.1.5).
+func (w *serializer) cdataText(s string) {
+	s = strings.ReplaceAll(s, "]]>", "]]]]><![CDATA[>")
+	open := false
+	for _, r := range s {
+		if w.p.maxChar != 0 && r > w.p.maxChar {
+			if open {
+				w.b.WriteString("]]>")
+				open = false
+			}
+			w.charRef(r)
+			continue
+		}
+		if !open {
+			w.b.WriteString("<![CDATA[")
+			open = true
+		}
+		w.b.WriteRune(r)
+	}
+	if open {
+		w.b.WriteString("]]>")
+	}
 }
 
 func (w *serializer) charRef(r rune) {
@@ -729,7 +765,7 @@ func (w *serializer) element(n *Node, top, indent bool, level int) error {
 				continue
 			}
 			if cdata {
-				w.b.WriteString("<![CDATA[" + strings.ReplaceAll(ch.value, "]]>", "]]]]><![CDATA[>") + "]]>")
+				w.cdataText(ch.value)
 				continue
 			}
 		}
@@ -823,11 +859,11 @@ func (w *serializer) xml(seq Sequence) error {
 				w.b.WriteString("<!DOCTYPE " + name)
 				switch {
 				case p.doctypePublic != "" && p.doctypeSystem != "":
-					w.b.WriteString(` PUBLIC "` + p.doctypePublic + `" "` + p.doctypeSystem + `">`)
+					w.b.WriteString(" PUBLIC " + quoteLiteral(p.doctypePublic) + " " + quoteLiteral(p.doctypeSystem) + ">")
 				case p.doctypePublic != "" && html:
-					w.b.WriteString(` PUBLIC "` + p.doctypePublic + `">`)
+					w.b.WriteString(" PUBLIC " + quoteLiteral(p.doctypePublic) + ">")
 				default:
-					w.b.WriteString(` SYSTEM "` + p.doctypeSystem + `">`)
+					w.b.WriteString(" SYSTEM " + quoteLiteral(p.doctypeSystem) + ">")
 				}
 			case html5 && blank && strings.EqualFold(it.n.local, "html") && w.isHTMLElement(it.n):
 				w.b.WriteString("<!DOCTYPE " + it.n.local + ">")

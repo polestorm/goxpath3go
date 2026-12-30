@@ -13,6 +13,8 @@ type nodeTest struct {
 	// the type in element(n, T) and attribute(n, T); hasType when given
 	hasType bool
 	typ     Type
+	// nillable: element(n, T?), which also matches a nilled element
+	nillable bool
 	// docElem: the element test in document-node(element(...))
 	docElem *nodeTest
 }
@@ -32,6 +34,10 @@ func (t *nodeTest) matches(n *Node) bool {
 	if t.hasType {
 		// without a type from the caller an element has xs:untyped, an attribute xs:untypedAtomic
 		if !n.TypeAnnotation().DerivesFrom(t.typ) {
+			return false
+		}
+		// element(n, T) without "?" requires the nilled property to be false (XPath 3.1, 2.5.5.3)
+		if !t.nillable && n.kind == KindElement && n.Nilled() {
 			return false
 		}
 	}
@@ -79,6 +85,9 @@ func (t *nodeTest) String() string {
 		s := t.kind.String() + "(" + name
 		if t.hasType {
 			s += ", " + t.typ.String()
+			if t.nillable {
+				s += "?"
+			}
 		}
 		return s + ")"
 	case KindProcInst:
@@ -374,6 +383,21 @@ func itemSubtype(a, b *seqType) bool {
 	return false
 }
 
+// annotation gives the type and nillability that an element or attribute test requires; typed is false when the
+// test allows every type (no type, element(n, xs:anyType?) or attribute(n, xs:anySimpleType)).
+func (t *nodeTest) annotation() (typ Type, nillable, typed bool) {
+	if t.kind == KindAttribute {
+		if !t.hasType || t.typ == TypeAnySimpleType {
+			return TypeAnySimpleType, false, false
+		}
+		return t.typ, false, true
+	}
+	if !t.hasType || t.typ == TypeAnyType && t.nillable {
+		return TypeAnyType, true, false
+	}
+	return t.typ, t.nillable, true
+}
+
 func nodeTestSubtype(a, b *nodeTest) bool {
 	if b.kind == 0 {
 		return true
@@ -389,17 +413,11 @@ func nodeTestSubtype(a, b *nodeTest) bool {
 			return false
 		}
 	}
-	if b.hasType {
-		ann := TypeUntyped
-		if a.kind == KindAttribute {
-			ann = TypeUntypedAtomic
-		}
-		at := TypeAnyType
-		if a.hasType {
-			at = a.typ
-		}
-		// a without a type allows any type; it is enough that the annotation of nodes without a schema matches b
-		if !a.hasType && !ann.DerivesFrom(b.typ) || a.hasType && !at.DerivesFrom(b.typ) {
+	if bt, bn, typed := b.annotation(); typed {
+		// XPath 3.1, 2.5.6.2, rules 14-18: a test without a type stands for element(n, xs:anyType?) or
+		// attribute(n, xs:anySimpleType); a nillable test is not a subtype of one that is not
+		at, an, _ := a.annotation()
+		if !at.DerivesFrom(bt) || an && !bn {
 			return false
 		}
 	}

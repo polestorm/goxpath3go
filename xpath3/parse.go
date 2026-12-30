@@ -462,7 +462,13 @@ func (p *parser) parseComparison() (expr, *Error) {
 	switch t.kind {
 	case tSym:
 		if op, ok := generalOps[t.text]; ok {
-			mk = func(r expr) expr { return p.fold(&generalCmp{op, l, r}) }
+			mk = func(r expr) expr {
+				g := &generalCmp{op: op, l: l, r: r}
+				if !p.v20 {
+					g.ns = p.nsSnapshot()
+				}
+				return p.fold(g)
+			}
 		} else if t.text == "<<" || t.text == ">>" {
 			mk = func(r expr) expr { return &nodeCmp{t.text, l, r} }
 		}
@@ -1067,7 +1073,7 @@ func (p *parser) parseKindTest() (*nodeTest, *Error) {
 				p.pos++
 				test.hasType, test.typ = true, typ
 				if t.local == "element" {
-					p.acceptSym("?")
+					test.nillable = p.acceptSym("?")
 				}
 			}
 		}

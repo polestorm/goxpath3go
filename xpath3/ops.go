@@ -124,16 +124,16 @@ func compareAtomic(op int, a, b Atomic, tz int) (bool, *Error) {
 }
 
 // generalCompare performs a general comparison of one pair (XPath 3.1, 3.7.2).
-func generalCompare(op int, a, b Atomic, tz int) (bool, *Error) {
+func generalCompare(op int, a, b Atomic, tz int, ns nsLookup) (bool, *Error) {
 	ua, ub := a.typ == TypeUntypedAtomic, b.typ == TypeUntypedAtomic
 	var err *Error
 	switch {
 	case ua && ub:
 		a.typ, b.typ = TypeString, TypeString
 	case ua:
-		a, err = castUntypedLike(a, b)
+		a, err = castUntypedLike(a, b, ns)
 	case ub:
-		b, err = castUntypedLike(b, a)
+		b, err = castUntypedLike(b, a, ns)
 	}
 	if err != nil {
 		return false, err
@@ -142,7 +142,7 @@ func generalCompare(op int, a, b Atomic, tz int) (bool, *Error) {
 }
 
 // castUntypedLike casts an xs:untypedAtomic to the type of the other operand of a general comparison.
-func castUntypedLike(u, other Atomic) (Atomic, *Error) {
+func castUntypedLike(u, other Atomic, ns nsLookup) (Atomic, *Error) {
 	t := other.typ
 	switch {
 	case t.isNumeric():
@@ -157,7 +157,7 @@ func castUntypedLike(u, other Atomic) (Atomic, *Error) {
 	default:
 		t = t.primitive()
 	}
-	return castAtomic(u, t, nil)
+	return castAtomic(u, t, ns)
 }
 
 func divByZero() *Error { return xerr("FOAR0001", "division by zero") }

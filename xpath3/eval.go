@@ -546,6 +546,8 @@ func evalOptional(c *evalCtx, e expr, what string) (Atomic, bool, error) {
 type generalCmp struct {
 	op   int
 	l, r expr
+	// ns resolves prefixes when an xs:untypedAtomic is cast to xs:QName (F&O 3.1, 19.2); nil in the XPath 2.0 mode
+	ns nsLookup
 }
 
 func (e *generalCmp) eval(c *evalCtx) (Sequence, error) {
@@ -591,7 +593,7 @@ func (e *generalCmp) evalBool(c *evalCtx) (bool, error) {
 					return false, err
 				}
 			}
-			ok, xe := generalCompare(e.op, a, b, c.d.tz)
+			ok, xe := generalCompare(e.op, a, b, c.d.tz, e.ns)
 			if xe != nil {
 				return false, xe
 			}

@@ -2,7 +2,22 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
-## v0.3.0 (2026-12-30)
+## Unreleased
+
+Fixes found by the W3C XSLT 3.0 suite in goxslt3go (2026-12-30), each checked against the Recommendation:
+
+- A general comparison of `xs:untypedAtomic` with `xs:QName` resolves the prefix with the statically known
+  namespaces (F&O 3.1, 19.2) instead of raising `FONS0004` (xslt30-test `choose-0106`). The XPath 2.0 mode is
+  unchanged.
+- Subtypes of element and attribute tests follow XPath 3.1, 2.5.6.2, rules 13–18: `element(e)` is no longer a
+  subtype of `element(e, xs:anyType)` or `element(*, xs:untyped)`, the `?` of `element(n, T?)` is kept, and
+  `element(n, T)` without `?` no longer matches a nilled element (`higher-order-functions-034`).
+- `serialize`: a `doctype-system` or `doctype-public` with a quotation mark is written between apostrophes
+  (`output-0311`); a CDATA section is closed before a character that the encoding lacks, which is written as a
+  character reference (`output-0115b`–`e`); character maps do not apply to URI attributes that are %-escaped
+  (`character-map-009`); in HTML5 an SVG or MathML element with a prefix is written without it, with a default
+  namespace declaration (`output-0602a`, `-b`, `output-0603a`); the xhtml method writes an empty void element as
+  `<br />` with a space also for `html-version` 5 (allowed there, required before 5; `output-0134`).
 
 - `EvalOptions.MaxMemory` limits an estimate of the memory of the values an evaluation creates (sequences,
   strings, maps, arrays, documents built by `parse-xml`, `json-to-xml` and `analyze-string`); exceeding it is
