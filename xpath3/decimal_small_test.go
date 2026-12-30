@@ -2,7 +2,9 @@ package xpath3
 
 import (
 	"math"
+	"math/big"
 	"math/rand/v2"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -169,6 +171,45 @@ func TestSmallDecimalExpressions(t *testing.T) {
 		got, err := evalFold(t, tc.src, false, EvalOptions{})
 		if err != nil || got != tc.want {
 			t.Errorf("%s = %s %v, want %s", tc.src, got, err, tc.want)
+		}
+	}
+}
+
+// TestSmallDecimalFloat: Float64 of an xs:decimal without the decimal string is the same as ParseFloat of the
+// canonical form, near the limits of the fast path and beyond them.
+// REQ: FO-002
+func TestSmallDecimalFloat(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 14))
+	check := func(c int64, scale int32) {
+		t.Helper()
+		d := dec{big.NewInt(c), scale}
+		want, _ := strconv.ParseFloat(d.String(), 64)
+		if got := d.float64(); got != want {
+			t.Fatalf("%s: got %v, want %v", d.String(), got, want)
+		}
+		if f, ok := smallDecFloat(c, scale); ok && f != want {
+			t.Fatalf("smallDecFloat(%d, %d) = %v, want %v", c, scale, f, want)
+		}
+	}
+	edges := []int64{0, 1, -1, 7, 1<<53 - 1, 1 << 53, 1<<53 + 1, -(1 << 53), math.MaxInt64, math.MinInt64 + 1}
+	for _, c := range edges {
+		for s := int32(0); s <= 25; s++ {
+			check(c, s)
+		}
+	}
+	for range 200000 {
+		c := r.Int64N(1<<54) - 1<<53
+		if r.IntN(2) == 0 {
+			c = r.Int64N(1000000) - 500000
+		}
+		check(c, int32(r.IntN(24)))
+	}
+	// the same through an expression
+	for _, tc := range [][2]string{{"xs:double(0.1) eq 0.1e0", "true"}, {"xs:double(-123.4567) eq -123.4567e0", "true"},
+		{"0.3 eq 0.3e0", "true"}, {"xs:float(0.1) eq xs:float(0.1e0)", "true"}} {
+		got, err := evalFold(t, tc[0], false, EvalOptions{})
+		if err != nil || got != tc[1] {
+			t.Errorf("%s = %s %v, want %s", tc[0], got, err, tc[1])
 		}
 	}
 }

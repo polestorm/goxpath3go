@@ -817,14 +817,7 @@ func (w *serializer) xml(seq Sequence) error {
 			return serErr("SEPM0010", "undeclare-prefixes is yes and the version is 1.0")
 		}
 		if !p.omitDecl {
-			w.b.WriteString(`<?xml version="` + p.version + `" encoding="` + p.encoding + `"`)
-			if p.standalone != "" {
-				w.b.WriteString(` standalone="` + p.standalone + `"`)
-			}
-			w.b.WriteString("?>")
-			if p.indent {
-				w.b.WriteByte('\n')
-			}
+			w.xmlDecl()
 		}
 	}
 	// the document type declaration: from the parameters, and in HTML5 also a bare <!DOCTYPE html> before html
@@ -1066,6 +1059,19 @@ func (w *serializer) adaptiveAtomic(a Atomic) error {
 	return nil
 }
 
+// xmlDecl writes the XML declaration from the parameters.
+func (w *serializer) xmlDecl() {
+	p := w.p
+	w.b.WriteString(`<?xml version="` + p.version + `" encoding="` + p.encoding + `"`)
+	if p.standalone != "" {
+		w.b.WriteString(` standalone="` + p.standalone + `"`)
+	}
+	w.b.WriteString("?>")
+	if p.indent {
+		w.b.WriteByte('\n')
+	}
+}
+
 // adaptiveItem writes an item with the adaptive method (Serialization 3.1, 10).
 func (w *serializer) adaptiveItem(it Item, level int) error {
 	if err := w.c.step(1); err != nil {
@@ -1112,6 +1118,10 @@ func (w *serializer) adaptiveItem(it Item, level int) error {
 			w.b.Reset()
 			w.b.WriteString(s[:i] + s[i+1:])
 		default:
+			// Serialization 3.1, 10.1.6: the declaration comes before every node given to the XML method
+			if !w.p.omitDecl {
+				w.xmlDecl()
+			}
 			return w.node(v, true, w.p.indent, 0)
 		}
 	case *Array:

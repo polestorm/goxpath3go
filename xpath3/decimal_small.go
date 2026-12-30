@@ -19,6 +19,23 @@ var pow10i64 = func() [19]int64 {
 	return t
 }()
 
+// pow10f[n] = 10^n, exact in float64 up to n = 22.
+var pow10f = [23]float64{1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16,
+	1e17, 1e18, 1e19, 1e20, 1e21, 1e22}
+
+// smallDecFloat gives c × 10^-scale as a float64 without the decimal string when that is exact to compute: with
+// |c| ≤ 2^53 and scale ≤ 22 both c and 10^scale are exact in float64 and one IEEE division rounds correctly to the
+// nearest, as ParseFloat of the decimal form does. ok is false otherwise.
+func smallDecFloat(c int64, scale int32) (float64, bool) {
+	if scale == 0 {
+		return float64(c), true
+	}
+	if scale < 0 || scale > 22 || c > 1<<53 || c < -(1<<53) {
+		return 0, false
+	}
+	return float64(c) / pow10f[scale], true
+}
+
 // parseSmallDec reads the lexical form of an xs:decimal with at most 18 digits. fast is false for a longer form
 // and for an invalid one; parseDec then recognizes the latter.
 func parseSmallDec(s string) (c int64, scale int32, fast bool) {

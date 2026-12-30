@@ -710,7 +710,13 @@ func (e *valueCmp) eval(c *evalCtx) (Sequence, error) {
 	if err := c.chargeBytes(min(len(a.s), len(b.s))); err != nil {
 		return nil, err
 	}
-	ok, xe := compareCollated(e.op, a, b, c.d.tz, e.coll)
+	var ok bool
+	var xe *Error
+	if e.coll == nil {
+		ok, xe = compareAtomic(e.op, a, b, c.d.tz)
+	} else {
+		ok, xe = compareCollated(e.op, a, b, c.d.tz, e.coll)
+	}
 	if xe != nil {
 		return nil, xe
 	}

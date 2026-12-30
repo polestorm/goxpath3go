@@ -205,8 +205,10 @@ func (d dec) String() string {
 }
 
 func (d dec) float64() float64 {
-	if d.scale == 0 && d.c.IsInt64() {
-		return float64(d.c.Int64())
+	if d.c.IsInt64() {
+		if f, ok := smallDecFloat(d.c.Int64(), d.scale); ok {
+			return f
+		}
 	}
 	// the decimal form and ParseFloat give correct rounding to the nearest
 	f, _ := strconv.ParseFloat(d.String(), 64)

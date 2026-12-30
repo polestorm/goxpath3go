@@ -34,7 +34,16 @@ Fixes found by the W3C XSLT 3.0 suite in goxslt3go (2026-12-30), each checked ag
   character reference (`output-0115b`–`e`); character maps do not apply to URI attributes that are %-escaped
   (`character-map-009`); in HTML5 an SVG or MathML element with a prefix is written without it, with a default
   namespace declaration (`output-0602a`, `-b`, `output-0603a`); the xhtml method writes an empty void element as
-  `<br />` with a space also for `html-version` 5 (allowed there, required before 5; `output-0134`).
+  `<br />` with a space also for `html-version` 5 (allowed there, required before 5; `output-0134`); the adaptive
+  method writes the XML declaration before every node it gives to the XML method when `omit-xml-declaration` is
+  `no` (Serialization 3.1, 10.1.6; `output-0721`).
+
+Speed:
+
+- Comparisons with the codepoint collation no longer go through the collation check: at `f7255a2` the attribute
+  equality and the union of `BenchmarkEvaluate` were about 7% slower than at `272487d`, now within 1.5%.
+- `Float64` of an `xs:decimal` with at most 2^53 in the coefficient and at most 22 fraction digits divides two exact
+  float64 values instead of parsing the decimal string; the result is the same (reported by goxslt3go).
 
 - `EvalOptions.MaxMemory` limits an estimate of the memory of the values an evaluation creates (sequences,
   strings, maps, arrays, documents built by `parse-xml`, `json-to-xml` and `analyze-string`); exceeding it is

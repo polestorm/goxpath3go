@@ -129,6 +129,13 @@ func TestSerializeW3CXSLT(t *testing.T) {
 			`<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body><svg xmlns="http://www.w3.org/2000/svg"><g/></svg></body></html>`},
 		{"output-0134", `serialize(parse-xml('<html xmlns="http://www.w3.org/1999/xhtml"><body><br/></body></html>'), map{'method':'xhtml','html-version':5})`,
 			`<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body><br /></body></html>`},
+		// Serialization 3.1, 10.1.6: a declaration before every node the adaptive method gives to the XML method
+		{"output-0721", `serialize(parse-xml('<test>AAA</test>'), map{'method':'adaptive','omit-xml-declaration':false()})`,
+			`<?xml version="1.0" encoding="UTF-8"?><test>AAA</test>`},
+		{"adaptive-decl-each-node", `serialize((parse-xml('<a/>')/a, 1, [parse-xml('<b/>')/b]), map{'method':'adaptive','omit-xml-declaration':false()})`,
+			"<?xml version=\"1.0\" encoding=\"UTF-8\"?><a/>\n1\n[<?xml version=\"1.0\" encoding=\"UTF-8\"?><b/>]"},
+		{"adaptive-decl-default", `serialize(parse-xml('<test>AAA</test>'), map{'method':'adaptive'})`,
+			`<test>AAA</test>`},
 	} {
 		if got := serializeOf(t, tc.src); got != tc.want {
 			t.Errorf("%s:\n got %s\nwant %s", tc.name, got, tc.want)

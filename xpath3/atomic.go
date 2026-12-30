@@ -136,8 +136,10 @@ func (a Atomic) Float64() float64 {
 	case TypeDouble, TypeFloat:
 		return a.f
 	case TypeDecimal:
-		if a.big == nil && a.scale == 0 {
-			return float64(a.i)
+		if a.big == nil {
+			if f, ok := smallDecFloat(a.i, a.scale); ok {
+				return f
+			}
 		}
 		return a.dec().float64()
 	}

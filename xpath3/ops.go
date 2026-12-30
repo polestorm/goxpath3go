@@ -150,6 +150,10 @@ func generalCompare(op int, a, b Atomic, tz int, ns nsLookup, coll *collator) (b
 	if err != nil {
 		return false, err
 	}
+	if coll == nil {
+		// the codepoint collation without the extra call: compareCollated is not inlined
+		return compareAtomic(op, a, b, tz)
+	}
 	return compareCollated(op, a, b, tz, coll)
 }
 
