@@ -50,25 +50,27 @@ func fuzzHost(tb testing.TB) ([]HostFunction, *Function) {
 	}
 	str, _ := ParseSequenceType("xs:string", CompileOptions{})
 	integer, _ := ParseSequenceType("xs:integer", CompileOptions{})
-	return []HostFunction{
-			{Name: Name{hostNS, "id"}, Params: []*SequenceType{nil},
-				Call: func(c *Call, args []Sequence) (Sequence, error) { return args[0], nil }},
-			{Name: Name{hostNS, "ctx"}, Focus: true,
-				Call: func(c *Call, args []Sequence) (Sequence, error) {
-					if c.Item() == nil {
-						return nil, nil
-					}
-					return Sequence{c.Item(), Integer(int64(c.Position()))}, nil
-				}},
-			{Name: Name{hostNS, "eval"}, Params: []*SequenceType{str}, Result: integer,
-				Call: func(c *Call, args []Sequence) (Sequence, error) {
-					return c.Evaluate(inner, nil, EvalOptions{Variables: map[Name]Sequence{s: args[0]}})
-				}},
-			{Name: Name{hostNS, "map"},
-				Call: func(c *Call, args []Sequence) (Sequence, error) { return Sequence{m}, nil }},
-		}, NewFunction(Name{}, []*SequenceType{integer}, integer, func(c *Call, args []Sequence) (Sequence, error) {
-			return Sequence{Integer(args[0][0].(Atomic).i % 7)}, nil
-		})
+	fns := []HostFunction{
+		{Name: Name{hostNS, "id"}, Params: []*SequenceType{nil},
+			Call: func(c *Call, args []Sequence) (Sequence, error) { return args[0], nil }},
+		{Name: Name{hostNS, "ctx"}, Focus: true,
+			Call: func(c *Call, args []Sequence) (Sequence, error) {
+				if c.Item() == nil {
+					return nil, nil
+				}
+				return Sequence{c.Item(), Integer(int64(c.Position()))}, nil
+			}},
+		{Name: Name{hostNS, "eval"}, Params: []*SequenceType{str}, Result: integer,
+			Call: func(c *Call, args []Sequence) (Sequence, error) {
+				return c.Evaluate(inner, nil, EvalOptions{Variables: map[Name]Sequence{s: args[0]}})
+			}},
+		{Name: Name{hostNS, "map"},
+			Call: func(c *Call, args []Sequence) (Sequence, error) { return Sequence{m}, nil }},
+	}
+	g := NewFunction(Name{}, []*SequenceType{integer}, integer, func(c *Call, args []Sequence) (Sequence, error) {
+		return Sequence{Integer(args[0][0].(Atomic).i % 7)}, nil
+	})
+	return fns, g
 }
 
 // fuzzLimits: small limits, so that one input does not occupy the fuzzer for long.

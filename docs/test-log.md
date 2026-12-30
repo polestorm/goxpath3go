@@ -368,3 +368,9 @@ since `1defa11` (only comments changed, same token stream), so their campaigns f
 Released from the commit that follows `6b0e44b` (documentation only; the library code of `dd4881b`, on which the
 comparison, the QT3 checks and the fuzzing campaign above ran); tag `v0.3.0`, signed. Depends on goxmlgo v0.6.0 and
 goregexgo v0.3.0.
+
+## After v0.3.0
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2026-12-30 | working tree on `821e0bd` | CI: since `521bfe8` the `gofmt` step of the job `stable` on ubuntu (Go 1.27.5) failed, so the later steps of that one job did not run; the other five jobs passed. gofmt of Go 1.27.5 indents a composite literal in a multi-value `return` of `fuzzHost` (`xpath3/fuzz_test.go`) differently from Go 1.26.6. The literal now goes into a variable first; the fuzzer is the same | `gofmt -l .` empty with Go 1.26.6 and 1.27.5; `go vet ./...`, `go test ./...` and `go test -short -tags stdregexp ./xpath3` pass with Go 1.27.5 | `$(GOTOOLCHAIN=go1.27.5 go env GOROOT)/bin/gofmt -l .` |
