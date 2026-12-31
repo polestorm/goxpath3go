@@ -33,7 +33,7 @@ Conditions that the recommendations leave to the implementation have these codes
 | `xpath3-usage` | `CodeUsage` | a call the API does not allow: a declared variable without a value, a value that holds something that is not an item, a context position outside the context size |
 | `xpath3-canceled` | `CodeCanceled` | the context passed to `Evaluate` was canceled or its deadline passed; `Err` holds the error of the context |
 | `xpath3-function` | `CodeFunction` | a function of the caller (`EvalOptions.Doc`) returned an error that is not an `*Error` and that no W3C code covers; `Err` holds it |
-| `xpath3-limit-expr-depth` | `CodeLimitExprDepth` | the expression is nested deeper than `CompileOptions.MaxDepth` (default 256) |
+| `xpath3-limit-expr-depth` | `CodeLimitExprDepth` | the expression is nested deeper than `CompileOptions.MaxDepth` (default 256), or has more than `MaxExprLinks` (100 000) links of chains such as `a|b|c` (ADR 0015) |
 | `xpath3-limit-steps` | `CodeLimitSteps` | an evaluation took more steps than `EvalOptions.MaxSteps` (default 20 000 000) |
 | `xpath3-limit-sequence` | `CodeLimitSequence` | a sequence grew beyond `EvalOptions.MaxSequence` (default 1 000 000 items) |
 | `xpath3-limit-memory` | `CodeLimitMemory` | the values the evaluation created take more than `EvalOptions.MaxMemory` (no limit by default; an estimate that adds up every value created, docs/adr/0011-memory-limit.md) |

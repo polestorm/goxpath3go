@@ -2,7 +2,7 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
-## Unreleased
+## v0.4.0 (2026-12-31)
 
 API for goxslt3go after its first run of the W3C XSLT 3.0 suite (docs/adr/0014-xslt-static-context-and-parentless-nodes.md):
 
@@ -38,12 +38,23 @@ Fixes found by the W3C XSLT 3.0 suite in goxslt3go (2026-12-30), each checked ag
   method writes the XML declaration before every node it gives to the XML method when `omit-xml-declaration` is
   `no` (Serialization 3.1, 10.1.6; `output-0721`).
 
+Safety:
+
+- A long chain of operators (`a|a|…`, `/a/a/…`, `1!1!…`, `"a"||"a"||…` with a million or more links) made a tree
+  so deep that evaluating it overflowed the stack and ended the process (reported by goxslt3go). One expression
+  now has at most `MaxExprLinks` (100 000) links of chains: binary operators, path steps, predicates, calls and
+  lookups after an expression, arrows, and clauses of `for`, `let`, `some`, `every`; more is
+  `xpath3-limit-expr-depth` from `Compile` (docs/adr/0015-limit-on-chains.md). The worst chain under the limit
+  needs about 128 MB of the 1 GB stack of a goroutine.
+
 Speed:
 
-- Comparisons with the codepoint collation no longer go through the collation check: at `f7255a2` the attribute
-  equality and the union of `BenchmarkEvaluate` were about 7% slower than at `272487d`, now within 1.5%.
 - `Float64` of an `xs:decimal` with at most 2^53 in the coefficient and at most 22 fraction digits divides two exact
   float64 values instead of parsing the decimal string; the result is the same (reported by goxslt3go).
+- The default collation costs nothing when it is the codepoint one: string comparisons are as fast as in v0.3.0
+  (docs/test-log.md, 2026-12-30).
+
+## v0.3.0 (2026-12-30)
 
 - `EvalOptions.MaxMemory` limits an estimate of the memory of the values an evaluation creates (sequences,
   strings, maps, arrays, documents built by `parse-xml`, `json-to-xml` and `analyze-string`); exceeding it is

@@ -18,6 +18,13 @@ const (
 // DefaultMaxExprDepth is the default limit on the nesting of an expression.
 const DefaultMaxExprDepth = 256
 
+// MaxExprLinks limits the links of chains in one expression: binary operators, path steps, predicates, calls and
+// lookups after an expression, arrows, and the second and later clauses of for, let, some and every. Each link
+// makes the tree one level deeper, and a chain is not nested in the source, so MaxDepth does not see it. The
+// limit counts the whole expression, so parentheses do not multiply it; exceeding it is CodeLimitExprDepth.
+// Without it a long chain (a|a|… with millions of operators) would overflow the stack, which ends the process.
+const MaxExprLinks = 100_000
+
 // maxArity: the largest number of arguments in a reference f#n (for fn:concat, the only function with any number).
 const maxArity = 1 << 17
 
@@ -108,8 +115,10 @@ type parser struct {
 	formats map[Name]*DecimalFormat
 	depth   int
 	max     int
-	vars    *binding
-	fn      *fnScope
+	// links: the links of chains so far in the whole expression (MaxExprLinks)
+	links int
+	vars  *binding
+	fn    *fnScope
 	// usesFocus: the expression uses the context item (for API checks)
 	err *Error
 	// v20: the language is XPath 2.0 (CompileOptions.Language); syntax and functions of later versions are an error
@@ -185,6 +194,18 @@ func (p *parser) enter() *Error {
 }
 
 func (p *parser) leave() { p.depth-- }
+
+// link counts one link of a chain against MaxExprLinks.
+func (p *parser) link() *Error {
+	p.links++
+	if p.links > MaxExprLinks {
+		e := ownErr(CodeLimitExprDepth, "the expression has more than "+strconv.Itoa(MaxExprLinks)+
+			" operators, steps, predicates, calls and clauses that nest")
+		e.Expr, e.Offset = p.src, p.tok().pos
+		return e
+	}
+	return nil
+}
 
 var defaultPrefixes = map[string]string{
 	"xml": NamespaceXML, "xs": NamespaceXS, "xsi": NamespaceXSI, "fn": NamespaceFn, "math": NamespaceMath,
@@ -373,6 +394,9 @@ func (p *parser) parseBinding(kind string) (expr, *Error) {
 		if !p.acceptSym(",") {
 			break
 		}
+		if err := p.link(); err != nil {
+			return nil, err
+		}
 	}
 	word := "return"
 	if kind == "some" || kind == "every" {
@@ -428,6 +452,9 @@ func (p *parser) parseIf() (expr, *Error) {
 func (p *parser) parseOr() (expr, *Error) {
 	l, err := p.parseAnd()
 	for err == nil && p.acceptWord("or") {
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseAnd(); err == nil {
 			l = p.fold(&logicExpr{or: true, l: l, r: r})
@@ -439,6 +466,9 @@ func (p *parser) parseOr() (expr, *Error) {
 func (p *parser) parseAnd() (expr, *Error) {
 	l, err := p.parseComparison()
 	for err == nil && p.acceptWord("and") {
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseComparison(); err == nil {
 			l = p.fold(&logicExpr{l: l, r: r})
@@ -507,6 +537,9 @@ func (p *parser) parseConcat() (expr, *Error) {
 			return nil, err
 		}
 		p.pos++
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseRange(); err == nil {
 			l = p.fold(&concatExpr{l, r})
@@ -531,6 +564,9 @@ func (p *parser) parseAdditive() (expr, *Error) {
 	for err == nil && (p.tok().is("+") || p.tok().is("-")) {
 		op := p.tok().text[0]
 		p.pos++
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseMultiplicative(); err == nil {
 			l = p.fold(&arithExpr{op, l, r})
@@ -557,6 +593,9 @@ func (p *parser) parseMultiplicative() (expr, *Error) {
 			return l, nil
 		}
 		p.pos++
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseUnion(); err == nil {
 			l = p.fold(&arithExpr{op, l, r})
@@ -569,6 +608,9 @@ func (p *parser) parseUnion() (expr, *Error) {
 	l, err := p.parseIntersect()
 	for err == nil && (p.tok().is("|") || p.tok().isWord("union")) {
 		p.pos++
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseIntersect(); err == nil {
 			l = &setExpr{'|', l, r}
@@ -590,6 +632,9 @@ func (p *parser) parseIntersect() (expr, *Error) {
 			return l, nil
 		}
 		p.pos++
+		if err = p.link(); err != nil {
+			break
+		}
 		var r expr
 		if r, err = p.parseInstanceOf(); err == nil {
 			l = &setExpr{op, l, r}
@@ -726,6 +771,9 @@ func (p *parser) parseArrow() (expr, *Error) {
 		if err := p.later(p.tok(), "the operator =>"); err != nil {
 			return nil, err
 		}
+		if err := p.link(); err != nil {
+			return nil, err
+		}
 		p.pos++
 		t := p.tok()
 		switch {
@@ -793,6 +841,9 @@ func (p *parser) parseSimpleMap() (expr, *Error) {
 		if err := p.later(p.tok(), "the operator !"); err != nil {
 			return nil, err
 		}
+		if err := p.link(); err != nil {
+			return nil, err
+		}
 		p.pos++
 		var r expr
 		if r, err = p.parsePath(); err == nil {
@@ -849,6 +900,9 @@ func (p *parser) parsePath() (expr, *Error) {
 			l = &pathExpr{l, descendantOrSelfNode}
 		default:
 			return l, nil
+		}
+		if err := p.link(); err != nil {
+			return nil, err
 		}
 	}
 }
@@ -1107,6 +1161,12 @@ func (p *parser) parsePostfix() (expr, *Error) {
 		return nil, err
 	}
 	for {
+		switch t := p.tok(); {
+		case t.is("["), t.is("("), t.is("?"):
+			if err := p.link(); err != nil {
+				return nil, err
+			}
+		}
 		switch t := p.tok(); {
 		case t.is("["):
 			p.pos++

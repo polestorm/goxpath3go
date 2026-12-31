@@ -28,7 +28,8 @@ const (
 	CodeCanceled = "xpath3-canceled"
 	// CodeFunction: a function of the caller returned an error that is not an *Error; Err holds it.
 	CodeFunction = "xpath3-function"
-	// CodeLimitExprDepth: the expression is nested deeper than CompileOptions.MaxDepth.
+	// CodeLimitExprDepth: the expression is nested deeper than CompileOptions.MaxDepth, or has more than
+	// MaxExprLinks links of chains.
 	CodeLimitExprDepth = "xpath3-limit-expr-depth"
 	// CodeLimitSteps: an evaluation took more steps than EvalOptions.MaxSteps.
 	CodeLimitSteps = "xpath3-limit-steps"
