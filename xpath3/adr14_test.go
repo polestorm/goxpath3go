@@ -146,6 +146,9 @@ func TestBaseURIApartFromDocumentURI(t *testing.T) {
 		if d.URI() != tc.opts.URI {
 			t.Errorf("%+v: Document.URI() = %q", tc.opts, d.URI())
 		}
+		if want := strings.Split(tc.want, `"`)[1]; d.BaseURI() != want {
+			t.Errorf("%+v: Document.BaseURI() = %q, want %q", tc.opts, d.BaseURI(), want)
+		}
 	}
 }
 

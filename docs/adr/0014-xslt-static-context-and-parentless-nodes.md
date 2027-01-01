@@ -98,6 +98,8 @@ goxslt3go works today around seven gaps (its message of 2026-12-30; `goxslt3go/d
    When `BaseURI` is given, `fn:base-uri` of the document node (and of nodes without `xml:base` of their own) gives
    `BaseURI`, and `fn:document-uri` gives `URI`, which may then be empty (no document-uri). Without `BaseURI`
    everything stays as today (`URI` is both). `ParseOptions` gets the same field.
+   Addition accepted by the owner 2027-01-01 (request of goxslt3go): `Document.BaseURI()` returns the base URI of the
+   document node to Go, next to `Document.URI()`.
 
 7. **Budget charges and limits inside a budget:**
 

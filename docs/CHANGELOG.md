@@ -4,6 +4,11 @@ Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, th
 
 ## Unreleased
 
+API:
+
+- `Document.BaseURI` returns the base URI of the document node: `BuildOptions.BaseURI` or `ParseOptions.BaseURI`
+  when given, otherwise the URI (docs/adr/0014, point 6).
+
 Fixes:
 
 - `serialize` with the `html` method and HTML version 5: a prefixed SVG or MathML element loses its prefix and the

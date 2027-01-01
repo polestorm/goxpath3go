@@ -490,6 +490,10 @@ func (d *Document) Root() *Node { return d.root }
 // reads it.
 func (d *Document) URI() string { return d.uri }
 
+// BaseURI returns the base URI of the document node, as fn:base-uri gives it: BuildOptions.BaseURI or
+// ParseOptions.BaseURI when given, otherwise URI (docs/adr/0014). xml:base attributes of elements do not change it.
+func (d *Document) BaseURI() string { return d.baseURI() }
+
 // Sequence returns the number that orders this document among other documents (ParseOptions.Sequence).
 func (d *Document) Sequence() int { return d.seq }
 
