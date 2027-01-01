@@ -2,7 +2,7 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
-## v0.4.0 (2026-12-31)
+## v0.4.0 (2027-01-01)
 
 API for goxslt3go after its first run of the W3C XSLT 3.0 suite (docs/adr/0014-xslt-static-context-and-parentless-nodes.md):
 

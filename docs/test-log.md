@@ -390,3 +390,36 @@ goregexgo v0.3.0.
 | 2026-12-31 | working tree on `26bb624` | safety defect reported by goxslt3go: `"a" + strings.Repeat("|a", 5000000)` (also `/a`, `!1`, `||1`) compiles and ends the process in `Evaluate` with `fatal error: stack overflow`. Fixed by `MaxExprLinks` (100 000 links of chains per expression, ADR 0015, SAFE-014); new test `TestLongChains` (19 kinds of chain at 99 999 links compile and evaluate, at 100 001 give `xpath3-limit-expr-depth`; three groups of 50 000 in parentheses are refused; a sequence of 200 000 items compiles) | pass; the reported inputs with 5 000 000 operators of 8 kinds give `xpath3-limit-expr-depth` from `Compile` in 0.5–2.3 s (mostly tokenizing 10–40 MB) | `go test ./xpath3 -run LongChains` |
 | 2026-12-31 | the same | stack needed by a chain of 99 999 links, each of the 19 kinds in its own process with `debug.SetMaxStack` of 8, 16, …, 1024 MB, Apple M4, go1.27.5 | compiling: under 8 MB for all; evaluating: 128 MB for `+` and `*`, 64 MB for `|`, `union`, `intersect`, `except`, paths, lookups, 32 MB or less for the rest (Go's default maximum: 1 GB) | throwaway test, not kept |
 | 2026-12-31 | the same | `gofmt` (Go 1.26.6 and 1.27.5), `go vet ./...`, unit tests of both variants; QT3 `-check`, XPath 2.0 mode `-check`; short local fuzzing, Apple M4: `FuzzCompile` 60 s, `-parallel 2`, 1.0 million executions | pass; 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged; no failures, no new seeds | `qt3run [-xpath20] -check`; test binary built with `-fuzz` |
+| 2026-12-31 | `c5e586c` | release candidate campaign submitted: the four fuzzers of `xpath3`, 24 core hours each, pgx2 (linux/arm64, GB10), 4 processes per fuzzer (16 in all, counted as 10 fast cores), 9 h 36 min wall clock, started 2026-12-31 15:19, go1.27.5; the campaign on `26bb624` (M5 Pro, go1.26.6) is left to finish at 16:40, because stopping it would not start this one sooner | pending | `fuzzboard submit goxpath3go 24h xpath3:FuzzCompile xpath3:FuzzEvaluate xpath3:FuzzJSON xpath3:FuzzParseDocument` |
+| 2026-12-31 | `26bb624` | fuzzing campaign result: the four fuzzers of `xpath3`, M5 Pro (darwin/arm64, Apple M5 Pro), 2026-12-31 08:40–16:40, 8 h wall clock, 3 processes per fuzzer, 24 core hours each (96 in all), go1.26.6 (the station's Go, older than the go1.27.5 of the comparison); executions: `FuzzCompile` 1 515 404 364, `FuzzEvaluate` 1 484 759 619, `FuzzJSON` 1 733 699 753, `FuzzParseDocument` 1 764 096 095 (6 497 959 831 in all); new inputs 2 771 / 10 410 / 533 / 996. The library code differs from the release candidate `c5e586c` only by the chain limit (ADR 0015) | 0 failures, no new seeds in `testdata/fuzz`; fuzz cache removed | `fuzzboard submit goxpath3go 24h …` (row above) |
+
+### Fuzzing for v0.4.0
+
+`c5e586c` (default build, goregexgo v0.3.0) on pgx2 (linux/arm64, GB10), 2026-12-31 15:19 to 2027-01-01 01:12,
+built with coverage instrumentation (every log starts with `gathering baseline coverage`), Go 1.27.5 (the Go of the
+comparison). 4 processes per fuzzer (16 in all), so the core hours are wall clock × 4 × 10/16. A language model
+paused the station from 15:39 to 15:55; the job went on with the time left (two runs per fuzzer, 19 min 39 s and
+9 h 16 min 22 s, 9 h 36 min in all). No failure was found, so no input went to `testdata/fuzz`; the cache of the
+job was deleted after the campaign.
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 9 h 36 min | 4 | 24 | 2 512 417 505 | 2 892 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 9 h 36 min | 4 | 24 | 2 460 854 989 | 11 383 | 0 |
+| `FuzzJSON` (`./xpath3`) | 9 h 36 min | 4 | 24 | 2 789 739 700 | 490 | 0 |
+| `FuzzParseDocument` (`./xpath3`) | 9 h 36 min | 4 | 24 | 1 730 348 816 | 1 065 | 0 |
+
+On the library code of v0.4.0 (`c5e586c`): 24 core hours for each of the four fuzzers of `xpath3` (96 in all),
+9.5 billion executions, no failure. `FuzzEvaluate` includes the API of ADR 0014 (parentless nodes from `NewNode`,
+`DefaultCollation`, evaluation inside a `Budget` after `Budget.Charge`). The campaign on `26bb624` (rows above, M5 Pro,
+go1.26.6, 96 core hours, no failure) covers the same library code except the chain limit of ADR 0015. The variant
+`stdregexp` differs from the default build only in `regex_re2.go`, unchanged since v0.2.0; its campaign for v0.2.0
+still covers it. `FuzzString` and `FuzzTranslate` fuzz code unchanged since v0.1.0, so their campaigns for v0.1.0
+still apply. The comparison in the README was measured on `908de1b`; `c5e586c` changes only the parser (the
+count of links), not evaluation, so it was not rerun.
+
+## v0.4.0 (2027-01-01)
+
+Released from the commit that follows `c5e586c` (documentation only; the library code of `c5e586c`, on which the
+QT3 checks and the fuzzing campaign above ran); tag `v0.4.0`, signed. Depends on goxmlgo v0.6.0 and goregexgo
+v0.3.0.

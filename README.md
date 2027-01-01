@@ -26,7 +26,7 @@ knroy/go-xml is faster on `count(distinct-values(...))` (0.55 ms against 0.60 ms
 predicates that compare an attribute. Differences below about 10% are noise.
 ³ Size of a small program built with `-trimpath -ldflags="-s -w"`, minus the same program without XML.
 
-**v0.3.0** (2026-12-30). The API may still change before v1.0.0; changes are listed in
+**v0.4.0** (2027-01-01). The API may still change before v1.0.0; changes are listed in
 [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Why goxpath3go
@@ -80,7 +80,7 @@ go into `CompileOptions.Functions`, and the state of one evaluation into `EvalOp
 
 ## Status
 
-All planned stages are done (2026-12-30, v0.3.0):
+All planned stages are done (2027-01-01, v0.4.0):
 
 | Part | State |
 |---|---|
@@ -96,7 +96,9 @@ All planned stages are done (2026-12-30, v0.3.0):
 | Comparison with other libraries, benchmarks, measured limits | done |
 | Fuzzing campaign | done: 24 core hours per fuzzer on the code of the release, no failure |
 | Functions of the caller, sequence types, a shared budget of limits, maps and functions from Go (for XSLT 3.0) | done (docs/adr/0013) |
-| Release | v0.3.0, 2026-12-30 |
+| The static context of XSLT 3.0: its functions in `fn`, parentless nodes, the default collation, the base URI apart from the document URI, `Budget.Charge` | done (docs/adr/0014); unparsed entities from `Parse` wait for goxmlgo |
+| A limit on the links of chains in one expression, so a long flat chain of operators cannot overflow the stack | done (docs/adr/0015) |
+| Release | v0.4.0, 2027-01-01 |
 
 What the package does **not** do:
 
@@ -127,10 +129,10 @@ What the package does **not** do:
 - in the XPath 2.0 mode a few results follow XPath 3.1 where the two differ in detail (docs/adr/0007 has the
   list).
 
-Fuzzing (2026-12-30): the four fuzzers of `xpath3`, 24 core hours each (96 in all) on the library code of
-v0.3.0 (`dd4881b`), on darwin/arm64, 6.8 billion executions, no failure; the runs took 8 h of wall clock. The
-variant on Go's `regexp` differs only in `regex_re2.go`, whose code has not changed since v0.2.0, when that variant
-had 24 core hours for `FuzzCompile` and `FuzzEvaluate` on linux/amd64. The fuzzers of `internal/xnorm` and
+Fuzzing (2027-01-01): the four fuzzers of `xpath3`, 24 core hours each (96 in all) on the library code of
+v0.4.0 (`c5e586c`), on linux/arm64, 9.5 billion executions, no failure; the runs took 9 h 36 min of wall clock.
+The variant on Go's `regexp` differs only in `regex_re2.go`, whose code has not changed since v0.2.0, when that
+variant had 24 core hours for `FuzzCompile` and `FuzzEvaluate` on linux/amd64. The fuzzers of `internal/xnorm` and
 `internal/xregex` test code unchanged since v0.1.0, whose campaigns (24 core hours each on linux/arm64 and on
 darwin/arm64) still apply. Details:
 [docs/test-log.md](docs/test-log.md).
