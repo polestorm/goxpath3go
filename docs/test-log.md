@@ -423,3 +423,10 @@ count of links), not evaluation, so it was not rerun.
 Released from the commit that follows `c5e586c` (documentation only; the library code of `c5e586c`, on which the
 QT3 checks and the fuzzing campaign above ran); tag `v0.4.0`, signed. Depends on goxmlgo v0.6.0 and goregexgo
 v0.3.0.
+
+## After v0.4.0
+
+| Date | Commit | What | Result | How |
+|---|---|---|---|---|
+| 2027-01-01 | working tree on `835ee1f` | regression reported by goxslt3go: W3C XSLT case `output-0603b` passed with v0.3.0 and fails with v0.4.0. Since `272487d` the `html` method of HTML5 unprefixes a MathML element and leaves out the declaration of its prefix (Serialization 3.1, 7.1), but a descendant attribute `mathML:att` was then written without a declaration in scope. Fix: the descendant that uses such a prefix declares it; new cases `output-0603b` and `hidden-prefix-redeclared` in `w3c_xslt_test.go` | pass; the source of the W3C case now gives `<mi xmlns:mathML="http://www.w3.org/1998/Math/MathML" … mathML:att="123" …>`; `output-0603a` (wants `xmlns:svg` on `mi`) is not changed: we write it on `body`, where the source declares it, which is namespace-well-formed | `go test ./xpath3 -run SerializeW3CXSLT` |
+| 2027-01-01 | the same | `gofmt` (Go 1.26.6 and 1.27.5), `go vet ./...`, unit tests of both variants; QT3 `-check`, XPath 2.0 mode `-check` | pass; 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |

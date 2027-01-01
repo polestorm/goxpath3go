@@ -150,6 +150,11 @@ func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 	if top {
 		decls = n.InScopeNamespaces()
 	}
+	restore, err := w.declareHidden(n, !normalized)
+	defer restore()
+	if err != nil {
+		return err
+	}
 	for _, d := range decls {
 		switch {
 		case d.Prefix == "xml", d.URI == "" && (d.Prefix != "" || top):
@@ -162,6 +167,19 @@ func (w *serializer) markup(n *Node, top, indent bool, level int) error {
 				used = used || a.prefix == d.Prefix
 			}
 			if !used {
+				// descendants that use the prefix declare it (declareHidden)
+				if w.hidden == nil {
+					w.hidden = map[string]string{}
+				}
+				old, had := w.hidden[d.Prefix]
+				w.hidden[d.Prefix] = d.URI
+				defer func() {
+					if had {
+						w.hidden[d.Prefix] = old
+					} else {
+						delete(w.hidden, d.Prefix)
+					}
+				}()
 				continue
 			}
 		}

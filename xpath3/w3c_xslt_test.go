@@ -127,6 +127,11 @@ func TestSerializeW3CXSLT(t *testing.T) {
 			`<!DOCTYPE html><html><body><a href="[Z]-l.html">[Z]</a></body></html>`},
 		{"output-0602", `serialize(parse-xml('<html xmlns="http://www.w3.org/1999/xhtml"><body><svg:svg xmlns:svg="http://www.w3.org/2000/svg"><svg:g/></svg:svg></body></html>'), map{'method':'html','html-version':5})`,
 			`<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body><svg xmlns="http://www.w3.org/2000/svg"><g/></svg></body></html>`},
+		// the prefix left out on the unprefixed math is declared again where a descendant attribute uses it
+		{"output-0603b", `serialize(parse-xml('<body><m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><mi xmlns="http://www.w3.org/1998/Math/MathML" m:att="1">a</mi><mi m:b="2" xmlns="http://www.w3.org/1998/Math/MathML"><mn m:c="3"/></mi></m:math></body>'), map{'method':'html','html-version':5})`,
+			`<body><math xmlns="http://www.w3.org/1998/Math/MathML"><mi xmlns="http://www.w3.org/1998/Math/MathML" xmlns:m="http://www.w3.org/1998/Math/MathML" m:att="1">a</mi><mi xmlns="http://www.w3.org/1998/Math/MathML" xmlns:m="http://www.w3.org/1998/Math/MathML" m:b="2"><mn m:c="3"/></mi></math></body>`},
+		{"hidden-prefix-redeclared", `serialize(parse-xml('<body><m:math xmlns:m="http://www.w3.org/1998/Math/MathML"><x:y xmlns:x="X" xmlns:m="M" m:a="1"/></m:math></body>'), map{'method':'html','html-version':5})`,
+			`<body><math xmlns="http://www.w3.org/1998/Math/MathML"><x:y xmlns:x="X" xmlns:m="M" m:a="1"/></math></body>`},
 		{"output-0134", `serialize(parse-xml('<html xmlns="http://www.w3.org/1999/xhtml"><body><br/></body></html>'), map{'method':'xhtml','html-version':5})`,
 			`<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><body><br /></body></html>`},
 		// Serialization 3.1, 10.1.6: a declaration before every node the adaptive method gives to the XML method

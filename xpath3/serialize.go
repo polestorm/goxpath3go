@@ -463,6 +463,9 @@ type serializer struct {
 	defaultNS string
 	// noMap: a URI attribute that is %-escaped, to which character maps do not apply (Serialization 3.1, 11)
 	noMap bool
+	// hidden: namespaces whose declaration an unprefixed HTML5 element left out (Serialization 3.1, 7.1); a
+	// descendant that uses the prefix declares it again, so the output stays namespace-well-formed
+	hidden map[string]string
 }
 
 // serItem is an item of the normalized sequence: a node or text (n == nil).
@@ -648,6 +651,47 @@ func (w *serializer) newline(level int) {
 	}
 }
 
+// declareHidden declares on n the namespaces left out above it that n or its attributes use with the same URI,
+// and forgets those that n declares itself; the returned function puts them back for the rest of the tree.
+func (w *serializer) declareHidden(n *Node, elemPrefix bool) (func(), error) {
+	if len(w.hidden) == 0 {
+		return func() {}, nil
+	}
+	var back [][2]string
+	forget := func(p string) {
+		back = append(back, [2]string{p, w.hidden[p]})
+		delete(w.hidden, p)
+	}
+	for _, d := range n.decls {
+		if _, ok := w.hidden[d.Prefix]; ok {
+			forget(d.Prefix)
+		}
+	}
+	use := func(prefix, space string) error {
+		if uri, ok := w.hidden[prefix]; ok && prefix != "" && uri == space {
+			forget(prefix)
+			return w.declare(prefix, uri)
+		}
+		return nil
+	}
+	restore := func() {
+		for _, b := range back {
+			w.hidden[b[0]] = b[1]
+		}
+	}
+	if elemPrefix {
+		if err := use(n.prefix, n.space); err != nil {
+			return restore, err
+		}
+	}
+	for _, a := range n.attrs {
+		if err := use(a.prefix, a.space); err != nil {
+			return restore, err
+		}
+	}
+	return restore, nil
+}
+
 func (w *serializer) declare(prefix, uri string) error {
 	if prefix == "" {
 		w.b.WriteString(` xmlns="`)
@@ -723,6 +767,11 @@ func (w *serializer) element(n *Node, top, indent bool, level int) error {
 		if err := w.declare(d.Prefix, d.URI); err != nil {
 			return err
 		}
+	}
+	restore, err := w.declareHidden(n, true)
+	defer restore()
+	if err != nil {
+		return err
 	}
 	for _, a := range n.attrs {
 		w.b.WriteString(" " + a.QName() + `="`)
