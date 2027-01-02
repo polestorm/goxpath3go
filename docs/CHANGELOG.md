@@ -2,7 +2,7 @@
 
 Release tags are signed (SSH key; GitHub shows them as verified) from v0.1.0, the first release.
 
-## Unreleased
+## v0.4.1 (2027-01-02)
 
 API:
 

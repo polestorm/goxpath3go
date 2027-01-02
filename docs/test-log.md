@@ -431,3 +431,34 @@ v0.3.0.
 | 2027-01-01 | working tree on `835ee1f` | regression reported by goxslt3go: W3C XSLT case `output-0603b` passed with v0.3.0 and fails with v0.4.0. Since `272487d` the `html` method of HTML5 unprefixes a MathML element and leaves out the declaration of its prefix (Serialization 3.1, 7.1), but a descendant attribute `mathML:att` was then written without a declaration in scope. Fix: the descendant that uses such a prefix declares it; new cases `output-0603b` and `hidden-prefix-redeclared` in `w3c_xslt_test.go` | pass; the source of the W3C case now gives `<mi xmlns:mathML="http://www.w3.org/1998/Math/MathML" … mathML:att="123" …>`; `output-0603a` (wants `xmlns:svg` on `mi`) is not changed: we write it on `body`, where the source declares it, which is namespace-well-formed | `go test ./xpath3 -run SerializeW3CXSLT` |
 | 2027-01-01 | the same | `gofmt` (Go 1.26.6 and 1.27.5), `go vet ./...`, unit tests of both variants; QT3 `-check`, XPath 2.0 mode `-check` | pass; 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `qt3run [-xpath20] -check` |
 | 2027-01-01 | working tree on `7b47b22` | `Document.BaseURI` (ADR 0014 point 6, request of goxslt3go); `TestBaseURIApartFromDocumentURI` checks it against `fn:base-uri(/)` for the three cases; `gofmt` (Go 1.26.6 and 1.27.5), `go vet ./...`, unit tests of both variants, QT3 `-check` in both modes | pass; 21 662 / 46 / 10 113 and 15 187 / 11 / 16 623, unchanged | `go test ./xpath3 -run BaseURI`; `qt3run [-xpath20] -check` |
+| 2027-01-01 | `67902b8` | release candidate v0.4.1 campaign submitted: the four fuzzers of `xpath3`, 24 core hours each, pgx2 (linux/arm64, GB10), 4 processes per fuzzer (16 in all, counted as 10 fast cores), 9 h 36 min wall clock, start expected 2027-01-01 17:15 after the job in the queue, go1.27.5 | pending | `fuzzboard submit goxpath3go 24h xpath3:FuzzCompile xpath3:FuzzEvaluate xpath3:FuzzJSON xpath3:FuzzParseDocument` |
+| 2027-01-02 | `67902b8` | pgx2 stopped without a shutdown on 2027-01-01 at 19:51 (the system journal ends there, with no out-of-memory, thermal or kernel message), 2 h 35 min into the first run of the campaign; it was started again at 21:39, paused by `fuzzboard` at 21:50 for a reboot and resumed at 21:56. The first run left no journal line, so its time is not counted; the queue went on with the time the journal still needed. The last lines of the four fuzzers before the stop show ordinary progress | not a failure of the fuzzers; the campaign below counts only the runs in the journal | `journalctl --list-boots`, `journalctl -b -2`, `~/fuzz/queue.log` on pgx2 |
+
+### Fuzzing for v0.4.1
+
+`67902b8` (default build, goregexgo v0.3.0) on pgx2 (linux/arm64, GB10), counted runs 2027-01-01 21:40 to
+2027-01-02 07:22, built with coverage instrumentation (every log starts with `gathering baseline coverage`), Go 1.27.5.
+4 processes per fuzzer (16 in all), so the core hours are wall clock × 4 × 10/16. Two counted runs per fuzzer
+(10 min 22 s, paused for the reboot, and 9 h 25 min 38 s); the run of 17:15 to 19:51 ended with the station (row
+above) and is not counted. No failure was found, so no input went to `testdata/fuzz`; the cache of the job was
+deleted after the campaign. New inputs are those of the counted runs.
+
+| Fuzzer | Wall clock | Processes | Core hours | Execs | New inputs | Failures |
+|---|---|---|---|---|---|---|
+| `FuzzCompile` (`./xpath3`) | 9 h 36 min | 4 | 24 | 2 524 147 438 | 370 | 0 |
+| `FuzzEvaluate` (`./xpath3`) | 9 h 36 min | 4 | 24 | 2 375 630 447 | 2 810 | 0 |
+| `FuzzJSON` (`./xpath3`) | 9 h 36 min | 4 | 24 | 2 761 880 515 | 50 | 0 |
+| `FuzzParseDocument` (`./xpath3`) | 9 h 36 min | 4 | 24 | 1 657 451 044 | 376 | 0 |
+
+On the library code of v0.4.1 (`67902b8`): 24 core hours for each of the four fuzzers of `xpath3` (96 in all),
+9.3 billion executions, no failure. The changes since v0.4.0 are the HTML5 serialization fix (`7b47b22`) and
+`Document.BaseURI` (`67902b8`); the fuzzers do not call `Document.BaseURI`, which only returns a field that
+`fn:base-uri` already reads. The variant `stdregexp`, `FuzzString` and `FuzzTranslate` are covered as for v0.4.0.
+The comparison in the README was measured on `908de1b`; neither change touches the measured evaluations, so it was
+not rerun.
+
+## v0.4.1 (2027-01-02)
+
+Released from the commit that follows `67902b8` (documentation only; the library code of `67902b8`, on which the
+QT3 checks and the fuzzing campaign above ran); tag `v0.4.1`, signed. Depends on goxmlgo v0.6.0 and goregexgo
+v0.3.0.
